@@ -1,0 +1,36 @@
+# Never commit data, runs, artefacts, checkpoints or secrets (see CLAUDE.md)
+data/
+runs/
+artifacts/
+*.ckpt
+*.pt
+*.safetensors
+.env
+*.env
+
+# Third-party clones used as references (pinned commits recorded in THIRD_PARTY.md)
+external/
+
+# Audio and decoded levels never belong in git
+*.mp3
+*.wav
+*.ogg
+*.flac
+*.m4a
+*.gmd
+*.gmd2
+*.gdlvl
+*.dat
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

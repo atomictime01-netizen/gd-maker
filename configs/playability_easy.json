@@ -1,0 +1,46 @@
+{
+  "schema": "gdmaker.playability/1",
+  "band": "easy",
+  "about": "Human-playability limits for 'easy' generated levels (GD stars 2-3). A level must pass the simulator AND these limits to be called playable at this band. Evidence: runs/m2_playability_study/20261122-214408 (212 easy/normal rated levels; 150-level samples of each harder band) and runs/m2_obstacle_table/20261122-215719 (single obstacles measured in the simulator). Flying gaps and densities: runs/m2_difficulty_metrics/20261122-222458 (4,113 rated levels). Summary and labels: docs/RESEARCH.md sections 2.10-2.11. Provisional physics (2.2081 simulator, pinned game 2.2091).",
+  "timing": {
+    "min_tap_window_ms": 100,
+    "why": "Every required tap (cube, ball, UFO, robot, spider) must tolerate at least 100 ms of timing error. Evidence: in real easy levels the median input window is 171 ms and the 25th percentile 96 ms (search-path windows: a lower bound); a single spike tolerates 196-279 ms and a double spike at 1x 142 ms (obstacle table); the M1 section that the developer could not pass needed 12-50 ms inputs."
+  },
+  "structure": {
+    "cube_max_unassisted_run_count": {
+      "0.5x": 1,
+      "1x": 2,
+      "2x": 3,
+      "3x": 3,
+      "4x": 3
+    },
+    "why_runs": "Largest plain-jump spike run whose window is at least 100 ms, per speed (obstacle table: 2 spikes = 75 ms at 0.5x, 142 ms at 1x; 3 spikes = 117 ms at 2x, 150 ms at 3x). 4x not measured yet: same as 3x until it is.",
+    "max_mode_changes": 10,
+    "why_mode_changes": "90th percentile of mode changes in easy rated levels (median 5).",
+    "allowed_speeds": [
+      "0.5x",
+      "1x",
+      "2x"
+    ],
+    "why_speeds": "Share of easy rated levels using each speed: 0.5x 90%, 1x 63%, 2x 26%, 3x 18%, 4x 18%. 3x/4x are left out for the easy band.",
+    "allowed_modes": [
+      "cube",
+      "ship",
+      "ball",
+      "ufo",
+      "wave",
+      "robot",
+      "spider"
+    ],
+    "why_modes": "Share of easy rated levels using each mode: ship 93%, cube 79%, ufo 60%, ball 58%, robot 37%, wave 35%, spider 32%, swing 0%. Flying modes (ship, wave) have no timing-window check yet: corridor-size limits are still to be measured.",
+    "flying_min_gap_blocks": {
+      "ship": 2.0,
+      "ufo": 2.5,
+      "wave": 3.0
+    },
+    "why_flying": "Narrowest open gap in each ship/UFO/wave section (gdmaker.metrics.flying_gaps), at least the median of easy rated levels (ship 2.49, UFO 3.0, wave 3.28 blocks; demon medians 1.0 / 1.6 / 1.6). Using the median is conservative: half of easy levels squeeze tighter somewhere. Ship lowered from 2.5 to 2.0 on 2026-11-22: in the M2 validator set the developer found a 2-block ship squeeze (VT6) 'super easy', beaten in 2 attempts (playtests/2026-11-22_m2_validator_set.md). 2.0 is between the easy 25th percentile (1.0) and median (2.49).",
+    "max_orbs_pads_per_s": 0.93,
+    "max_portals_per_s": 1.17,
+    "why_density": "90th percentile of easy rated levels (orbs+pads/s median 0.29, demon 1.82; portals incl. speed/gravity/size per second median 0.39, demon 1.54). Both correlate with stars (Spearman 0.50 / 0.51)."
+  }
+}

@@ -1,0 +1,138 @@
+"""sonora adapter: sonora's ``result.json`` (+ the supplementary step) -> ``MusicTimeline``.
+
+The ``MusicTimeline`` is the only music object the rest of gd-maker sees (docs/MUSIC_INTEGRATION.md §3):
+
+    duration, tempo_bpm (fitted to the beats; sonora's ``bpm`` is lag-quantised), beat_period
+    beats (refined, s), downbeats (s), onsets (time, strength, low-band strength)
+    sections: start, end, label, energy 0-100, intensity 0-100, loudness LUFS
+    intensity(t): 0-1 from sonora's short-term loudness curve (window-END anchor, §3)
+    drops: times where the music gets clearly louder (section starts and loudness jumps), snapped to downbeats
+
+Schema handling: only ``"sonora.analysis/1"`` deep-mode results are accepted; anything else fails loudly
+(SPEC FR-3). The ``dynamic_drop`` event in the first 4 s is ignored (sonora smoothing artefact, §3).
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+
+from gdmaker.music import supplement
+
+SCHEMA = "sonora.analysis/1"
+
+
+class SchemaError(ValueError):
+    pass
+
+
+@dataclass
+class Section:
+    start: float
+    end: float
+    label: str | None
+    energy: float          # 0-100
+    intensity: float       # 0-100
+    loudness_lufs: float
+    cluster: str | None = None   # sonora's repetition label: sections with the same letter sound alike
+
+
+@dataclass
+class MusicTimeline:
+    duration: float
+    tempo_bpm: float
+    beat_period: float
+    beats: np.ndarray
+    downbeats: np.ndarray
+    onset_times: np.ndarray
+    onset_strength: np.ndarray
+    onset_low: np.ndarray
+    sections: list[Section]
+    loud_t: np.ndarray                  # loudness curve times (window end), s
+    loud_v: np.ndarray                  # 0-1 normalised loudness
+    drops: list[float] = field(default_factory=list)
+    beat_offset_ms: float = 0.0
+    source: dict = field(default_factory=dict)
+
+    def intensity(self, t: float) -> float:
+        return float(np.interp(t, self.loud_t, self.loud_v)) if len(self.loud_t) else 0.5
+
+    def accent(self, t: float, window: float = 0.035) -> float:
+        """Strongest onset within +-window of t (0 when none): how much the music 'hits' at t."""
+        return self._near(self.onset_strength, t, window)
+
+    def accent_low(self, t: float, window: float = 0.035) -> float:
+        """Strongest low-band (< 200 Hz, kick drum) onset within +-window of t."""
+        return self._near(self.onset_low, t, window)
+
+    def _near(self, values: np.ndarray, t: float, window: float) -> float:
+        if not len(self.onset_times):
+            return 0.0
+        i0, i1 = np.searchsorted(self.onset_times, [t - window, t + window])
+        return float(values[i0:i1].max()) if i1 > i0 else 0.0
+
+    def onset_rate(self, t0: float, t1: float) -> float:
+        """Onsets per second in [t0, t1): how busy the music is there."""
+        if t1 <= t0 or not len(self.onset_times):
+            return 0.0
+        i0, i1 = np.searchsorted(self.onset_times, [t0, t1])
+        return (i1 - i0) / (t1 - t0)
+
+    def grid(self) -> list[tuple[float, int, bool]]:
+        """Beats and half-beats as (time, beat index, is_offbeat). Half-beats are midway between two beats."""
+        out = []
+        for i, b in enumerate(self.beats):
+            out.append((float(b), i, False))
+            if i + 1 < len(self.beats):
+                out.append((float(self.beats[i] + self.beats[i + 1]) / 2.0, i, True))
+        return out
+
+
+def load_result(path: Path | str) -> dict:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    if data.get("schema") != SCHEMA:
+        raise SchemaError(f"{path}: expected schema {SCHEMA!r}, got {data.get('schema')!r}")
+    mode = data.get("analysis", {}).get("mode")
+    if mode != "deep" or not data.get("sections"):
+        raise SchemaError(f"{path}: need a deep-mode analysis with sections (got mode {mode!r})")
+    return data
+
+
+def build_timeline(result_path: Path | str, audio_path: Path | str | None) -> MusicTimeline:
+    """``audio_path`` None skips the supplementary step (sonora beats only; for tests without audio)."""
+    data = load_result(result_path)
+    raw_beats = [float(b) for b in data["beats"]]
+    if audio_path is not None:
+        sup = supplement.compute(audio_path, raw_beats)
+        beats, phase, onsets = sup.beats, sup.downbeat_phase, (sup.onset_times, sup.onset_strength, sup.onset_low)
+        offset = sup.beat_offset_ms
+    else:
+        beats, phase, onsets, offset = np.asarray(raw_beats), 0, (np.zeros(0), np.zeros(0), np.zeros(0)), 0.0
+    period = float(np.median(np.diff(beats))) if len(beats) > 1 else 0.5
+    downbeats = beats[phase::4]
+
+    lc = data["loudness_curve"]
+    v = np.asarray(lc["values"], float)
+    t_end = np.arange(len(v)) * lc["hop_s"] + lc["window_s"]
+    lo, hi = np.percentile(v[v > -70], [5, 95]) if (v > -70).any() else (-60.0, -10.0)
+    loud = np.clip((v - lo) / max(1e-6, hi - lo), 0.0, 1.0)
+
+    sections = [Section(float(s["start"]), float(s["end"]), s.get("label"), float(s.get("energy") or 50),
+                        float(s.get("intensity") or 50), float(s.get("loudness_lufs") or -20), s.get("cluster"))
+                for s in data["sections"]]
+
+    # Drops: section starts that are clearly louder than the section before, plus energy_surge events.
+    cands = [s.start for prev, s in zip(sections, sections[1:]) if s.loudness_lufs - prev.loudness_lufs >= 2.0]
+    cands += [float(e["time"]) for e in data.get("events", []) if e.get("type") == "energy_surge"]
+    drops = sorted({float(downbeats[np.argmin(np.abs(downbeats - c))]) for c in cands if len(downbeats)})
+
+    return MusicTimeline(
+        duration=float(data["track"]["duration"]), tempo_bpm=round(60.0 / period, 2), beat_period=period,
+        beats=beats, downbeats=downbeats, onset_times=onsets[0], onset_strength=onsets[1], onset_low=onsets[2],
+        sections=sections, loud_t=t_end, loud_v=loud, drops=drops, beat_offset_ms=offset,
+        source={"schema": data["schema"], "engine": data.get("engine", {}).get("version"),
+                "sonora_bpm": data["fingerprint"].get("bpm"), "result": str(result_path),
+                "supplementary": audio_path is not None},
+    )

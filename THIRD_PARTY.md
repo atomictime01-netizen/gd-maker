@@ -22,6 +22,8 @@ From kholkink/gd-levelgen @ `9496709`, MIT, "Copyright (c) 2026 NoJokes (kholkin
 | `data/objects_2.2081.json` | `gdgen/data/objects_2.2081.json` | `c1cd99fb6eac2e56fbe88b41d5a7c08440afca2d0637dcce3947c8b8cc82fb76` |
 | `data/object_keys_2.2081.tsv` | `re/keys/object_keys_2.2081.tsv` | `a51ce949e88d751cd42ad266dc1f748f421e31eb03e466ba804b9bc5526966b9` |
 
+`scripts/m4_song_pilot.py` also imports gd-levelgen's `GDClient` (MIT) from `external/gd-levelgen` for rate-limited song-link lookups; nothing is copied. The music-library CDN address pattern comes from its `scripts/fetch_song_urls.py`.
+
 The simulator itself is **not** vendored. `gdmaker.sim` imports it from `external/gd-levelgen` (wrap, don't fork; D-005), and `scripts/build_simcore.ps1` compiles its `gdsim.cpp` locally.
 | sonora | Developer's own repo (`../sonora`) | `fa2d957` | Developer's own; its Essentia models are CC BY-NC-SA 4.0 | Called as an external tool (`analyse_file.py`); `result.json` is an external contract. Never modified from this project | In use (M0) |
 
@@ -32,6 +34,7 @@ Before vendoring or forking any file, copy its licence header and add a row here
 | Dataset | Source | Licence | Use |
 |---|---|---|---|
 | yusp48/geometry-dash-levels | Hugging Face | None stated | Research and training only. Never redistributed. Stored under `data/` (git-ignored) |
+| Song features (289 songs, M4 pilot) | Audio from Newgrounds and RobTop's music-library CDN, found through RobTop's `getGJSongInfo` (one lookup per 4 s) | Each song is its author's copyright | Downloaded one at a time, reduced to beat and onset times (`data/songs/features/`, git-ignored), then **deleted**. No audio kept, nothing redistributed. Source recorded per song in `data/songs/pilot/urls.jsonl` |
 
 ## Models
 
@@ -40,5 +43,18 @@ Before vendoring or forking any file, copy its licence header and add a row here
 | Essentia models (via sonora) | MTG/Essentia | CC BY-NC-SA 4.0 | Anything depending on sonora's outputs is non-commercial unless these are swapped out |
 
 ## Audio
+
+| Track | Source | Licence | Use |
+|---|---|---|---|
+| RAIZHELL — "Faster Phonk" | NCS, provided by the developer (`Downloads\`) | NCS terms (free use with credit) `[REPORTED file name; terms not checked]` | M3 test song; stays local |
+| Werq, Volatile Reaction, Pixelland | Kevin MacLeod, incompetech.com (via sonora's test corpus) | CC BY 4.0 | M3 test songs; stays local (`sonora/backend/test-audio/`, `data/audio/`) |
+| synthetic_128 | rendered by `scripts/make_synthetic_track.py` | our own | timing ground truth |
+
+## Python libraries (beyond the standard scientific stack)
+
+| Library | Version | Licence | Use |
+|---|---|---|---|
+| librosa | 1.0.0 | ISC `[REPORTED PyPI]` | supplementary onset detection (same recipe and pin as sonora) |
+
 
 Test audio is CC-licensed and stays local (`data/`, or sonora's git-ignored `backend/test-audio/`). Never redistributed. Each track's source and licence is recorded in `docs/RESEARCH.md`.

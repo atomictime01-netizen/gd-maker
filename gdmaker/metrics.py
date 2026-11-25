@@ -192,6 +192,32 @@ def flying_gaps(level: LevelIR, step: float = 15.0) -> list[FlyingGap]:
     return out
 
 
+def empty_stretches(level: LevelIR, top: int = 3) -> list[tuple[float, float]]:
+    """Longest stretches of play time with nothing to react to: [(seconds, end time in s), ...], longest first.
+
+    "Something to react to" = hazards, orbs, pads, mode portals, solid blocks below row 3 (steps, platforms), and
+    any column holding two or more solid blocks (pillars from the floor or the ceiling, exit funnels). A single
+    block high up is a ceiling line and doesn't count. Times go through the speed portals
+    (gdmaker.data.extract.time_map), level time.
+    Added after the developer found 20 s without obstacles in a generated level (backlog B-1, 2026-11-25).
+    The stack rule was added on 2026-11-26: without it, ceiling pillars and the exit funnel of a ship section were
+    invisible and the end of every ship section looked empty for 4.8 s.
+
+    Meant for generated levels. Real levels with filled ground would count as "never empty".
+    """
+    from collections import Counter
+
+    from gdmaker.data.extract import time_map
+    f = time_map(level)
+    stack = Counter(round(o.x) for o in level.objects if taxonomy.category(o.id) == "solid")
+    xs = sorted({round(o.x) for o in level.objects
+                 if taxonomy.category(o.id) in ("hazard", "orb", "pad", "portal_mode")
+                 or (taxonomy.category(o.id) == "solid" and (o.y < 85 or stack[round(o.x)] >= 2))})
+    ts = [0.0] + [f(x) for x in xs]
+    gaps = sorted(((b - a, b) for a, b in zip(ts, ts[1:])), reverse=True)
+    return [(round(g, 2), round(e, 2)) for g, e in gaps[:top]]
+
+
 def summary(level: LevelIR) -> dict:
     """Per-level structural numbers used by the playability study and boundary checks."""
     segs = segments(level)

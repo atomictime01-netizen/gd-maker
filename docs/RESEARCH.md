@@ -266,6 +266,161 @@ M0 research ran on 2026-11-22.
   **In-game results (2026-11-22): 8/8 agree on possible vs impossible.** On the difficulty band, VT6 (2-block ship squeeze) felt super easy, so the easy ship limit was lowered to 2.0 blocks (D-011 revised); VT2 triple spikes was borderline ("easy but needed timing"). `[VERIFIED developer playtest, playtests/2026-11-22_m2_validator_set.md]`
   - **Bonus:** real 2.209x exports of our levels show the game keeps our header and objects unchanged (it drops `k80` and adds `k95`/`k34` play data).
 
+### 2.12 M3: song → level, rule-based baseline (2026-11-23)
+
+- **Pipeline:** `scripts/generate_level.py`. ARCHITECTURE "Generation pipeline" and MODEL_DESIGN "The M3 baseline" describe it.
+- **Template calibration in the simulator** `[VERIFIED 2026-11-23 gdmaker.generate.templates.calibrate]`. Press point = centre of the widest window, as x offset from the anchor; window width in brackets:
+
+  | Template | 0.5× | 1× | 2× |
+  |---|---|---|---|
+  | spike | −52 (196 ms) | −67 (238 ms) | −86 (271 ms) |
+  | double | — | −52 (142 ms) | −71 (196 ms) |
+  | step | −76 (379 ms) | −91 (392 ms) | −110 (396 ms) |
+  | orb_up | — | +0.4 (162 ms) | +3.3 (138 ms) |
+  | pad_over (launch point, no press) | −26 | −26 | −26 |
+
+- **Five songs, seed 0, easy band, 1×** (`artifacts/generated/*_s0/report.json`) `[VERIFIED 2026-11-23]`:
+
+  | Song | Length | BPM (fitted) | Plan | Validation (full level, planned route) | Required taps on the beat | Median / max offset | Repairs | Time |
+  |---|---|---|---|---|---|---|---|---|
+  | RAIZHELL "Faster Phonk" (NCS) | 127 s | 122.95 | 7 segments, 3 ship | playable (easy), route ✔ | 43/43 | 2.8 / 27.7 ms | 0 | 17 min |
+  | Werq (K. MacLeod) | 162 s | 124.53 | 8 segments, 3 ship | playable (easy), route ✔ | 74/74 | 2.9 / 82.1 ms | 0 | 19 min |
+  | Volatile Reaction (K. MacLeod) | 165 s | 154.27 | 8 segments, 3 ship | playable (easy), route ✔ | 69/69 | 2.8 / 4.4 ms | 0 | 20 min |
+  | Synthetic 128 | 40 s | 127.6 | 3 segments, 1 ship | playable (easy), route ✔ | 19/19 | 3.1 / 4.3 ms | 0 | 5 min |
+  | Pixelland (K. MacLeod) | 234 s | 114.84 | 12 segments, 5 ship (10 mode changes = the limit) | playable (easy), route ✔ | 127/127 | 2.8 / 35.0 ms | 0 | 25 min |
+
+- **Sync metric** (`gdmaker/sync.py`): a tap is "on the beat" when the beat lies inside its timing window. The ~3 ms median offset is the residue of calibrating at the anchor block. The 80 ms outliers in Werq are taps right after a landing (the previous template narrows the window from one side); they are still on the beat.
+- **Caveats:**
+  - all of this is in FFmpeg-decoded song time; whether GD's audio starts at the same sample is untested (ROADMAP R11);
+  - "playable" uses the 2.2081 simulator plus the easy limits, so a human playtest is still needed (M3 exit criterion 3);
+  - ship sections are deliberately simple (wide corridors).
+- **In-game, 2026-11-23** `[VERIFIED developer]`:
+  - with `install_song.py` having copied the audio to `%LOCALAPPDATA%\GeometryDash\<id>.mp3` and the level's `k45` set to that ID, the imported level plays the user's song on 2.209x. This confirms **D-008 option A**; without the file there is no song;
+  - the ship section starting on the climax was noticed;
+  - beat sync couldn't be judged in sparse levels.
+  - A **blind sync check** (`scripts/make_sync_check.py`): self-playing pad levels on the synthetic 128 BPM track at −60/−30/0/+30/+60 ms, under shuffled labels.
+    - **Result 2026-11-25:** all five felt the same `[VERIFIED developer]`. So any GD audio offset is not perceptible at gameplay scale, and no correction is applied.
+    - **RAIZHELL version, 2026-11-25:** the developer's tentative pick was B = 0 ms, our unshifted beat times, while still saying "they all feel the same" `[VERIFIED developer]`.
+    - **Lesson:** on a constant pulse every placement "sounds in time". Sync is felt through rhythm patterns, so the next generator change follows accents and busy/quiet parts instead of a fixed stride.
+- **Bug found and fixed:** relative audio paths broke the sonora call (sonora runs from its own folder). Audio paths are now resolved to absolute.
+
+### 2.13 Musicality v2: obstacles on the music's accents (2026-11-25)
+
+- **Why:** the developer found the v1 levels "too simple, the spikes might have been random". The blind sync checks showed the timing itself was right (B = 0 ms picked on RAIZHELL), so the problem was *where* obstacles go, not *when*.
+- **Change** (`gdmaker.generate.baseline.cube_segment_accents`, `configs/generate_easy.json` → `cube.accents`):
+  - **Candidates:** beats and half-beats with a real hit (onset strength ≥ 0.12, full band or kick).
+  - **Score:** onset strength + 0.6 × kick + downbeat bonus − offbeat penalty.
+  - **Order and density:** strongest first. The local density target grows from 0.1 to 0.9 taps/s with (loudness and busyness)².
+  - **Templates:** big downbeat hits get a step or orb; offbeats get only single spikes.
+  - **Repeats:** a section sonora marks as a repeat (same cluster) reuses its pattern.
+- **Result on RAIZHELL** (`artifacts/generated/raizhell_v2_s0`) `[VERIFIED 2026-11-25]`:
+
+  | | v1 (fixed stride) | v2 (accents) |
+  |---|---|---|
+  | required taps | 43 | 29 |
+  | taps on a detected hit (strength ≥ 0.12) | 19 (44%) | **29 (100%)** |
+  | mean hit strength at the taps | 0.10 | 0.25 |
+  | offbeat targets | 0 | 5 |
+  | obstacles per cube section (intro, loud, loud, outro) | 7, 16, 12, 9 | 6, 11, 10, 3 |
+  | validation | playable (easy) | playable (easy) |
+  | sync (taps whose target is inside the window) | 43/43, median 2.8 ms | 29/29, median 3.1 ms |
+
+  More than half of v1's taps fell where nothing happens in the music, which explains the "random" feel.
+- **Environment finding** `[VERIFIED 2026-11-25]`: Smart App Control started blocking the simulator DLL that had loaded for two days (WinError 4551, three attempts).
+  - Generation then silently ran on the Python engine, and the ship sections timed out ("unknown"; first v2 attempt, 2,790 s).
+  - Rebuilding with `scripts/build_simcore.ps1` fixed it at once.
+  - `generate_level.py` now refuses to run without the C++ core (unless `--allow-slow`), and reports label timeouts correctly.
+
+### 2.14 Build-ups and drops (2026-11-25)
+
+- **Playtest of RAIZHELL v2:** "more musical", but the first ship started at the start of the build-up (0:16, sonora's section boundary) instead of at the drop. The other two ship starts were right. `[VERIFIED developer]`
+- **Fix** (`gdmaker.plan.refine_drops`, config `drop_refine`):
+  - when a ship segment opens ≥ 0.15 quieter than its plateau (75th percentile of loudness), the ship starts where loudness first reaches the plateau, minus 1.5 s (half of sonora's 3 s window, timed at its end), on a downbeat;
+  - the build-up stays cube.
+  - On RAIZHELL it flags only the first ship: 0:16.4 → 0:24.1.
+- **RAIZHELL v3** (`artifacts/generated/raizhell_v3_s0`): playable (easy); 34/34 required taps on their hit; median offset 3.0 ms. Developer: "seems good" (2026-11-25).
+- **v3 on the other four songs** (seed 0; `artifacts/generated/*_v3_s0`) `[VERIFIED 2026-11-25]`:
+
+  | Song | Validation | Taps on their musical hit | Median / max offset | Time |
+  |---|---|---|---|---|
+  | Werq v3 | playable (easy), route ✔ | 26/26 | 2.6 / 4.4 ms | 22 min |
+  | Volatile Reaction v3 | playable (easy), route ✔ | 36/36 | 2.8 / 4.5 ms | 20 min |
+  | Synthetic 128 v3 | playable (easy), route ✔ | 15/15 | 1.2 / 21.9 ms | 3 min |
+  | Pixelland v3 | playable (easy), route ✔ | 84/84 | 3.0 / 5.6 ms | 23 min |
+
+### 2.15 M4: dataset v0 and the moving-obstacle problem (2026-11-25)
+
+- **Pipeline built:** `gdmaker/data/filters.py` (flags), `gdmaker/data/extract.py` (gameplay-only records, canonical objects, song-time mapping), `scripts/build_dataset.py` (splits by creator, manifest). Details and numbers: DATASET.md §11.
+- **Finding:** of 4,113 rated levels, only **53 (1.3%) have fully static gameplay**.
+  - The median rated level has 45–49% of its collidable objects driven by position-changing triggers.
+  - Dual appears in 32% of levels.
+  - `[VERIFIED data/processed/v0/stats.json + 400-level probe]`
+- **Implication:** clean training data must come mostly from the older `2024_300k` subset (36% static in the M0 probe), or from recovering moved positions with the trigger engine.
+- **Song pairing scale:** D-013.
+
+### 2.16 M4 song pilot: do real levels line up with their songs? (2026-11-26)
+
+Script: `scripts/m4_song_pilot.py` (steps `select`, `urls`, `fetch`, `align`). Approved by the developer on 2026-11-25 with hard limits (300 songs, one lookup per 4 s, audio deleted after analysis).
+
+- **What ran** `[VERIFIED 2026-11-26 data/songs/pilot/*.json(l)]`:
+  - 300 most-used custom songs among usable v0 levels (no dual, at most 20% of obstacles moved by triggers), covering 348 levels.
+  - 300 link lookups on RobTop's server, 4 s apart: 289 songs still downloadable, 11 gone from Newgrounds.
+  - 289 songs downloaded one at a time (2.05 GB in total, 16.6 hours of music, median 3 min 30 s), analysed with `gdmaker.music.supplement.standalone` (beats, onsets, low-band onsets), then deleted. No audio is left on disk; the features are 2 MB in `data/songs/features/`.
+- **The measure:** per level, the share of orbs and pads whose song time falls within ±50 ms of a detected onset ("hit"), minus the same after 30 random time shifts ("baseline"). The difference is the **lift**. Only levels with at least 10 orbs/pads inside the song count.
+- **The rule, fixed before the first result:** go on to 1,000 songs only if the median lift is at least 0.10 and at least half of the levels have a lift above 0.10.
+- **Result: NO-GO** `[VERIFIED 2026-11-26 alignment.json]`. 299 levels: median hit 0.286, median baseline 0.261, **median lift 0.007**; 14% of levels above 0.10. The pilot stopped at 300 songs.
+- **Why so low? Three checks afterwards** `[VERIFIED 2026-11-26, scratch diagnostics; numbers below]`:
+  1. **The link is real but weak, and it sits about 80 ms off.** Averaging every level's hit-versus-shift curve gives a clear peak when orbs/pads are moved **80 ms earlier** (10 times the noise level; the same peak shows for portals at 60–100 ms). Likely reason: the player touches an object with its front edge, about one block before its centre reaches the object's centre (one block is 96 ms at 1×, 52 ms at 4×) `[ASSUMPTION: geometry; not checked in the simulator]`. Our own generated levels don't have this problem because the templates place the press point, not the object, on the hit.
+  2. **Even with that correction the lift stays small:** median 0.028, 19% of levels above 0.10 (reported as `lift_contact`; never used for the go/no-go because it was chosen after seeing the data).
+  3. **No coarse link either:** per level, the rank correlation between objects per 4 s window and the song's onset energy per window has median −0.02 (same as with the song rotated by half its length); speed versus energy: −0.02. Mode and speed portals do sit on the beat grid more than chance (phase concentration 0.30 over whole levels, 0.45 before the first speed portal, against about 0.12 for random placement).
+- **What this does and doesn't show:**
+  - It does **not** show that creators ignore the music. Players are synced through *presses*, and a press can sit anywhere in a window of a block or more around an orb, so object positions are a blurry record of the rhythm.
+  - It **does** show that object positions in these levels (2026 rated, trigger-heavy) carry very little onset-level information we can read, so a model trained on them would learn little about fine music sync from this pairing.
+  - Possible measurement faults not yet excluded: time changes we don't model inside levels (time-warp and song triggers, reverse, moved speed portals), songs edited on Newgrounds after the level was made, and our onset detector's taste.
+- **Same test on the older levels, with no new downloads** (`align --dataset v1 --all-levels`: every usable v1 level whose song is among the 289) `[VERIFIED 2026-11-26 alignment_v1_all.json]`:
+
+  | Levels | Count | Median lift | Median lift, 80 ms earlier | Share above 0.10 (80 ms earlier) |
+  |---|---:|---:|---:|---:|
+  | `2026_50k_rated` | 299 | 0.007 | 0.028 | 19% |
+  | `2024_300k` (older, mostly unrated) | 533 | 0.000 | 0.003 | 9% |
+  | Static gameplay (both sets) | 280 | 0.000 | 0.000 | 9% |
+
+  The older, simpler levels line up with their songs even less than the rated ones. So the weak link is not caused by triggers moving things around.
+- **Tie bias found and fixed:** `best_lag_ms` took the first of several equally good shifts, which leaned negative. It now takes the middle one. The 80 ms finding came from averaged curves and is not affected.
+- **Consequence:** see D-013 (updated). Tests: `tests/test_data.py::test_alignment_measure_sees_sync_and_the_contact_lead`.
+
+### 2.17 Dataset v1 and the no-empty-stretch rule (2026-11-26)
+
+- **Dataset v1** (`scripts/build_dataset.py --name v1`; DATASET.md §12) `[VERIFIED 2026-11-26 stats.json, runs/v1_stats.log]`:
+  - 38,454 levels from 11 shards (4 rated, 7 of the 66 `2024_300k` shards); **12,171 have fully static gameplay** (32%), against 53 in v0. The M0 estimate for `2024_300k` (36% static) held: 12,118 of 34,341 = 35%.
+  - Half of the static levels are shorter than 18 s. With at least 30 s and 100 gameplay objects, 4,520 remain (2,980 with a custom song).
+  - Only 430 static levels have a star rating; the rest are unrated.
+- **Backlog B-1, no long empty stretches** (developer, Werq v3 playtest):
+  - **Rule:** in cube sections, any stretch longer than 4 s without an obstacle gets a single spike on a beat near its middle (downbeat preferred), repeated until no gap is longer. At the two ends of a section only half the allowance is left, because the next section has its own quiet run on the other side.
+  - **Why the half rule:** the first build had a 5.6 s gap across the join of two cube sections, although each side obeyed 4 s.
+  - **Metric:** `metrics.empty_stretches(level)`. It counts hazards, orbs, pads, mode portals, low solid blocks, and columns of two or more blocks (pillars, funnels). Before the column rule it could not see ceiling pillars and reported 4.8 s of "nothing" at the end of every ship section.
+  - **Result, Werq** `[VERIFIED 2026-11-26 artifacts/generated/werq_v4_s0/report.json; metric recomputed on the .gdlvl]`:
+
+    | | v3 | v4 |
+    |---|---:|---:|
+    | Longest stretch with nothing to play | 20.4 s (twice) | 3.9 s |
+    | Required taps, all on a musical hit | 26 | 43 |
+    | Obstacles added by the rule | — | 17 |
+    | Validation | playable (easy) | playable (easy) |
+    | Generation time | 22 min | 32 min |
+
+  - **Result, the other three songs** (regenerated with the same rule, seed 0) `[VERIFIED 2026-11-26 artifacts/generated/<name>_v4_s0/report.json, runs/generate_*_v4.log]`:
+
+    | Song (v4) | Longest empty stretch, v3 → v4 | Required taps on their hit, v3 → v4 | Obstacles added by the rule | Validation | Generation time |
+    |---|---:|---:|---:|---|---:|
+    | RAIZHELL | 7.8 s → 3.6 s | 34 → 39 (39/39) | 5 | playable (easy) | 16 min |
+    | Volatile Reaction | 5.6 s → 3.4 s | 36 → 44 (44/44) | 8 | playable (easy) | 21 min |
+    | Pixelland | 5.5 s → 3.7 s | 84 → 87 (87/87) | 3 | playable (easy) | 27 min |
+
+    - Synthetic 128 was not regenerated: its v3 level already had no stretch longer than 3.3 s, so the rule has nothing to add.
+    - All four v4 levels: every stretch is under 4 s, and every required tap sits within 6 ms of its musical hit (tolerance 50 ms).
+  - **Not yet known:** whether the added spikes feel musical in-game (they sit on beats, not on detected hits). Playtest pending.
+
 ### 2.9 Ethics and history
 
 - **TLDNE:** its ban is reported only by one undated secondary source. No RobTop statement was found. `[REPORTED]`
@@ -358,7 +513,7 @@ Format: context · options · evidence · decision · revisit if.
 - **Decision:** don't reuse gd-levelgen's tokenizer. Design a small gameplay-only, beat-relative representation at M4/M5.
 - **Revisit if:** the M5 design needs decoration or triggers.
 
-### D-008 User's song in-game (2026-11-22, provisional)
+### D-008 User's song in-game (2026-11-22; option A verified in-game 2026-11-23)
 - **Decision:** option A (a local file plus an unused custom song ID), with safety rails:
   - never overwrite a file we didn't create, and keep a manifest of the IDs we own;
   - convert the audio to real MP3;
@@ -379,6 +534,40 @@ Format: context · options · evidence · decision · revisit if.
   - densities are capped at the easy 90th percentile;
   - a flying column narrower than the player's hitbox counts as impossible.
 - **Revisit if:** the M2 in-game validator set disagrees, or a trajectory-aware flying check is built.
+
+### D-013 How music conditioning is learned (2026-11-25; pilot approved and run 2026-11-26: NO-GO for more songs)
+- **Context:** the level datasets have no audio, only song IDs (MASTER_PROMPT M4).
+- **Options:**
+  - (a) structure from levels, music only through the planner;
+  - (b) rhythm proxies from the levels themselves;
+  - (c) pair levels with their real songs.
+- **Decision (developer):** **(c)**, pair levels with real songs. (a)/(b) stay as fallbacks, and the level-side pipeline serves all three.
+- **Scale** `[VERIFIED 2026-11-25 from the `2026_50k_rated` metadata]`:
+  - **Levels:** 47,266 rated non-platformer levels use a custom song.
+  - **Songs:** 11,781 distinct (10,833 Newgrounds, 948 music-library).
+  - **Coverage:** the top 500 songs cover 34% of those levels, the top 1,000 cover 49%, the top 5,000 cover 85%; 6,264 songs are used by one level only.
+  - **Size:** about 5 MB per song, so all songs ≈ 60 GB and 500 songs ≈ 2.5 GB `[ASSUMPTION: typical MP3 size]`.
+- **What it needs that the project rules say to ask first** (CLAUDE.md "Ask first"):
+  - **Crawling a game server.** Newgrounds song URLs come from RobTop's `getGJSongInfo` endpoint, one request per song; music-library songs sit on RobTop's CDN. gd-levelgen did this with a 4 s delay and back-off `[VERIFIED read scripts/fetch_song_urls.py @9496709]`.
+  - **Download size:** above 25 GB if all songs are fetched.
+  - **Copyright:** the audio is copyrighted. Derive features, delete the audio, never redistribute, and record the source of every file.
+- **Proposed first step (awaiting the developer's explicit OK):** a pilot.
+  - **Scope:** the ~300 most-used songs among levels we already have locally.
+  - **Rate:** URL lookups at ≤ 1 request per 4 s.
+  - **Audio:** about 1.5 GB, deleted after feature extraction.
+- **Revisit if:** the pilot shows poor level↔song time alignment (speed-portal assumption, song offsets), or the developer prefers (a)/(b).
+- **Pilot outcome (2026-11-26, §2.16):** the developer approved the pilot on 2026-11-25 and allowed up to 1,000 songs if levels line up with their songs. They don't, by the rule fixed in advance (median lift 0.007 against a bar of 0.10), so **no more songs were downloaded**.
+  - **What stays true:** the level-side pipeline, the 289 song feature files, and the pairing code all work and are kept.
+  - **What changes for M5** (proposal, for the developer to confirm):
+    - Don't make the learned model responsible for fine music sync. Keep that in the part that already does it well and was confirmed in-game: the planner and the placement step put each *press* on a musical hit (D-012).
+    - Train the model on what levels do contain: which obstacle patterns exist, how they chain, how hard they are. That is option (a), with (c) reduced to coarse signals if a later check finds any.
+    - Unpaired levels need no "no music" placeholder under this plan, because music enters through the plan, not through the training pairs.
+  - **Revisit if:** a cleaner measurement shows real alignment. Candidates: measure presses from a simulator replay instead of object positions (needs levels the simulator can play, so static ones), or model the in-level time changes listed in §2.16.
+
+### D-012 Music sync tolerance (2026-11-23)
+- **Context:** M3 exit criterion 2 needs "a stated tolerance".
+- **Decision:** a level is synced when **every** required tap's timing window contains its beat, **and** the median distance from window centre to beat is ≤ 50 ms (`gdmaker/sync.py`).
+- **Revisit if:** the in-game playtest reports audible offsets (R11). Then measure GD's audio start offset with a click-track level and add it as `kA13`, or shift the placement.
 
 ### D-009 Generator direction (2026-11-22, provisional; final choice at M5)
 - **Context:** gd-levelgen's end-to-end model produced too-sparse levels; the literature favours beat-relative time and explicit placement.
@@ -407,6 +596,14 @@ Format: context · options · evidence · decision · revisit if.
 | 2026-11-22 | Metrics vs difficulty (4,113 rated levels) | `.venv\Scripts\python.exe -I scripts\m2_difficulty_metrics.py --workers 5` | see §2.11; ~25 min |
 | 2026-11-22 | Simulator failures on real easy levels | `.venv\Scripts\python.exe -I scripts\m2_sim_failures.py runs\m2_playability_study\20261122-214408` | see §2.11 |
 | 2026-11-22 | Validator test set + predictions | `.venv\Scripts\python.exe scripts\make_m2_validator_set.py` | 2 playable, 3 passable-not-easy, 3 impossible; `artifacts/m2/predictions.json` |
+| 2026-11-26 | RAIZHELL, Volatile Reaction, Pixelland v4 (same rule) | `... generate_level.py "<audio>" --name "<Song> v4" --song-id <1600001/3/5>`, one after another | all playable (easy) and synced; longest empty stretch 3.6 / 3.4 / 3.7 s; see §2.17; 64 min in total |
+| 2026-11-26 | Werq v4, no-empty-stretch rule | `... generate_level.py "<werq>" --name "Werq v4" --song-id 1600002` | playable (easy), 43/43 on their hit, longest empty stretch 3.9 s (v3 20.4 s); see §2.17 |
+| 2026-11-26 | Alignment of v1 levels with the 289 pilot songs | `.venv\Scripts\python.exe -I scripts\m4_song_pilot.py align --dataset v1 --all-levels` | 832 levels; median lift 0.001; see §2.16; 8 min |
+| 2026-11-26 | Song pilot: 300 lookups, 289 songs analysed and deleted, alignment | `.venv\Scripts\python.exe -I scripts\m4_song_pilot.py select`, then `urls`, `fetch`, `align` | **NO-GO**: median lift 0.007 (bar 0.10); see §2.16; about 1 h 20 min |
+| 2026-11-26 | Dataset v1 build (both level sets) | `.venv\Scripts\python.exe -I scripts\build_dataset.py --name v1 --workers 4 --dev-size 300` | 38,454 levels; 12,171 static; see §2.17; 2 h 40 min |
+| 2026-11-25 | Dataset v0 build | `.venv\Scripts\python.exe -I scripts\build_dataset.py --name v0 --workers 5` | 4,113 levels; 53 static; see §2.15 |
+| 2026-11-25 | RAIZHELL v2, accent placement | `... generate_level.py "<RAIZHELL>" --name "RAIZHELL v2" --song-id 1600001` | playable (easy), 29/29 on their hit; see §2.13 |
+| 2026-11-23 | M3 generation, 5 songs | `.venv\Scripts\python.exe scripts\generate_level.py "<audio>" --seed 0 --name "<name>"` | all playable (easy) and synced; see §2.12 |
 | 2026-11-22 | Real-level round trip, M1 sample (500 random levels per shard, seed 0) | `... scripts\m1_roundtrip_real.py --sample-per-shard 500 --seed 0` | **1000/1000 full and subset round trips** (29.1 M objects; 1.29 M allow-listed); 0 decode errors; 1.9% of levels fully inside the allow-list; 1,960 s. Report: `runs/m1_roundtrip/20261122-212548/` |
 
 ---

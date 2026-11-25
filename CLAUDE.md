@@ -92,6 +92,11 @@ setup:      py -3.12 -m venv .venv
             powershell -ExecutionPolicy Bypass -File scripts\build_simcore.ps1      # simulator core -> %LOCALAPPDATA%\gdmaker\simcore
 test:       .venv\Scripts\python.exe -m pytest              # fast suite (~2 s)
             .venv\Scripts\python.exe -m pytest -m slow      # + full simulator run of the M1 test level (~1 min)
+generate:   .venv\Scripts\python.exe scripts\generate_level.py "<audio>" [--seed 0] [--name "..."]   # song -> artifacts\generated\<name>_s<seed>\ (15-40 min)
+song:       .venv\Scripts\python.exe scripts\install_song.py "<audio>" --id 1600001 [--yes]   # DEVELOPER ONLY: copies the song into GD's folder (GD closed)
+sync-check: .venv\Scripts\python.exe scripts\make_sync_check.py      # blind audio-offset test levels -> artifacts\m3_sync\ (key.json = answers)
+            .venv\Scripts\python.exe scripts\make_sync_check.py --audio "<song>" --song-id <id> --name <name>   # same, on any song's detected beats
+relink:     .venv\Scripts\python.exe scripts\relink_song.py <level.gdlvl> --id 1600002     # give a level its own song ID
 test-level: .venv\Scripts\python.exe scripts\make_m1_test_level.py      # -> artifacts\m1\ (.gdlvl, .png, report)
 roundtrip:  .venv\Scripts\python.exe -I scripts\m1_roundtrip_real.py --sample-per-shard 500 --seed 0   # -> runs\m1_roundtrip\
 obstacles:  .venv\Scripts\python.exe scripts\m2_obstacle_table.py      # timing window of single obstacles per speed (~1 min)
@@ -102,8 +107,9 @@ study:      .venv\Scripts\python.exe -I scripts\m2_playability_study.py --per-ba
 analyse:    (from ..\sonora) backend\.venv\Scripts\python.exe backend\scripts\analyse_file.py <audio> --mode deep --out <dir>   # deep mode only; sonora's own venv
 probe-data: .venv\Scripts\python.exe -I scripts\m0_dataset_probe.py <subcommand>   # M0 research; see docs/research/datasets.md §10
 probe-sim:  .venv\Scripts\python.exe scripts\m0_sim_probe.py                        # M0 research; see docs/research/gd-levelgen.md §3
-build-data: TBD
-generate:   TBD
+build-data: .venv\Scripts\python.exe -I scripts\build_dataset.py --name v1 --workers 4 --dev-size 300   # both level sets -> data\processed\v1\ (~2 h 40 min for 11 shards)
+song-pilot: .venv\Scripts\python.exe -I scripts\m4_song_pilot.py select|urls|fetch|align      # 300-song pilot (done 2026-11-26); urls + fetch touch RobTop's server and Newgrounds: ASK FIRST
+            .venv\Scripts\python.exe -I scripts\m4_song_pilot.py align --dataset v1 --all-levels   # re-test alignment on stored features, no downloads (~8 min)
 export:     TBD
 train:      TBD
 ```
@@ -122,6 +128,7 @@ train:      TBD
     - That's why `scripts/build_simcore.ps1` builds straight into `%LOCALAPPDATA%\gdmaker\simcore\`. Never copy the DLL.
     - The first load right after a build can also be refused; a retry seconds later works. The build script does this check for you.
   - Never write build output into `external/`.
+  - **Smart App Control can start blocking a DLL that loaded fine before.** It happened on 2026-11-25, two days after the build, after which `generate_level.py` silently ran on Python, timed out on ship sections and reported them "unknown". Re-running `scripts/build_simcore.ps1` fixed it at once. `generate_level.py` now refuses to run without the C++ core unless you pass `--allow-slow`. `[VERIFIED 2026-11-25]`
   - Without the DLL, `gdmaker.sim` falls back to the Python engine. It gives the same results but is ~10–40× slower (the M1 test level: ~1 min with the DLL, much longer without).
 - gd-levelgen's simulator:
   - **Search cap:** use `max_frontier >= 4000`. At its default of 256, passable levels can be reported as failing, so a pruned or timed-out "fail" means *unknown*.
@@ -146,10 +153,20 @@ train:      TBD
   - triple spike: 46 ms window; quadruple: impossible at 0.5×/1×;
   - double spike at 0.5×: 75 ms;
   - an orb on the running path (row 1) one block before a 3-block platform: one click, 162 ms.
+- **A `.gdlvl` carries only the song ID, never the audio.** The song plays in-game only after `install_song.py` has copied it to `%LOCALAPPDATA%\GeometryDash\<id>.mp3`. `[VERIFIED developer 2026-11-23]`
+- **Pass absolute audio paths to sonora.** sonora runs from its own folder; `generate_level.py` resolves the path for you.
+- **Every generated level needs its own custom song ID** (one audio file per ID in GD's folder). Use `--song-id` or `relink_song.py`.
+- **Generation is slow** (RAIZHELL, 127 s of music: about 17 min). Almost all of that is simulator validation of ship sections, where the search frontier stays at its cap. Run songs one at a time: parallel jobs can hit the wall-clock search limits.
+- **Never copy audio into GD's song folder from an agent session.** `scripts/install_song.py` exists for the developer to run, with GD closed.
 - **Editor snapping:** the editor puts most objects at the cell centre (y mod 30 = 15), but pads sit 2–3 units above the cell bottom (yellow/pink 2, red 2.5, blue 3), half spikes at 6 and small spikes at 9. The allow-list's `snap_y` holds these values, and `LevelBuilder` applies them. `[VERIFIED 2026-11-22: 250 rated levels]`
 - New 2.209 levels have `kA32` (fix gravity bug) and `kA39` (fix radius collision) **on**; an absent key means off. `LevelSettings` defaults follow the absent meaning; `new_level_settings()` follows the new-level default. `[REPORTED 2.209 export sample; confirm with the developer's own export]`
 - **gmdkit** (a test-only dependency) must be installed with `--no-deps`: its metadata lists the obsolete `typing` backport.
 - yusp48 `2024_300k`: `demon`, `auto`, `two_player`, `verified_coins` and `is_gauntlet` are false for every record. Use `stars == 10` for demon. Metadata `objects` is 0 for most pre-2.1 levels and capped at 65,535, so count after decoding. `[VERIFIED 2026-11-22 docs/research/datasets.md]`
 - gd-levelgen's simulator does **not** model dual mode, despite its README (`gdgen/sim/collide.py` `UNSUPPORTED_TYPES`, `gdsim.cpp`). Keep dual portals out of generated levels until that's fixed. `[VERIFIED 2026-11-22 code read]`
 - The local `huggingface_hub` has no token, so dataset downloads run anonymously (fine for public repos). Run data scripts with `python -I` so data folders stay off the import path.
+- **Real levels follow their songs only weakly at object level.** Pilot on 289 songs: median lift 0.007 (rated) and 0.000 (older levels) against a pre-set bar of 0.10, so no more songs were downloaded. Don't plan on learning fine music sync from level↔song pairs; sync comes from the planner and placement. `[VERIFIED 2026-11-26 RESEARCH §2.16]`
+- **Object time is not press time.** In real levels orbs, pads and portals match the music best about 80 ms *before* the player's centre reaches them. Any future alignment measure must allow for that. `[VERIFIED 2026-11-26]`
+- **Song downloads are capped by the developer:** the 300-song pilot is finished; more songs need a new explicit OK. Audio is deleted right after analysis, and only beat/onset features are kept (`data/songs/features/`).
+- **Dataset v1** has 38,454 levels, of which 12,171 have fully static gameplay; 12,118 of those come from `2024_300k`, which is almost entirely unrated. `[VERIFIED 2026-11-26 data/processed/v1/stats.json]`
+- **Bash heredocs can mangle long Python edit scripts** (backslashes, and once a quoting error on a long one). Write such scripts with the Write tool into the scratchpad and run them from there.
 - sonora wall time is 21–69 s per song, mostly process start-up (the 228 MB ffmpeg build takes ~7 s to start, Python imports ~12 s). `[VERIFIED 2026-11-22]`

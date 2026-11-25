@@ -1,6 +1,10 @@
 # MUSIC_INTEGRATION — contract with sonora
 
-Status: **M0 findings; adapter not built yet (M3).** Full evidence, with file:line citations into sonora at `fa2d957`, is in [research/sonora.md](research/sonora.md).
+Status: **adapter built (M3, 2026-11-23):**
+- `gdmaker/music/adapter.py`: `build_timeline(result.json, audio) -> MusicTimeline`;
+- `gdmaker/music/supplement.py`: the labelled supplementary step.
+
+M0 findings below still hold. Full evidence, with file:line citations into sonora at `fa2d957`, is in [research/sonora.md](research/sonora.md).
 
 ## 1. How we get the analysis
 
@@ -94,6 +98,34 @@ From sonora's Resonance Run generator (`frontend/src/lib/game/level.ts`, `drops.
   - tempo-scaled jump physics (GD physics is fixed — map tempo to GD speed and spacing instead);
   - hover/coyote mechanics;
   - seconds as x (GD needs units, through speed portals).
+
+## 7b. What the adapter produces (built)
+
+`MusicTimeline` fields:
+- **Timing:** `duration`, `tempo_bpm` (median beat period of the refined beats), `beat_period`.
+- **Grid:** `beats` (refined), `downbeats` (`beats[phase::4]`).
+- **Onsets:** `onset_times` / `onset_strength` / `onset_low` (hop 128, 5.8 ms).
+- **Structure:** `sections` (start, end, label, energy, intensity, loudness).
+- **Loudness:** `loud_t` / `loud_v` (loudness curve, window-end anchor, normalised 5th–95th percentile to 0–1).
+- **Drops:** section starts ≥ 2 LU louder than the section before, plus `energy_surge` events, snapped to downbeats.
+- **Helpers:** `intensity(t)`, `accent(t)`.
+
+Measured `[VERIFIED 2026-11-23]`:
+- **Synthetic 128 BPM track:** refined beats 100% within ±20 ms of the truth (median +3.8 ms).
+- **RAIZHELL (NCS phonk, 127 s):**
+  - tempo 122.95 BPM (sonora `bpm` 123.05);
+  - sonora's beats moved by −17.4 ms (median snap), matching the known +18 ms lateness;
+  - 65 downbeats, 304 onsets;
+  - drops at 16.4 s and 76.9 s;
+  - about 8 s for decode + onsets.
+
+**Run order:** sonora is run once per audio file (cached by sha256 under `data/sonora_runs/<hash>/deep/`), then the supplementary step decodes the same file again.
+
+## 7c. Features without sonora (M4 song pilot)
+
+`gdmaker.music.supplement.standalone(audio) -> (Supplement, duration)` computes the same beat grid and onsets directly from the audio (librosa beat tracker on the same onset envelope), with no sonora run. It exists so hundreds of dataset songs can be analysed in seconds each; sonora's sections, loudness and events are **not** produced. On our test songs its beats match the sonora-based ones within 1 ms `[VERIFIED 2026-11-25]`. `scripts/m4_song_pilot.py fetch` stores, per song: duration, tempo, downbeat phase, beats, onset times, onset strength, low-band onset strength.
+
+Result of pairing 289 songs with real levels: object positions follow onsets only weakly (RESEARCH §2.16, D-013). Fine sync therefore stays the job of the planner and placement step.
 
 ## 8. Open items
 

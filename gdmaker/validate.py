@@ -77,7 +77,8 @@ class ValidationReport:
     def summary(self) -> str:
         head = "PLAYABLE" if self.playable else "NOT PLAYABLE"
         tail = f" — {'; '.join(self.reasons)}" if self.reasons else ""
-        return f"{head} ({self.band}): simulator {self.verdict}{tail}"
+        slow = " [python engine]" if self.search.get("engine") == "python" else ""
+        return f"{head} ({self.band}): simulator {self.verdict}{slow}{tail}"
 
     def to_json(self) -> str:
         d = asdict(self)
@@ -122,7 +123,7 @@ def validate(level: LevelIR, band: str = "easy", expected_route: list[tuple[str,
         reasons.append(f"no input sequence survives ({death or 'died'})")
     elif verdict == "unknown":
         reasons.append(f"search inconclusive (got to x={out.max_x:.0f} of {out.goal_x:.0f}; "
-                       f"{'pruned' if out.pruned else 'timed out'})")
+                       f"{'timed out' if out.timed_out else 'pruned'})")
     if route_ok is False:
         reasons.append("the path skips or changes the planned route")
     if verdict == "pass" and check_timing:

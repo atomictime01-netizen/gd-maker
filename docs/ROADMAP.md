@@ -2,7 +2,8 @@
 
 Milestones are sequential gates (from `MASTER_PROMPT.md` §6). Don't start a milestone until the previous one passes, or until the developer accepts a documented shortfall.
 
-**Current milestone: M3 — Music integration and rule-based baseline** (not started; M2 passed 2026-11-22).
+**Current milestone: M4 — Training data pipeline** (starting 2026-11-25).
+- M3 passed on 2026-11-25: RAIZHELL v3 and Werq v3 played in-game and judged musical and playable.
 
 _M2 summary:_
 - **M1 passed on 2026-11-22.** Test level v2 imported and was completed in-game; nothing felt unfair.
@@ -19,8 +20,8 @@ _M2 summary:_
 | M0 Orientation & research | **Exit criteria met** (2026-11-22); the exact game build is confirmed by M1 checklist step 1 | [RESEARCH.md](RESEARCH.md) |
 | M1 Level IR, codec, in-game proof | **Passed 2026-11-22** | `artifacts/m1/`, `runs/m1_roundtrip/`, [playtests/](../playtests/) |
 | M2 Playability validator & metrics | **Passed 2026-11-22.** Contents: timing windows, structural metrics, easy-band limits (D-010). `validate()` and flying-mode limits not done | `runs/m2_*`, RESEARCH §2.10 |
-| M3 Music integration & rule-based baseline | Not started | — |
-| M4 Training data pipeline | Not started | — |
+| M3 Music integration & rule-based baseline | **Passed 2026-11-25** | `artifacts/generated/*_v3_s0`, RESEARCH §2.12–2.14, [playtests](../playtests/2026-11-23_m3_generated.md) |
+| M4 Training data pipeline | **Exit criteria met on the agent side 2026-11-26** (rebuild commands, data card, dev subset). Dataset v1: 38,454 levels, 12,171 with static gameplay. Song pilot run: levels follow their songs too weakly to learn sync from them. **Waiting for the developer:** confirm the changed conditioning plan (D-013) | `data/processed/v1/stats.json`, DATASET.md §12–13, RESEARCH §2.16–2.17 |
 | M5 Learned gameplay generator | Not started | — |
 | M6 Conditioning & controls | Not started | — |
 | M7 Backend service | Blocked until M3 passes (ideally M6) | — |
@@ -67,9 +68,15 @@ _M2 summary:_
 
 ### M3 — Music integration and non-learned baseline (first end-to-end slice)
 - Exit:
-  - [ ] For 5 varied songs, the CLI produces levels the validator passes.
-  - [ ] Required inputs line up with beats/accents within a stated tolerance.
-  - [ ] The developer plays ≥ 2 in-game and agrees they feel synced and playable.
+  - [x] For 5 varied songs, the CLI produces levels the validator passes (re-done with v3, 2026-11-25: all 5 playable (easy), all taps on their musical hit): RAIZHELL, Werq, Volatile Reaction, Synthetic 128, Pixelland, all **playable (easy)** on the planned route (2026-11-23).
+  - [x] Required inputs line up with beats/accents within a stated tolerance (D-012). **332/332** required taps across the 5 songs have their beat inside the timing window; median offset 2.8–3.1 ms.
+  - [x] The developer plays ≥ 2 in-game and agrees they feel synced and playable: RAIZHELL v3 ("seems good") and Werq v3 ("feels musically"), 2026-11-25.
+    - 2026-11-23: the levels load and the song plays (D-008 verified); the structure follows the music.
+    - 2026-11-25 sync check: no perceivable offset (−60…+60 ms).
+    - RAIZHELL sync check: tentative pick B = 0 ms (unshifted), "all feel the same". Beat timing confirmed; no correction.
+    - Still open: (a) the developer found the levels "too simple, spikes might have been random", so sync isn't *felt*; (b) completion/fairness not reported.
+    - The developer chose to improve musicality first (2026-11-25).
+    - **RAIZHELL v2:** 100% of required taps on real musical hits (v1: 44%); playable (easy), synced. Waiting for the replay.
 
 ### M4 — Training data pipeline
 - Exit: a rebuild-from-scratch command, a data card in `docs/DATASET.md` with statistics, and a small "dev" subset that trains in minutes.
@@ -110,19 +117,71 @@ _M2 summary:_
    - Simulated (provisional) → exported as `.gdlvl` → the developer imports and plays it → logged in the playtest log.
    - It doubles as the first **physics parity check** for each mechanic it uses.
 
-## Next three tasks (M3)
+## Next three tasks (closing M4, opening M5)
 
-1. **sonora adapter** (`gdmaker/music/`):
-   - read deep `result.json` and check its schema;
-   - add the supplementary fine-onset/downbeat step (D-004);
-   - produce a `MusicTimeline`;
-   - test it on the fixtures and on the RAIZHELL track.
-2. **Planner and rule-based generator:**
-   - sections → mode/speed;
-   - beats/accents → obstacle slots;
-   - fill the slots with obstacle-table templates inside the easy limits;
-   - validator in the loop (repair or reject).
-3. **`generate` CLI** (audio → analysis → level → validation → `.gdlvl` + preview, with the song linked in-game per D-008), then 5 songs and an in-game playtest of at least 2.
+1. **Developer decisions:**
+   - **Conditioning plan (D-013 update):** music enters through the plan and the placement step (as in M3); the learned model only chooses and chains obstacle patterns. Yes or no?
+   - **Kaggle account** for M5 training: do you have one (free)? If not, Colab works too.
+   - **More levels:** the rest of `2024_300k` is a 39 GB download (above the 25 GB ask-first limit) for roughly 38,000 more usable static levels. Not needed to start M5; decide after the first model.
+   - **In-game:** play Werq v4 (checklist below).
+2. **Agent: prepare the M5 training set.** Quality filter in the loader (length 30–300 s, at least 100 gameplay objects: about 4,500 static levels today); re-express each level on its own rhythm grid; write the M5 metrics down before training (playable rate, longest empty stretch, pattern variety, distance to real levels per difficulty).
+3. **Agent: first learned model on Kaggle/Colab** (small, minutes on the dev subset first), compared against the M3 baseline on the same five songs.
+
+**M4 status (2026-11-26):**
+- **Dataset v1** built from both level sets: 38,454 levels, 12,171 with fully static gameplay (v0 had 53). About 4,500 of the static ones are at least 30 s long with 100+ objects (DATASET.md §12).
+- **Song pilot** (approved 2026-11-25): 289 songs analysed, all audio deleted. By the rule fixed in advance the result is **NO-GO** for more songs: median lift 0.007 against a bar of 0.10 (RESEARCH §2.16). The same test on 533 older levels gave 0.000.
+- **Exit criteria:** rebuild commands (DATASET.md §8; `[ASSUMPTION: not re-run from an empty folder]`), data card (§12–13), dev subset of 300 static levels (6 MB). Whether it "trains in minutes" is checked at the start of M5.
+- **Baseline improved meanwhile:** backlog B-1 done (below).
+
+## Backlog (noted by the developer, to do after the current milestone's core)
+
+- **B-1 No long empty stretches** (2026-11-25, Werq v3): at most ~4 s without something to play. Where the music has no strong accents, fall back to light obstacles on beats. Werq v3 has two 20 s gaps.
+  - **Done 2026-11-26** (`Generator._fill_gaps`, `cube.accents.max_empty_s = 4.0`; RESEARCH §2.17). Werq v4: longest stretch 3.9 s (v3: 20.4 s), playable (easy), 43/43 taps on their hit. RAIZHELL, Volatile Reaction and Pixelland were regenerated as v4 too: all playable (easy) and synced, longest stretch 3.6 / 3.4 / 3.7 s (v3: 7.8 / 5.6 / 5.5 s). **In-game check pending** (checklist below).
+
+## Werq v4 playtest checklist (developer)
+
+1. **File:** `gd-maker\artifacts\generated\werq_v4_s0\werq_v4.gdlvl` (song ID 1600002, the Werq file you already installed; nothing new to install). `preview.png` in the same folder shows the level.
+2. **Import:** My Levels → Import. It appears as "gdmaker Werq v4".
+3. **Look for:** the two long quiet parts of v3 (about 0:42–1:02 and 2:12–2:32) now have single spikes on the beat. Do they feel like part of the music, or like filler?
+4. **Report:** completed (attempts)? Any stretch that still feels empty? Any of the new spikes that feels off the beat or unfair?
+
+Optional, same steps: `raizhell_v4_s0\raizhell_v4.gdlvl` (song 1600001), `volatile_reaction_v4_s0\volatile_reaction_v4.gdlvl` (1600003) and `pixelland_v4_s0\pixelland_v4.gdlvl` (1600005), all under `gd-maker\artifacts\generated\`. Their songs are the files you installed for v3. Werq is the one that matters, because it had the long gaps.
+
+## M3 sync check (developer, blind)
+
+1. **Files:** `gd-maker\artifacts\m3_sync\sync_A.gdlvl` … `sync_E.gdlvl`.
+   - Each uses the synthetic track (song ID 1600004, already installed).
+   - **Don't open `key.json`.**
+2. **Import** all five (My Levels → Import). They appear as "gdmaker sync A" … "E".
+3. **Play each one without pressing anything:** the cube launches off a yellow pad on every 2nd kick drum by itself (40 s). Watch and listen: does each launch hit the kick?
+4. **Report:**
+   - the letter that feels **most in time**;
+   - for the others, whether the launch comes **before** or **after** the kick;
+   - "they all feel the same" is a useful answer too.
+
+## M3 playtest checklist (developer)
+
+1. **Files** (`gd-maker\artifacts\generated\`):
+   - `raizhell_faster_phonk_s0\raizhell_faster_phonk.gdlvl` (song ID 1600001);
+   - `werq_s0\werq.gdlvl` (song ID 1600002);
+   - each folder also has `preview.png`, the level with the simulated path.
+
+   Three more if you have time: `volatile_reaction_s0` (1600003), `synthetic_128_s0` (1600004), `pixelland_s0` (1600005).
+2. **Install the songs** (close Geometry Dash first). From the `gd-maker` folder, run each line below once **without `--yes`** (a dry run that only says what it would do), then again **with `--yes`**:
+   - `.venv\Scripts\python.exe scripts\install_song.py "C:\Users\atomi\Downloads\RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3" --id 1600001 --yes`
+   - `.venv\Scripts\python.exe scripts\install_song.py "..\sonora\backend\test-audio\werq.mp3" --id 1600002 --yes`
+
+   The script refuses to overwrite any song file it didn't create, and refuses while GD is running.
+3. **In GD:**
+   - turn on **No Song Limit** in the options, so the game doesn't delete the file;
+   - **Import** the `.gdlvl` files (My Levels → Import);
+   - on the level's page, **don't press the song's download button**.
+4. **Play them:** RAIZHELL is 2:07, Werq is 2:42; practice mode is fine.
+5. **Report:**
+   - **Song:** does your song play (yes/no)? Does it start in time with the level, or is it early or late?
+   - **Feel:** do the jumps land on the beats?
+   - **Result:** completed (attempts)? fair/easy?
+   - **Anything off:** for example ship sections too boring, or obstacles too close together.
 
 ## M2 validator test set — playtest checklist (developer)
 
@@ -197,9 +256,14 @@ Change nothing in `%LOCALAPPDATA%\GeometryDash` except the backup copy in step 5
 | R12 | "Simulator passes" ≠ "a human can play it": the search uses frame-perfect (4 ms) inputs | **Confirmed** (M1 playtest) | High | Timing-window check per required tap and easy-band limits (D-010) are built. Flying modes and multi-press sequences are not checked yet | Open (partly mitigated) |
 | R13 | The simulator fails real rated levels (7 of 19 easy ones tried) | Confirmed | Medium | Investigated (RESEARCH §2.11): trigger-moved solids (groups) and non-90° rotated solids. Generated levels use neither. Real-level filters must exclude levels whose collidables are in groups | Understood; limits real-level data only |
 | R14 | Validator verdicts depend on wall-clock time limits (busy PC → "unknown") | Confirmed | Medium | 900 s safety stop; timeouts reported as unknown, never fail | Mitigated |
-| R11 | GD audio start differs from FFmpeg's decode (MP3 encoder delay), breaking the ±20 ms sync | Medium | Medium | Click-track test level at M3 | Open |
+| R11 | GD audio start differs from FFmpeg's decode (MP3 encoder delay), breaking the ±20 ms sync | Medium | Medium | M3 playtest asks about it; if needed, a click-track level to measure the offset, then correct with kA13 or a placement shift | Accepted: blind sync check 2026-11-25. No perceivable difference across −60…+60 ms, so no correction applied |
+| R15 | Custom song ID 1600001+ might belong to a real Newgrounds song, so the game shows or downloads another song | Low | Low | install_song.py never overwrites foreign files; IDs are configurable. 1600001–1600005 played the local file in-game (2026-11-23) | Mitigated |
+| R16 | Generation is slow (5–25 min per song), almost all of it validation of ship sections | Confirmed | Low | Fine for M3. Later: cheaper ship validation (structural + shorter searches) | Open |
 | R4 | The learned model produces sparse or safe levels (as gd-levelgen's did) | High | Medium | Rule-based baseline first; plan-driven conditioning; metric-targeted decoding | Open |
-| R5 | No paired music–level data | Certain | Medium | M4 decision: music through the plan layer, rhythm proxies from levels | Open |
+| R5 | No paired music–level data | Certain | Medium | Pilot done (289 songs). Pairs exist but carry almost no readable sync (R18), so music enters through the plan instead (D-013 update, awaiting the developer) | Open (changed approach) |
+| R17 | Too little clean training data: only ~1% of rated levels are fully static (obstacles moved by triggers) | Confirmed | High | Dataset v1 adds 7 of 66 `2024_300k` shards: 12,171 static levels, about 4,500 of useful length. The other 59 shards (39 GB, ask first) would add roughly 38,000 | Mitigated |
+| R18 | Real levels follow their songs too weakly at object level for a model to learn music sync from level↔song pairs | Confirmed (pilot: median lift 0.007 rated, 0.000 older; bar 0.10) | High for the original M5/M6 idea | Keep sync in the planner and placement step, where it is exact and was confirmed in-game; the model learns obstacle patterns only. Possible later: measure presses from simulator replays instead of object positions | Open (plan changed, awaiting the developer) |
+| R19 | Most static levels are unrated (only about 1 in 28 has stars) and many are tiny or unfinished | Confirmed | Medium | Quality filter (length, object count); difficulty from our own metrics (M2) rather than stars | Open |
 | R6 | The user's song cannot play in-game without overwriting a song file or using a mod | Medium | Low | Research options; don't block gameplay work on it | Open |
 | R7 | Dataset licence unclear | Certain | Medium | Research/training use only; never redistribute | Open |
 | R8 | sonora's time resolution is too coarse for gameplay | Confirmed | Medium | Supplementary onset/downbeat step (D-004); measured 98% of beats within ±20 ms on the synthetic track | Mitigated (verify on real music at M3) |
@@ -208,6 +272,8 @@ Change nothing in `%LOCALAPPDATA%\GeometryDash` except the backup copy in step 5
 
 | Date | Game version | Level (hash/ID) | Result | Notes |
 |---|---|---|---|---|
+| 2026-11-25 | Steam 2.209x | RAIZHELL v2 → v3 | v2 "more musical", but the first ship started at the build-up; **v3 "seems good"** (ship on the drop) | Accent placement + build-up/drop rule. [playtests/2026-11-23_m3_generated.md](../playtests/2026-11-23_m3_generated.md) |
+| 2026-11-23 | Steam 2.209x | M3 RAIZHELL + Werq (+3 others imported) | **Song plays** after install_song.py; ship arrives on the climax; **beat sync not judgeable** ("too simple, spikes might have been random") | Sync check built (blind offset ladder). [playtests/2026-11-23_m3_generated.md](../playtests/2026-11-23_m3_generated.md) |
 | 2026-11-22 | Steam 2.209x | M2 validator set VT1–VT8 | **8/8 agree on possible vs impossible**; 6/8 on difficulty band | Ship easy limit lowered to 2.0 blocks. [playtests/2026-11-22_m2_validator_set.md](../playtests/2026-11-22_m2_validator_set.md) |
 | 2026-11-22 | Steam 2.209x (exact build not reported) | `gdmaker_m1_test.gdlvl` v2 (`ee539f32f514`) | **Import OK. Completed in about 10 attempts, nothing unfair** | Wave was new to the developer (most deaths there). 14 objects marked playtest-ok. [playtests/2026-11-22_m1_test_v2.md](../playtests/2026-11-22_m1_test_v2.md) |
 | 2026-11-22 | Steam 2.209x (exact build not reported) | `gdmaker_m1_test.gdlvl` v1 | **Import OK. Not completable**: section A (cube 1x) felt impossible | The simulator's path needed 12 ms and 21 ms timing windows. Details: [playtests/2026-11-22_m1_test.md](../playtests/2026-11-22_m1_test.md) |

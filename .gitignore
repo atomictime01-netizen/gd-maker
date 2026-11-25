@@ -1,7 +1,9 @@
 # Never commit data, runs, artefacts, checkpoints or secrets (see CLAUDE.md)
-data/
-runs/
-artifacts/
+# The three folders are anchored to the repo root on purpose: a bare "data/" also hid the source package
+# gdmaker/data/ and the vendored tables in gdmaker/vendor/gdlevelgen/data/ (found 2026-11-26).
+/data/
+/runs/
+/artifacts/
 *.ckpt
 *.pt
 *.safetensors

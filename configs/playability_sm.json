@@ -1,0 +1,46 @@
+{
+  "schema": "gdmaker.playability/1",
+  "band": "sm",
+  "about": "Playability limits pegged to Stereo Madness, the game's first official level (developer decision 2026-11-26: 'everything in Stereo Madness is fair game'). The earlier 'easy' band (100 ms per tap, at most 2 spikes in a row at 1x) was stricter than that level and threw away most real pieces. Everything not mentioned in the two 'why' texts below is unchanged from playability_easy.json.",
+  "timing": {
+    "min_tap_window_ms": 70,
+    "why": "Measured on the game's own Stereo Madness (Resources/levels/1.txt of the installed game, 2026-11-26, gdmaker.playability.comfortable): 77 required cube taps, the tightest tolerates 71 ms, the next 88 ms, the median 392 ms. The tightest two are its triple spikes. They are squeezed together (26 units apart, not the editor grid's 30) and tolerate 75 ms on flat ground; a triple spike on the 30-unit grid tolerates only 46 ms, which is tighter than anything Stereo Madness asks. The limit was 45 ms until this measurement (an assumption taken from the grid triple spike). [VERIFIED 2026-11-26 RESEARCH 2.24, D-017]"
+  },
+  "structure": {
+    "cube_max_unassisted_run_count": {
+      "0.5x": 2,
+      "1x": 3,
+      "2x": 3,
+      "3x": 3,
+      "4x": 3
+    },
+    "why_runs": "Three spikes in a row at 1x (Stereo Madness), but only if the tap still tolerates 70 ms: the level's own triples are squeezed to 26 units apart. 0.5x: two (75 ms); three are impossible there (obstacle table). Known false alarm: a bed of spikes under platforms is counted as one long run (Stereo Madness itself trips this rule); to be fixed before model-made sections are validated.",
+    "max_mode_changes": 10,
+    "why_mode_changes": "90th percentile of mode changes in easy rated levels (median 5).",
+    "allowed_speeds": [
+      "0.5x",
+      "1x",
+      "2x"
+    ],
+    "why_speeds": "Share of easy rated levels using each speed: 0.5x 90%, 1x 63%, 2x 26%, 3x 18%, 4x 18%. 3x/4x are left out for the easy band.",
+    "allowed_modes": [
+      "cube",
+      "ship",
+      "ball",
+      "ufo",
+      "wave",
+      "robot",
+      "spider"
+    ],
+    "why_modes": "Share of easy rated levels using each mode: ship 93%, cube 79%, ufo 60%, ball 58%, robot 37%, wave 35%, spider 32%, swing 0%. Flying modes (ship, wave) have no timing-window check yet: corridor-size limits are still to be measured.",
+    "flying_min_gap_blocks": {
+      "ship": 2.0,
+      "ufo": 2.5,
+      "wave": 3.0
+    },
+    "why_flying": "Narrowest open gap in each ship/UFO/wave section (gdmaker.metrics.flying_gaps), at least the median of easy rated levels (ship 2.49, UFO 3.0, wave 3.28 blocks; demon medians 1.0 / 1.6 / 1.6). Using the median is conservative: half of easy levels squeeze tighter somewhere. Ship lowered from 2.5 to 2.0 on 2026-11-22: in the M2 validator set the developer found a 2-block ship squeeze (VT6) 'super easy', beaten in 2 attempts (playtests/2026-11-22_m2_validator_set.md). 2.0 is between the easy 25th percentile (1.0) and median (2.49).",
+    "max_orbs_pads_per_s": 0.93,
+    "max_portals_per_s": 1.17,
+    "why_density": "90th percentile of easy rated levels (orbs+pads/s median 0.29, demon 1.82; portals incl. speed/gravity/size per second median 0.39, demon 1.54). Both correlate with stars (Spearman 0.50 / 0.51)."
+  }
+}

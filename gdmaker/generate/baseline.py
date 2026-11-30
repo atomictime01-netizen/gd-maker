@@ -41,15 +41,27 @@ class Placed:
     anchor: float
     beat_t: float                  # the beat this template's press (or pad launch) is aimed at
     objects: list[LevelObject]
-    kind: str = "accent"           # "accent" = on a musical hit; "fill" = added so no stretch stays empty (B-1)
+    kind: str = "accent"           # "accent" = on a musical hit; "fill" = added so no stretch stays empty (B-1);
+    #                                "scenery" = a library pattern that needs no press (M5a)
+    # Only set for library patterns (gdmaker.generate.assemble); templates derive these from TEMPLATES.
+    x_from: float | None = None    # where the pattern's footprint starts (first press or left edge)
+    x_to: float | None = None      # where the cube is back on the ground
+    targets: tuple[float, ...] | None = None    # the music time each required press is aimed at
+    pid: str | None = None         # pattern ID in the library
 
     @property
     def x0(self) -> float:
-        return min(o.x for o in self.objects) - 15
+        return self.x_from if self.x_from is not None else min(o.x for o in self.objects) - 15
 
     @property
     def x1(self) -> float:
-        return self.anchor + GRID * TEMPLATES[self.template].length_blocks
+        return self.x_to if self.x_to is not None else self.anchor + GRID * TEMPLATES[self.template].length_blocks
+
+    def press_targets(self) -> tuple[float, ...]:
+        """Music times of this obstacle's required presses (empty for a pad that needs no press)."""
+        if self.targets is not None:
+            return self.targets
+        return (self.beat_t,) if TEMPLATES[self.template].presses > 0 else ()
 
 
 @dataclass
@@ -76,6 +88,7 @@ class Generator:
         self.beat_idx = beat_idx
         self._grid = tl.grid()                                  # beats and half-beats
         self.patterns: dict[str, list[tuple[int, str]]] = {}    # sonora cluster -> (grid offset, template)
+        self.first_pass: list[bool] = []                        # per segment: playable before any repair?
 
     def x(self, t: float) -> float:
         return self.v * t
@@ -211,7 +224,7 @@ class Generator:
             return lim
 
         for _ in range(200):
-            times = sorted([t_start] + [q.beat_t for q in seg.placed] + [t_end])
+            times = sorted([t_start] + [t for q in seg.placed for t in (q.press_targets() or (q.beat_t,))] + [t_end])
             gaps = [(b - a - allowed(a, b), a, b) for a, b in zip(times, times[1:])
                     if b - a > allowed(a, b) and a not in blocked]
             if not gaps:
@@ -224,13 +237,17 @@ class Generator:
                            key=lambda t: (abs(t - mid) > self.tl.beat_period * 1.5, round(t, 4) not in downbeats,
                                           abs(t - mid)))
             for t in cands:
-                placed = self._place("spike", t)
+                placed = self._place_fill(t)
                 if placed and self._fits(placed, seg.placed, seg.x0, x_end):
                     placed.kind = "fill"
                     seg.placed.append(placed)
                     break
             else:
                 blocked.add(a)             # nothing fits in this gap: leave it and look at the others
+
+    def _place_fill(self, t: float) -> Placed | None:
+        """The obstacle used to fill an empty stretch (a single spike; the pattern generator overrides this)."""
+        return self._place("spike", t)
 
     def _grid_index(self, t: float) -> int:
         return int(np.argmin([abs(g[0] - t) for g in self._grid]))
@@ -301,12 +318,14 @@ class Generator:
                        header_extra=default_header_extra()), shift
 
     def repair(self, seg: Segment) -> None:
-        for _ in range(self.cfg["repair"]["max_rounds"]):
+        for rnd in range(self.cfg["repair"]["max_rounds"]):
             sub, shift = self._sub_level(seg)
             route = [("cube", False, self.speed)] + ([("ship", False, self.speed), ("cube", False, self.speed)]
                                                      if seg.plan.mode == "ship" else [])
             rep = validate(sub, band=self.cfg["band"], expected_route=route, time_limit=600)
             seg.report = rep
+            if rnd == 0:
+                self.first_pass.append(rep.playable)       # "before repair" rate (MODEL_DESIGN, measure 1)
             if rep.playable:
                 return
             bad_x = rep.death.x - shift if rep.death else None
@@ -318,7 +337,8 @@ class Generator:
                 seg.repairs.append(f"unrepairable: {rep.summary()}")
                 return
             victim = min(seg.placed, key=lambda q: 0 if q.x0 - 60 <= bad_x <= q.x1 else min(abs(bad_x - q.x0), abs(bad_x - q.x1)))
-            down = DOWNGRADE[victim.template]
+            # a library pattern falls back to a single spike; scenery is simply taken out
+            down = None if victim.kind == "scenery" else DOWNGRADE.get(victim.template, "spike")
             i = seg.placed.index(victim)
             if down:
                 newp = self._place(down, victim.beat_t)

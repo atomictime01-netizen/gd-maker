@@ -63,3 +63,58 @@ def test_easy_limits_reject_long_runs_and_fast_speeds():
     assert [v.rule for v in boundaries.check_structure(bad, lim)] == ["cube-run"]   # 0.5x: single spikes only
     fast = LevelBuilder().add("speed_3x", 5, 1).add("spike", 20).build()
     assert [v.rule for v in boundaries.check_structure(fast, lim)] == ["speed"]
+
+
+def _simulator():
+    sim = pytest.importorskip("gdmaker.sim")
+    try:
+        sim._gdgen()
+    except sim.SimulatorUnavailable as e:
+        pytest.skip(str(e))
+    return sim
+
+
+@pytest.mark.sim
+def test_comfortable_windows_on_a_slab_staircase():
+    """Five slabs, four blocks apart, each one block higher, over spikes: the staircase of Stereo Madness.
+
+    A player holds the button there. The search lands at the end of each slab, so its own presses have a few
+    ticks each; re-timed with press-and-hold, every press has a human-sized window (RESEARCH 2.24)."""
+    sim = _simulator()
+    from gdmaker import playability
+    from gdmaker.ir import new_level_settings
+    from gdmaker.ir.model import LevelIR, LevelObject
+    objs = [LevelObject(40, 435.0 + 120 * i, 23.0 + 30 * i) for i in range(5)]
+    objs += [LevelObject(8, float(x), 15.0) for x in range(495, 1006, 30)]
+    level = LevelIR(settings=new_level_settings(), objects=sorted(objs, key=lambda o: o.x))
+    out = sim.search(level, goal_x=1500.0, time_limit=60)
+    assert out.verdict == "pass"
+    found = playability.timing_windows(level, out.inputs, goal_x=1500.0)
+    res = playability.comfortable(level, out.inputs, goal_x=1500.0)
+    assert res is not None
+    inputs, report, replays = res
+    assert replays                                          # one tap mode: the re-timed presses reach the goal
+    assert len(report.required()) >= 5
+    assert report.min_window_ms() >= 100
+    assert report.min_window_ms() >= found.min_window_ms()
+
+
+@pytest.mark.sim
+def test_comfortable_does_not_widen_a_plain_triple_spike():
+    """On flat ground there is nothing to re-time: a triple spike on the 30-unit grid stays at 46 ms, and the
+    squeezed triple of Stereo Madness (26 units apart) at 75 ms [VERIFIED 2026-11-26 Resources/levels/1.txt]."""
+    sim = _simulator()
+    from gdmaker import boundaries, playability
+    from gdmaker.ir import new_level_settings
+    from gdmaker.ir.model import LevelIR, LevelObject
+    grid = LevelBuilder().fill("spike", range(8, 11)).build()
+    squeezed = LevelIR(settings=new_level_settings(), objects=[LevelObject(8, 257.0 + 26 * i, 15.0) for i in range(3)])
+    got = {}
+    for name, level in (("grid", grid), ("squeezed", squeezed)):
+        out = sim.search(level, goal_x=630.0, time_limit=60)
+        assert out.verdict == "pass"
+        got[name] = playability.comfortable(level, out.inputs, goal_x=630.0)[1].min_window_ms()
+    assert got["grid"] == pytest.approx(46, abs=5)
+    assert got["squeezed"] == pytest.approx(75, abs=5)
+    limit = boundaries.load("sm")["timing"]["min_tap_window_ms"]
+    assert got["grid"] < limit <= got["squeezed"]           # the sm band is what Stereo Madness asks, no tighter

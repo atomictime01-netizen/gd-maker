@@ -145,10 +145,17 @@ def _hitbox(o) -> tuple[float, float, float, float] | None:
     info = taxonomy.info(o.id)
     if info is None or info.category not in ("solid", "hazard") or "121" in o.extra_dict():
         return None
+    ex = o.extra_dict()
+    try:                                       # scale keys, as the simulator applies them (sim/level.py:140-153)
+        uni = float(ex.get("32", 1.0)) or 1.0
+        sx, sy = abs(float(ex.get("128", uni)) or uni), abs(float(ex.get("129", uni)) or uni)
+    except ValueError:
+        sx = sy = 1.0
     if info.radius:
-        r = info.radius
+        r = info.radius * max(sx, sy)
         return o.x - r, o.x + r, o.y - r, o.y + r
     w, h = info.hitbox
+    w, h = w * sx, h * sy
     if round(o.rotation) % 180 == 90:
         w, h = h, w
     return o.x - w / 2, o.x + w / 2, o.y - h / 2, o.y + h / 2
@@ -162,6 +169,10 @@ def flying_gaps(level: LevelIR, step: float = 15.0) -> list[FlyingGap]:
     column gap: how tight the tightest squeeze is. It ignores how the gaps line up from column to column.
     """
     boxes = sorted(b for b in (_hitbox(o) for o in level.objects) if b)
+    # Stretched blocks (copy mode) can be hundreds of units wide; the scan below only looks back 400 boxes, so
+    # the wide ones are kept apart and always looked at.
+    wide = [b for b in boxes if b[1] - b[0] > 300.0]
+    boxes = [b for b in boxes if b[1] - b[0] <= 300.0]
     starts = [b[0] for b in boxes]
     portals = sorted((o for o in level.objects if taxonomy.portal_mode(o.id)), key=lambda o: o.x)
     out = []
@@ -178,7 +189,8 @@ def flying_gaps(level: LevelIR, step: float = 15.0) -> list[FlyingGap]:
         x = x0 + step
         while x < x1 - step:
             hi = bisect_right(starts, x)
-            spans = sorted((max(b[2], bottom), min(b[3], top)) for b in boxes[max(0, hi - 400):hi]
+            near = boxes[max(0, hi - 400):hi] + [b for b in wide if b[0] <= x]
+            spans = sorted((max(b[2], bottom), min(b[3], top)) for b in near
                            if b[1] >= x and b[3] > bottom and b[2] < top)
             best, cursor = 0.0, bottom
             for lo, up in spans:
@@ -192,7 +204,7 @@ def flying_gaps(level: LevelIR, step: float = 15.0) -> list[FlyingGap]:
     return out
 
 
-def empty_stretches(level: LevelIR, top: int = 3) -> list[tuple[float, float]]:
+def empty_stretches(level: LevelIR, top: int = 3, trace=None) -> list[tuple[float, float]]:
     """Longest stretches of play time with nothing to react to: [(seconds, end time in s), ...], longest first.
 
     "Something to react to" = hazards, orbs, pads, mode portals, solid blocks below row 3 (steps, platforms), and
@@ -204,15 +216,60 @@ def empty_stretches(level: LevelIR, top: int = 3) -> list[tuple[float, float]]:
     invisible and the end of every ship section looked empty for 4.8 s.
 
     Meant for generated levels. Real levels with filled ground would count as "never empty".
+
+    ``trace``: the simulated path (gdmaker.sim.Trace). With it, a stretched block (copy mode) counts where one of
+    its ends stands in the player's way at that x (its height range overlaps the player's body or the block above
+    it), wherever that is. Without it the old rule applies: only rectangles reaching below row 3. Copied pieces
+    are often played some blocks up; measured the old way a 6.5 s piece with three presses and its own platforms,
+    3 blocks above the ground, counted as 5 s of nothing (Werq c5).
     """
     from collections import Counter
 
     from gdmaker.data.extract import time_map
     f = time_map(level)
-    stack = Counter(round(o.x) for o in level.objects if taxonomy.category(o.id) == "solid")
-    xs = sorted({round(o.x) for o in level.objects
-                 if taxonomy.category(o.id) in ("hazard", "orb", "pad", "portal_mode")
-                 or (taxonomy.category(o.id) == "solid" and (o.y < 85 or stack[round(o.x)] >= 2))})
+    def stretched(o) -> bool:
+        ex = o.extra_dict()
+        return "128" in ex or "129" in ex
+
+    path_x = path_y = None
+    if trace is not None and getattr(trace, "points", None):
+        path_x, path_y = [p.x for p in trace.points], [p.y for p in trace.points]
+    if path_x is not None:
+        # Along the path: hazards, orbs, pads and mode portals as before; solids as the rectangles they form
+        # together (copy mode lays a rectangle as a grid of blocks, or, before 2026-11-30, as one stretched
+        # block). A rectangle counts at an end that stands in the player's way there: its height range overlaps
+        # the player's body or the block above it.
+        from gdmaker.data.sections import merge_rectangles
+        xs = {round(o.x) for o in level.objects if taxonomy.category(o.id) in ("hazard", "orb", "pad", "portal_mode")}
+        boxes = []
+        for o in level.objects:
+            if taxonomy.category(o.id) == "solid":
+                b = _hitbox(o)
+                if b:
+                    boxes.append((round(b[0], 2), round(b[2], 2), round(b[1], 2), round(b[3], 2)))   # x0, y0, x1, y1
+        for x0, y0, x1, y1 in merge_rectangles(boxes):
+            for x in (x0, x1):
+                k = min(max(bisect_right(path_x, x) - 1, 0), len(path_y) - 1)
+                py = path_y[k]                            # the player's centre there (level y)
+                if y1 > py - 14.0 and y0 < py + 45.0:
+                    xs.add(round(x))
+    else:
+        stack = Counter(round(o.x) for o in level.objects if taxonomy.category(o.id) == "solid" and not stretched(o))
+        xs = {round(o.x) for o in level.objects
+              if taxonomy.category(o.id) in ("hazard", "orb", "pad", "portal_mode")
+              or (taxonomy.category(o.id) == "solid" and not stretched(o) and (o.y < 85 or stack[round(o.x)] >= 2))}
+        # Stretched blocks (scale keys 128/129) are whole rectangles: their two ends count when the rectangle
+        # reaches below row 3 (its bottom, not its centre).
+        for o in level.objects:
+            if taxonomy.category(o.id) == "solid" and stretched(o):
+                ex = o.extra_dict()
+                try:
+                    w, h = 30.0 * float(ex.get("128", 1.0)), 30.0 * float(ex.get("129", 1.0))
+                except ValueError:
+                    continue
+                if o.y - h / 2 < 85:
+                    xs.update((round(o.x - w / 2), round(o.x + w / 2)))
+    xs = sorted(xs)
     ts = [0.0] + [f(x) for x in xs]
     gaps = sorted(((b - a, b) for a, b in zip(ts, ts[1:])), reverse=True)
     return [(round(g, 2), round(e, 2)) for g, e in gaps[:top]]

@@ -43,12 +43,15 @@ def _font(size: int):
 
 
 def render_level(level: LevelIR, path: Path | str, trace: Trace | None = None, scale: float = 0.5,
-                 row_width_px: int = 1800, title: str | None = None) -> Path:
-    """Draw ``level`` (and ``trace``, if given) to a PNG at ``path``. ``scale`` = pixels per game unit."""
+                 row_width_px: int = 1800, title: str | None = None,
+                 marks: list[tuple[float, str]] | None = None) -> Path:
+    """Draw ``level`` (and ``trace``, if given) to a PNG at ``path``. ``scale`` = pixels per game unit.
+    ``marks``: (x, text) pairs drawn as a blue vertical line with the text at its top (copy mode: where each
+    copied piece starts and which level it comes from)."""
     objs = level.objects
     pts = trace.points if trace else []
     x_max = max([o.x for o in objs] + [p.x for p in pts] + [300.0]) + 90
-    y_max = max([o.y for o in objs] + [p.y for p in pts] + [120.0]) + 75
+    y_max = max([o.y for o in objs] + [p.y for p in pts] + [120.0]) + 75 + (40 if marks else 0)
     y_min = -45.0
     row_width_px = min(row_width_px, int(x_max * scale) + 10)    # short levels: no empty space on the right
     row_units = row_width_px / scale
@@ -85,6 +88,12 @@ def render_level(level: LevelIR, path: Path | str, trace: Trace | None = None, s
         info = taxonomy.info(o.id)
         cat = info.category if info else "unknown"
         w, h = (info.width, info.height) if info else (30.0, 30.0)
+        ex = o.extra_dict()
+        try:                                   # scale (32) and scale x / y (128, 129): stretched blocks of copy mode
+            s_all = float(ex.get("32", 1.0))
+            w, h = w * s_all * float(ex.get("128", 1.0)), h * s_all * float(ex.get("129", 1.0))
+        except ValueError:
+            pass
         if round(o.rotation) % 180 == 90:
             w, h = h, w
         for r in rows_for(o.x - w / 2, o.x + w / 2):
@@ -140,6 +149,15 @@ def render_level(level: LevelIR, path: Path | str, trace: Trace | None = None, s
             px, py = to_px(last.x, last.y, r)
             d.line([px - 6, py - 6, px + 6, py + 6], fill=(200, 0, 0), width=3)
             d.line([px - 6, py + 6, px + 6, py - 6], fill=(200, 0, 0), width=3)
+
+    for k, (x, text) in enumerate(marks or []):
+        r = int(x // row_units)
+        if not (0 <= r < n_rows):
+            continue
+        px, ptop = to_px(x, y_max, r)
+        _, pbot = to_px(x, 0, r)
+        d.line([px, ptop, px, pbot], fill=(40, 90, 200), width=1)
+        d.text((px + 3, ptop + 1 + 12 * (k % 2)), text, fill=(40, 90, 200), font=small)   # two lines: no overlap
 
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -49,6 +49,37 @@ class SyncReport:
                 f"{'SYNCED' if self.synced else 'NOT SYNCED'} (tolerance {TOLERANCE_MS:.0f} ms)")
 
 
+@dataclass
+class AimedReport:
+    """Copy mode (gdmaker.generate.copy): only some presses of a copied piece were aimed at a hit; the others
+    are the real level's own. A target counts as hit when a required tap's comfortable timing window contains it
+    (a player pressing exactly on the hit survives), the same test as ``on_beat`` above."""
+    targets: int
+    hit: int
+    missed: list[float]
+
+    @property
+    def synced(self) -> bool:
+        return self.hit == self.targets
+
+    def summary(self) -> str:
+        return (f"{self.hit}/{self.targets} aimed presses on their musical hit -> "
+                f"{'SYNCED' if self.synced else 'NOT SYNCED'}")
+
+
+def tap_windows(level: LevelIR, inputs: list[bool]) -> list[tuple[float, float]]:
+    """(earliest, latest) song time of every required tap, along a comfortable path (as the timing check)."""
+    res = playability.comfortable(level, inputs)
+    presses = res[1].required() if res is not None else playability.timing_windows(level, inputs).required(metrics.TAP_MODES)
+    return [((p.start_tick - p.early_ticks) / 240.0, (p.start_tick + p.late_ticks + 1) / 240.0) for p in presses]
+
+
+def measure_aimed(level: LevelIR, inputs: list[bool], targets: list[float]) -> AimedReport:
+    wins = sorted(tap_windows(level, inputs))
+    missed = [t for t in targets if not any(lo <= t <= hi for lo, hi in wins)]
+    return AimedReport(len(targets), len(targets) - len(missed), [round(t, 3) for t in missed])
+
+
 def measure(level: LevelIR, inputs: list[bool], tl: MusicTimeline,
             targets: list[float] | None = None) -> SyncReport:
     """``targets``: the music times the generator aimed its press obstacles at (default: the beats)."""

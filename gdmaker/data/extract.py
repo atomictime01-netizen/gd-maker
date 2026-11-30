@@ -8,6 +8,10 @@ decoration, triggers or no-touch objects. For each one:
     cid    canonical object ID (see "Canonical objects")
     oid    original object ID
     rot    rotation in degrees;  flip: 1 = flip x, 2 = flip y, 3 = both;  scale (1 unless key 32 is set)
+    moved  1 when the object is in a group that a mover trigger targets (move, toggle, rotate, follow, scale ...):
+           its stored position is then not where the player meets it. Added 2026-11-26 so that rated levels,
+           nearly all of which move *some* objects, can still be used piece by piece: a piece is fine when none
+           of its own objects is moved. Records built before that date have 8 columns and no such flag.
 
 **Canonical objects.** Real levels use hundreds of block and spike IDs that play the same (same category, same
 hitbox). ``canonical_id`` maps every object to one representative per (category, type, hitbox) class, preferring
@@ -79,10 +83,13 @@ def time_map(level: LevelIR):
 
 def gameplay_record(level: LevelIR) -> dict:
     """Compact gameplay-only record of a level (see the module docstring for the fields)."""
+    from gdmaker.data.filters import ENGINE_MOVERS, UNSIMULATED_MOVERS
     f = time_map(level)
     offset = level.settings.song_offset
     rows = []
     cats: dict[str, int] = {}
+    targets = {o.extra_dict().get("51") for o in level.objects
+               if o.id in UNSIMULATED_MOVERS or o.id in ENGINE_MOVERS} - {None, ""}
     for o in level.objects:
         cid = canonical_id(o.id)
         if cid is None:
@@ -96,8 +103,9 @@ def gameplay_record(level: LevelIR) -> dict:
             scale = 1.0
         cat = taxonomy.category(o.id)
         cats[cat] = cats.get(cat, 0) + 1
+        moved = int(bool(targets and extra.get("57") and targets.intersection(extra["57"].split("."))))
         rows.append((round(f(o.x) + offset, 3), round(o.x, 2), round(o.y, 2), cid, o.id, round(o.rotation, 1),
-                     (1 if o.flip_x else 0) + (2 if o.flip_y else 0), round(scale, 3)))
+                     (1 if o.flip_x else 0) + (2 if o.flip_y else 0), round(scale, 3), moved))
     rows.sort()
     duration = f(level.length_x) if level.objects else 0.0
     return {
@@ -106,6 +114,6 @@ def gameplay_record(level: LevelIR) -> dict:
         "song_offset": offset,
         "duration_s": round(duration, 2),
         "counts": cats,
-        "columns": ["t", "x", "y", "cid", "oid", "rot", "flip", "scale"],
+        "columns": ["t", "x", "y", "cid", "oid", "rot", "flip", "scale", "moved"],
         "objects": [list(r) for r in rows],
     }

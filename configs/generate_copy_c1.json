@@ -1,0 +1,147 @@
+{
+  "schema": "gdmaker.generate/1",
+  "band": "sm",
+  "about": "Copy mode c1 (D-018, M5_REDESIGN section 19; developer 2026-11-29): cube stretches are filled back to back with real sections of rated, popular levels from the section dataset s1 (data/sections/s1/copy_index.json.gz), pasted as they are and placed so that presses land on the song's important beats; quiet parts still get a real piece; no two pieces in a level come from the same source level. Band sm. Ship stretches as in r1.",
+  "speed": "1x",
+  "min_section_s": 8.0,
+  "lead_in_s": 2.0,
+  "after_portal_s": 1.5,
+  "before_portal_s": 1.2,
+  "cube": {
+    "stride_by_intensity": [
+      [
+        0.0,
+        4
+      ],
+      [
+        0.45,
+        2
+      ]
+    ],
+    "why_stride": "Required taps on every 4th beat (downbeats) in quiet parts, every 2nd beat in louder parts. At 120-130 BPM and 1x, 2 beats is about 10 blocks: room for one obstacle and a landing. Easy levels have 0.3-0.7 taps/s (RESEARCH section 2.10). (Used when placement = 'stride'; v1 levels of 2026-11-23.)",
+    "min_gap_blocks": 2.0,
+    "weights": {
+      "spike": 5,
+      "double": 2,
+      "step": 1,
+      "orb_up": 1
+    },
+    "double_min_intensity": 0.75,
+    "strong_accent": 0.5,
+    "pad_on_drops": true,
+    "placement": "copy",
+    "accents": {
+      "min_accent": 0.12,
+      "kick_weight": 0.6,
+      "downbeat_bonus": 0.25,
+      "offbeat_penalty": 0.15,
+      "window_s": 4.0,
+      "taps_per_s": [
+        0.1,
+        0.9
+      ],
+      "busy_onsets_per_s": 6.0,
+      "big_move_quantile": 0.85,
+      "reuse_patterns": true,
+      "why": "Musicality v2 (2026-11-25), after the developer found fixed-stride levels 'random'. Candidates are beats and half-beats with a real hit (onset strength >= min_accent, full band or kick). Score = onset strength + kick_weight * kick strength + downbeat bonus - offbeat penalty. The strongest are taken first, as long as the local tap density (per window_s) stays under a target that grows from 0.1 to 0.9 taps/s with w ** density_curve, where w = mean of loudness intensity and busyness (onsets per second relative to busy_onsets_per_s); the square makes quiet parts clearly sparser than loud ones. Easy rated levels: median 0.35, 90th percentile ~0.7 taps/s (RESEARCH 2.10). The top (1 - big_move_quantile) hits on downbeats get a step or an orb; strong kicks in loud parts can get a double; offbeats only get single spikes. Sections that sonora marks as repeats (same cluster) reuse the first occurrence's pattern.",
+      "density_curve": 2.0,
+      "max_empty_s": 4.0,
+      "why_max_empty": "Backlog B-1 (developer, Werq v3 playtest 2026-11-25): 'some parts there are no obstacles for an extended period'. Werq v3 had two 20.4 s gaps where no hit passed the accent threshold. Gaps longer than 4 s get a single spike on a beat near the middle (downbeat preferred), repeated until all gaps are <= 4 s. 4 s is about 2 bars at 120 BPM [ASSUMPTION: tune by playtest]. At the two ends of a section only half of it is allowed (counted from the section boundary, never closer than 3 beats), because the neighbouring section has its own quiet run: the first Werq v4 build had 5.6 s across a cube/cube join (2026-11-26)."
+    },
+    "copy": {
+      "index": "data/sections/s1/copy_index.json.gz",
+      "pending_ids": [
+        9,
+        61
+      ],
+      "why_pending": "Ground spikes 9 and 61 (and hitbox twins written as them) are taken before their in-game hitbox check; the copy calibration level checks them. Stretched blocks (keys 128/129) are in the same position.",
+      "min_piece_s": 1.0,
+      "max_piece_s": 8.0,
+      "important_quantile": 0.6,
+      "sync_tolerance_ms": 35,
+      "max_gap_s": 0.6,
+      "max_height_blocks": 8,
+      "candidates": 300,
+      "top_k": 4,
+      "temperature": 0.5,
+      "retries": 12,
+      "time_limit": 300,
+      "weights": {
+        "important": 2.0,
+        "hit": 0.6,
+        "off_grid": 0.8,
+        "missed_important": 0.8,
+        "density": 0.6,
+        "gap_per_s": 1.5,
+        "length_per_s": 0.05,
+        "rich": 0.6
+      },
+      "why": "[ASSUMPTION: first values, to be tuned on the five test songs.] important_quantile 0.6: the top 40% of real hits (beats and half-beats with an onset) are important. A press within sync_tolerance_ms (35, as the pattern modes) of a grid hit is aimed at it. Score per second of piece = 2 x accent score per important beat hit + 0.6 per other hit - 0.8 per press off the quarter-beat grid - 0.8 x accent score per important beat inside the piece without a press - 0.6 x |presses per second - target| x seconds - 1.5 per second of flat floor before the piece + 0.05 per second of piece length. max_gap_s 0.6: at most 0.6 s of flat floor between two pieces (about 6 blocks at 1x). 300 random candidates per slot (seeded), the best 4 drawn with weights exp(score difference / 0.5). max_height_blocks 8: the player never stands or flies more than 8 blocks above the ground. retries 6: a piece where the validator fails is banned and the stretch laid again.",
+      "max_empty_s": 2.0,
+      "why_max_empty": "Developer 2026-11-29: quiet parts must not be bare. No piece is used that has more than 2.0 s inside it with nothing to react to (object, edge of a rectangle, press), and the empty end of one piece, the flat floor after it and the empty start of the next stay under 2.0 s together. Bar C4 is 2.5 s over the whole level (M5_REDESIGN section 19).",
+      "window_margin_ms": 10,
+      "why_window_margin": "A press is only aimed at a hit if the hit lies at least 10 ms inside the press timing window measured in the source (the pattern modes use 15 with a 35 ms tolerance; a 70 ms window then allows 25 ms).",
+      "aim_retries": 2,
+      "why_aim_retries": "After a stretch validates, its aimed presses are checked against the timing windows of the stretch (comfortable path). In the first 2 attempts a piece whose aimed press is not on its hit is banned and the stretch laid again; after that the miss is accepted and counted (aim_lost).",
+      "rich_items_per_s": 6.0,
+      "why_rich": "Added 2026-11-29 after the first close-up pictures: a piece gets up to +0.6 (per second of score) for the rectangles and objects it has within the player's reach, full marks from 6 per second on. Plain real stretches (single spikes far apart) stay possible where nothing richer fits the music.",
+      "why_retries": "Raised from 6 to 12 on 2026-11-30: a 38 s stretch holds about 15 pieces, and each attempt only repairs the first failing one (Pixelland c3 ran out of attempts and lost 28 s). Pieces that failed in one stretch are not tried again in later ones.",
+      "full_copy": true,
+      "dataset": "s1",
+      "why_full_copy": "Developer 2026-11-30, after RAIZHELL c9 ('why does it seem generated instead of a simple mix and match?'): the exported level holds the source levels' own objects for every copied piece, decoration and colours included (gdmaker/data/source.py); the rectangle version is what the simulator validates, and the exported level is checked against the validated path (report: export). This lifts the rule of 2026-11-26 'no scenery' for copied pieces. Needs the raw level files on disk (data/raw/yusp48)."
+    }
+  },
+  "ship": {
+    "pillar_stride_beats": 2,
+    "corridor_ceiling_row": 9,
+    "pillar_rows": 3,
+    "first_pillar_after_s": 2.0,
+    "last_pillar_before_s": 2.0,
+    "why": "Ship corridor rows 0-8 (9 blocks open); pillars 3 blocks tall from the floor or the ceiling leave a 3-block gap (easy limit 2.0). Pillars sit on beats so the ship passes them in time with the music.",
+    "placement": "copy",
+    "copy": {
+      "min_piece_s": 1.5,
+      "max_piece_s": 8.0,
+      "entry_gap_blocks": 5,
+      "exit_gap_blocks": 12,
+      "join_gap_blocks": 4,
+      "rich_items_per_s": 6.0,
+      "retries": 6,
+      "time_limit": 300,
+      "why": "Added 2026-11-30 (developer: the ship parts were a generic corridor; real levels have more). Ship stretches are real ship sections of rated levels (scripts/build_ship_index.py: tightest squeeze at least 2 blocks, each flown in the simulator), moved so that the corridor of their own ship portal lies on ours (the 10 blocks above the ground), back to back with 4 blocks of open corridor between them; 5 open blocks after the entry portal, 12 before the exit portal (7 of them the funnel). Not placed by the music. [ASSUMPTION: first values] A stretch that cannot be validated after 6 rebuilds falls back to the old corridor with pillars.",
+      "indexes": {
+        "ship": "data/sections/s1/copy_index_ship.json.gz",
+        "ufo": "data/sections/s1/copy_index_ufo.json.gz",
+        "wave": "data/sections/s1/copy_index_wave.json.gz",
+        "ball": "data/sections/s1/copy_index_ball.json.gz",
+        "spider": "data/sections/s1/copy_index_spider.json.gz",
+        "robot": "data/sections/s1/copy_index_robot.json.gz"
+      },
+      "modes": [
+        "ship",
+        "ufo",
+        "wave",
+        "ball",
+        "spider",
+        "robot"
+      ],
+      "why_modes": "Added 2026-11-30 (developer: add all other modes). Every non-cube stretch of the plan gets one of these modes, in a seeded order, each used once before any repeats; a mode whose index is missing or empty is skipped. Sections come from scripts/build_mode_index.py, are moved onto the corridor our portal on the ground gives, and are followed by a column of normal-gravity portals when they can turn gravity over. A stretch that cannot be validated falls back to the old ship corridor.",
+      "min_presses_per_s": 0.25,
+      "min_sections": 6,
+      "why_min_presses": "Added 2026-11-30 after Pixelland c6: tap-mode sections (ball, spider, robot) must need at least one press per 4 s in the simulator (at least one); a mode with fewer than 6 usable sections is not used. This leaves ball 351 and robot 18 sections and takes spider out (2 of 12) until its corridor is checked in the game."
+    }
+  },
+  "repair": {
+    "max_rounds": 12
+  },
+  "song": {
+    "custom_song_id": 1600001,
+    "why": "k45 custom song ID for linking the user's audio (D-008). 1600001 is reported unused (Newgrounds 404) by gd-video-level-creator [REPORTED; unverified]. scripts/install_song.py copies the audio there only when the developer runs it."
+  },
+  "drop_refine": {
+    "build_margin": 0.15,
+    "plateau_margin": 0.05,
+    "loudness_window_s": 3.0,
+    "why": "Playtest 2026-11-25: on RAIZHELL the first ship started at the start of a build-up (sonora's section boundary, 0:16), not at the drop. If a ship segment opens clearly quieter than its plateau (75th percentile of loudness minus build_margin), the ship starts where loudness first reaches the plateau (minus plateau_margin), minus half the loudness window (sonora's curve is a 3 s window timed at its end), snapped to a downbeat. The build-up stays cube."
+  }
+}

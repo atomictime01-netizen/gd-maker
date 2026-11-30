@@ -56,7 +56,8 @@ def make_plan(tl: MusicTimeline, cfg: dict) -> list[PlanSegment]:
         if i == 0 or i == len(merged) - 1:
             mode = "cube"
         else:
-            mode = "ship" if middle % 2 == 0 else "cube"
+            # every 2nd middle section by default; "mode_every" 3 = fewer, set by the user's options
+            mode = "ship" if middle % int(cfg.get("mode_every", 2)) == 0 else "cube"
             middle += 1
         if mode == "cube":
             stride = _stride(inten, cfg["cube"]["stride_by_intensity"])

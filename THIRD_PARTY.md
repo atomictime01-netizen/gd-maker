@@ -24,8 +24,10 @@ From kholkink/gd-levelgen @ `9496709`, MIT, "Copyright (c) 2026 NoJokes (kholkin
 
 `scripts/m4_song_pilot.py` also imports gd-levelgen's `GDClient` (MIT) from `external/gd-levelgen` for rate-limited song-link lookups; nothing is copied. The music-library CDN address pattern comes from its `scripts/fetch_song_urls.py`.
 
+Since 2026-11-30 `gdmaker/data/source.py` and `scripts/render_game_look.py` also import gd-levelgen's `gdgen/render.py` (MIT) from `external/gd-levelgen`: `VisualState`, `parse_colors` and `default_channels` to read a source level's colours at a point of the level, and `Renderer` to draw a level with the game's sprites (it reads the installed game's sprite sheets in place; nothing of the game is copied). Nothing of gd-levelgen is copied for this either.
+
 The simulator itself is **not** vendored. `gdmaker.sim` imports it from `external/gd-levelgen` (wrap, don't fork; D-005), and `scripts/build_simcore.ps1` compiles its `gdsim.cpp` locally.
-| sonora | Developer's own repo (`../sonora`) | `fa2d957` | Developer's own; its Essentia models are CC BY-NC-SA 4.0 | Called as an external tool (`analyse_file.py`); `result.json` is an external contract. Never modified from this project | In use (M0) |
+| sonora | Developer's own repo (`../sonora`) | `fa2d957` + uncommitted changes | Developer's own; its Essentia models are CC BY-NC-SA 4.0 | Called as an external tool (`analyse_file.py`); `result.json` is an external contract. **Changed once, with the developer's approval of 2026-11-30 ("Frontend and backend"), for the web tab:** new `backend/sonora/gdlevels.py` and `frontend/src/components/gd/GeometryDashTab.tsx`; five lines in `backend/sonora/main.py`; the tab entry in `frontend/src/components/analysis/AnalysisScreen.tsx`; types and calls appended to `frontend/src/lib/api.ts`. Nothing else in sonora may be changed without a new approval. Its interpreter also runs `gdmaker/music/supplement.py` when gd-maker's own cannot load scipy | In use |
 
 Before vendoring or forking any file, copy its licence header and add a row here.
 
@@ -58,3 +60,10 @@ Before vendoring or forking any file, copy its licence header and add a row here
 
 
 Test audio is CC-licensed and stays local (`data/`, or sonora's git-ignored `backend/test-audio/`). Never redistributed. Each track's source and licence is recorded in `docs/RESEARCH.md`.
+
+### Services
+
+| Service | Use | Data sent | Status |
+|---|---|---|---|
+| Pollinations.ai (through sonora's own client, free tier, no key) | Decoration (d1, d2): one request per level job to choose the look; one more on 2026-11-30 from the agent session for RAIZHELL's d2 design, same content | The song's measurements and mood labels as text (`design.song_summary`): no audio, title, artist or file name. Only when the developer picks the designed decoration in the web tab and sonora has this model configured (developer's choice 2026-11-30) | In use (web tab) |
+| Kaggle (developer's account, free tier) | Training the M5b chunk model (`kaggle/m5b_chunk_model.py`, PyTorch as provided by Kaggle) | Private dataset `atomictime/gdmaker-chunks-v1`: chunks of dataset levels as integer sequences, no level IDs (developer's OK 2026-11-26). Nothing public | In use (M5b) |

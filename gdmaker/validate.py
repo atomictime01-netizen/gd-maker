@@ -86,18 +86,24 @@ class ValidationReport:
 
 
 def validate(level: LevelIR, band: str = "easy", expected_route: list[tuple[str, bool, str]] | None = None,
-             time_limit: float = 900.0, max_frontier: int = 4000, check_timing: bool = True) -> ValidationReport:
+             time_limit: float = 900.0, max_frontier: int = 4000, check_timing: bool = True,
+             extra_ids: frozenset[int] = frozenset(), extra_keys: frozenset[str] = frozenset(),
+             input_period: int = 1) -> ValidationReport:
+    """``extra_ids`` / ``extra_keys``: accepted on top of the allow-list (see gdmaker.ir.checks.check_level).
+    ``input_period``: the search may change the input only every N ticks (gdmaker.sim.search). A path found
+    that way is a real path; "fail" from a narrowed search means "unknown" (see validate_quick)."""
     reasons: list[str] = []
-    issues = check_level(level)
+    issues = check_level(level, extra_ids=frozenset(extra_ids), extra_keys=frozenset(extra_keys))
     issue_errors = [i for i in issues if i.severity == "error"]
     if issue_errors:
         reasons.append(f"{len(issue_errors)} IR error(s), first: {issue_errors[0]}")
 
     limits = boundaries.load(band)
-    violations = boundaries.check_structure(level, limits) + boundaries.check_flying(level, limits)
-
-    out = sim.search(level, max_frontier=max_frontier, time_limit=time_limit)
+    out = sim.search(level, max_frontier=max_frontier, time_limit=time_limit, input_period=input_period)
     trace = sim.replay(level, out.inputs, extra_ticks=0 if out.passed else 480)
+    # Hazard runs are judged along the path when there is one (a spike bed under a platform is not a run to jump).
+    violations = (boundaries.check_structure(level, limits, trace if out.passed else None)
+                  + boundaries.check_flying(level, limits))
     death = None
     if trace.dead:
         idx = trace.death_object
@@ -141,3 +147,12 @@ def validate(level: LevelIR, band: str = "easy", expected_route: list[tuple[str,
         issues=[str(i) for i in issues], violations=[str(v) for v in violations],
         metrics=metrics.summary(level),
     )
+
+
+def validate_quick(level: LevelIR, **kw) -> ValidationReport:
+    """validate(), trying a narrow search first: 1,000 states, input free to change every 4 ticks (60 times a
+    second). Flying parts are where the full search spends its time (the frontier stays at its cap); the narrow
+    search passed 20 of 20 real ship sections in about 3 s each where the full one passed none in 10 s
+    [VERIFIED 2026-11-30]. If the narrow search does not pass, the full search decides as before."""
+    rep = validate(level, max_frontier=1000, input_period=4, **kw)
+    return rep if rep.verdict == "pass" else validate(level, **kw)

@@ -36,15 +36,23 @@ flowchart LR
 | `gdmaker.sim` | Bridge to gd-levelgen's simulator: `search()` (pass/fail/unknown) and `replay()` (path + route) | M1 | built |
 | `gdmaker.manifest` | Run manifests (config, seed, git commit, inputs' sha256, game version) | M1 | built |
 | `gdmaker.metrics` | Structural gameplay metrics: mode/speed segments, hazard runs (ms at the local speed, orb/pad assists), level summary | M2 | built (first version) |
-| `gdmaker.playability` | Human timing windows: per required input, the widest survivable range of press times (ms) | M2 | built (tap modes only) |
+| `gdmaker.playability` | Human timing windows: per required input, the widest survivable range of press times (ms). `comfortable()` re-times a found path from left to right (press-and-hold in cube mode) and measures the windows along it; the validator and the section dataset use that (D-017) | M2, M5 | built (tap modes only) |
+| `gdmaker.data.sections` | Sections of real levels (one mode and speed, at most 8 s): eligibility, settled moved objects, the stored layout (`section_layout`: rectangles on a 0.5-unit grid plus hazards, pads, orbs, portals) and back (`layout_level`) | M5 redesign | built |
+| `gdmaker.generate.section_tokens` | Stored section to words and back (`words_of`, `decode`), vocabulary, the grammar check for sampled sequences, and the training file (`training_file`, written by `scripts/export_section_tokens.py`) (M5_REDESIGN §17) | M5 redesign | built |
+| `kaggle/m5r_section_model.py`, `scripts/m5r_check_samples.py` | The section model's training and sampling script (runs on Kaggle), and the local check of its samples: grammar, simulator, `sm` limits, rhythm | M5 redesign | written; run A not started |
+| `scripts/build_sections.py` | Section dataset: layout of every eligible section and, for tap modes, the simulator's jump list measured on that layout. Output `data/sections/<name>/part-*.jsonl.gz`, schema `gdmaker.sections/1` (M5_REDESIGN §17) | M5 redesign | built; `s1` building |
 | `gdmaker.boundaries` | Check a level against a band's limits (`configs/playability_<band>.json`): structure + timing | M2 | built (easy band) |
 | `gdmaker.validate` | `validate(level_ir, band, expected_route) -> ValidationReport`: IR checks + search + replay (route, death) + band limits + metrics | M2 | built |
 | `gdmaker.music` | sonora adapter: `result.json` → `MusicTimeline`; schema check; supplementary onsets/downbeats | M3 | built |
 | `gdmaker.plan` | Music → plan: `PlanSegment`s (time span, mode cube/ship, stride, intensity, drop) | M3 | built |
-| `gdmaker.generate` | Plan → `LevelIR`: calibrated obstacle templates placed so presses land on beats, ship corridors, per-segment validate-and-repair (`baseline.py`, `templates.py`) | M3 (learned: M5) | built (baseline) |
+| `gdmaker.generate` | Plan → `LevelIR`: calibrated obstacle templates placed so presses land on beats, ship corridors, per-segment validate-and-repair (`baseline.py`, `templates.py`). **M5a:** `patterns.py` measures chunks of real levels in the simulator and keeps the pattern library; `assemble.py` (`PatternGenerator`) places library patterns on the music instead of the five templates. **M5c:** `terrain.py` (`TerrainGenerator`) replays runs of consecutive real pieces on built floors. **Copy mode (D-018):** `copy.py` (`CopyGenerator`) pastes real sections of rated levels back to back, presses on the song's important beats, one source level per piece | M3, M5 | built (baseline; pattern library M5a; copy mode) |
 | `gdmaker.sync` | Music sync of a validated level: required taps vs beats (on-beat share, offsets) | M3 | built |
-| `gdmaker.data` | Training data: level flags (`filters.py`), gameplay-only records with canonical objects and song-time mapping (`extract.py`); built by `scripts/build_dataset.py` from both yusp48 subsets. Song side: `scripts/m4_song_pilot.py` (lookups, download → `gdmaker.music.supplement.standalone` features → delete audio, level↔song alignment) | M4 | built (v1; song pilot run) |
-| `gdmaker.api` | Local service (M7) | M7 |
+| `gdmaker.data` | Training data: level flags (`filters.py`), gameplay-only records with canonical objects and song-time mapping (`extract.py`); built by `scripts/build_dataset.py` from both yusp48 subsets. `chunks.py` cuts the cube stretches of a record into short chunks at flat-floor "rest spots" (M5a; `scripts/m5_patterns.py`). Song side: `scripts/m4_song_pilot.py` (lookups, download → `gdmaker.music.supplement.standalone` features → delete audio, level↔song alignment) | M4 | built (v1; song pilot run) |
+| `gdmaker.options` | The user's choices (difficulty, modes, decoration, length, presses, look, ...) checked and turned into generator config; `generate_level.py --options <json>` | M7/M8 | built (first slice) |
+| `gdmaker.decorate` | Decoration for a bare level, designed from the song: `design.py` (a design from a language model's brief, checked and repaired, or from rules), `place.py` (gradient fill, seams, outline, glow, supports, horizon, background shapes, colour and pulse triggers; nothing playable is touched; `same_play` proves it). `scripts/redecorate.py` dresses a finished level again in seconds | M8 | built (d2); d1 rejected in the game 2026-11-30; **d2 all black in the game** the same day, cause unknown, set aside |
+| `gdmaker.look` | Picture of a level with the game's own sprites (gd-levelgen Renderer); needs the installed game | M5, M8 | built |
+| Web tab | Lives in the **sonora** repository (changed with the developer's approval, 2026-11-30): `backend/sonora/gdlevels.py` starts `scripts/generate_level.py` as a process per job; `frontend/src/components/gd/GeometryDashTab.tsx` is the form and the result panel. There is no `gdmaker.api` module | M7/M8 | built (second slice: copied decoration first) |
+| `gdmaker.generate.credits` | Which real levels a copy-mode level is built from: pieces in song order, source levels by seconds carried, names from the raw records | M5, M8 | built |
 
 ## Contracts between modules
 
@@ -90,7 +98,7 @@ Callers compare `Trace.route()` with the route they planned: "pass" alone only m
 ### Validator (built, `gdmaker/validate.py`)
 
 ```text
-validate(level, band="easy", expected_route=None, time_limit=900) -> ValidationReport
+validate(level, band="easy", expected_route=None, time_limit=900, extra_ids=(), extra_keys=()) -> ValidationReport
     verdict    "pass" | "fail" | "unknown"  (simulator; "fail" also when a flying column is narrower than the player)
     playable   verdict pass + no IR errors + route as planned + no band violations
     reasons    why not playable;  death (x, cause, object index/id/name);  route, route_ok
@@ -122,6 +130,124 @@ scripts/generate_level.py <audio> [--seed] [--config configs/generate_easy.json]
 **Template placement:** each template's press point (window centre) is calibrated in the simulator (`templates.calibrate`), then the anchor is set to x(beat) − press_dx.
 
 `scripts/install_song.py` (run by the developer only) copies the audio to `%LOCALAPPDATA%\GeometryDash\<id>.mp3`, with safety rails.
+
+### Pattern library (built, M5a)
+
+```text
+scripts/m5_patterns.py mine      data/processed/<dataset>/train.jsonl.gz (static gameplay, 30-300 s, 100+ objects)
+    gdmaker.data.chunks.chunks_of_record(record)      -> chunks between rest spots, heights relative to the entry floor
+    -> data/patterns/<name>/chunks.json.gz (distinct chunks, how many levels and creators use each, source level IDs)
+    -> data/patterns/<name>/reference.json (shape statistics of real cube stretches, validation split)
+scripts/m5_patterns.py measure   each distinct chunk alone on flat ground:
+    gdmaker.generate.patterns.measure(cells)          -> playable (easy)? press points, timing windows, length
+    -> data/patterns/<name>/library.json (schema gdmaker.patterns/1), rejected.json, manifest.json
+scripts/m5_patterns.py prune     every press pattern: remove object groups without effect on play, re-measure, merge
+    gdmaker.generate.patterns.prune(cells)            -> remaining cells, measurement, groups removed
+    -> data/patterns/<name>/library_purpose.json (same schema; the library of configs/generate_patterns_f1.json)
+scripts/generate_level.py <audio> --config configs/generate_patterns.json
+    gdmaker.generate.assemble.PatternGenerator        -> same plan, ship sections, repair and validation as M3
+scripts/m5_eval.py                                    -> the pre-registered M5a measures, baseline vs model
+
+M5c (terrain mode):
+scripts/m5_patterns.py mine                           also -> data/patterns/<name>/runs.json.gz
+    gdmaker.data.chunks.sequence_of_region / runs_of_items   ordered items: chunk, height change, following floor
+scripts/m5_patterns.py prune                          also -> data/patterns/<name>/prune_map.json (raw chunk -> pattern, "" = flat)
+scripts/generate_level.py <audio> --config configs/generate_terrain_t1.json
+    gdmaker.generate.terrain.load_runs                runs whose pieces are all placeable
+    gdmaker.generate.terrain.TerrainGenerator         hits -> pieces of a run in order, at the run's heights;
+        floors of blocks filled to the ground; each section validated, rebuilt up to `retries` times,
+        else single patterns on flat ground
+
+M5b (chunk model, trained on Kaggle because PyTorch cannot run on the dev PC):
+scripts/m5_patterns.py export-tokens                  -> data/patterns/<name>/kaggle/chunk_tokens.json
+    gdmaker.generate.chunk_tokens                     chunk <-> integers: BOS OK|NOK P<presses> W<columns> (O X Y)* EOS
+kaggle/m5b_chunk_model.py  (private Kaggle notebook)  -> generated_chunks.json (new sequences, never seen in training)
+scripts/m5_patterns.py measure-generated              -> decode, simulate each one, pass rate
+    -> data/patterns/<name>/kaggle/generated_library.json (same schema as library.json; n_creators = 0)
+```
+
+- **A pattern** = cells `(object id, dx, dy, rotation, flip)` relative to its left edge on the ground, plus the measured press points (distance from the left edge to the centre of each press window), window widths, and length up to the landing.
+- **Contract with the generator:** a pattern is only placed where every press lies within `sync_tolerance_ms` of a beat or half-beat after one common shift; its footprint keeps `min_gap_blocks` from its neighbours; the segment is then validated and repaired as before (a pattern that causes a failure falls back to a single spike, then is removed).
+- **A run step** = (pattern or "drop", change of floor height after it). The generator keeps the order and the heights and sets the distances itself.
+- **Everything under `data/patterns/` is derived from dataset levels:** git-ignored, never redistributed. Tests build tiny libraries by hand instead.
+
+### Copy mode (built 2026-11-29, D-018)
+
+```text
+scripts/build_copy_index.py --name s1     data/sections/s1/part-*.jsonl.gz (section dataset, M5_REDESIGN §17)
+    filters (cube 1x, sm windows, allowed hitbox twins, no portal inside, ...) + a replay of the stored presses
+    -> data/sections/s1/copy_index.json.gz (schema gdmaker.copy_index/1; DATASET §15c)
+scripts/generate_level.py <audio> --config configs/generate_copy_c1.json
+    gdmaker.generate.copy.CopyGenerator(timeline, cfg, seed, root)   (a baseline Generator; ship stretches unchanged)
+        load_pieces(index)             pieces = (section, start at entry or rest, end at a rest), lead/inner/trail empty
+        cube_segment: _lay -> _build -> validate(sub-level, sm, extra_ids/keys) -> ban the failing piece, lay again
+        copy_log                       per cube stretch: pieces (level, source, time, aimed hits), coverage, important beats
+        validate_extra()               {"extra_ids": pending hazard ids, "extra_keys": {"128", "129"}}
+    gdmaker.sync.measure_aimed(level, inputs, aimed)  -> AimedReport (only the presses the generator aimed at a hit)
+scripts/build_mode_index.py --name s1 --mode <m> --fly   real sections of a portal mode (ship, ufo, wave, ball, spider,
+    robot), clipped to the mode's corridor, each flown alone (tap modes also timed)
+    -> data/sections/s1/copy_index_<mode>.json.gz (schema gdmaker.copy_index_mode/1; DATASET §15d)
+    CopyGenerator.build: cube neighbours merged; every other stretch gets a mode (ship.copy.modes, seeded order)
+    CopyGenerator.ship_segment (ship.placement = "copy"): sections moved onto our corridor, back to back, gravity
+        put back after sections that can flip it; validated with gdmaker.validate.validate_quick (narrow search
+        first), route compared by modes; fallback: the baseline ship corridor
+    ship_log (report key ship_copy)   per mode stretch: mode, pieces, bans, fallback
+gdmaker/data/source.py SourceLevels                    full copy: a source level's own objects for a stretch
+    (collidables settled, decoration, colours resolved at that x), read from data/raw/yusp48 by level id
+    CopyGenerator._source_objects -> Placed.export; _finish_export -> export_level (colours as new channels,
+    colour triggers per piece); export_checked(inputs, segs): replay, then search, then rectangles for that piece
+    generate_level.py writes <name>.gdlvl (export) and <name>_rectangles.gdlvl (validated version)
+scripts/render_game_look.py <folder>                  -> game_look.png (gd-levelgen Renderer, game sprites)
+scripts/m5_copy_eval.py <folders>                     -> bars C1-C6 (M5_REDESIGN §19)
+scripts/make_copy_calibration.py                      -> artifacts/copy_calibration/ (in-game hitbox check)
+```
+
+- **A piece is pasted** at level x where the player starts it, moved by dy = (player height now) - (piece entry height); rectangles become one stretched block each (`copy.rect_object`), clipped to the piece; if the original was played on the ground and dy > 0, one more stretched block from y = 0 to dy rebuilds that ground. Flat floor before a piece (at most `max_gap_s`) is a stretched block at the player's height.
+- **Validator extras:** `validate(..., extra_ids, extra_keys)` and `check_level(..., extra_ids, extra_keys)` accept classes and keys beyond the allow-list for one call; `boundaries.check_structure(level, limits, trace)` skips the hazard-run limit when there is a passing path (the timing check judges those jumps). Everything else is unchanged for the other modes.
+
+### Web tab (first slice built 2026-11-30, D-019)
+
+The developer asked for the web part after playing RAIZHELL f1 ("some parts may be too difficult, which is why I want you to start building the web portion"). It is a tab of the sonora website, not a service of its own.
+
+```text
+browser: sonora frontend, analysis page, tab "Geometry Dash level"   (GeometryDashTab.tsx)
+   |  GET  /api/gd/capabilities                 what this server offers (difficulties, modes, decorations, looks)
+   |  POST /api/analyses/{id}/gd-levels         start a job with the options
+   |  GET  /api/analyses/{id}/gd-levels         the levels made for this analysis so far, newest first
+   |  GET  /api/gd-levels/{job}                 status, progress, message, finished levels
+   |  POST /api/gd-levels/{job}/cancel
+   |  GET  /api/gd-levels/{job}/files/{n}/{name}   .gdlvl, preview.png, look.png, report.json
+   |  GET  /api/gd-levels/{job}/levels.zip      every level file of the job
+sonora backend: backend/sonora/gdlevels.py      (one generation at a time; each job's state in <job>/job.json)
+   |  decoration "ai" only: scripts/decoration_brief.py messages <result.json>  ->  one call to sonora's language
+   |  model  ->  <job>/design_brief.txt
+   |  per level:  <gd-maker>/.venv python scripts/generate_level.py <audio> --config configs/generate_copy_c1.json
+   |              --options <job>/options.json --seed <n> --name <name> --song-id <id> --out <job>/level_<n>
+   |              [--design-brief <job>/design_brief.txt]
+gd-maker: generate_level.py prints "PROGRESS a/b text" lines; the backend turns them into the progress bar
+```
+
+- **Contract between the two repositories:** the command line above, the `PROGRESS` lines, the files in the output folder (`<slug>.gdlvl`, `<slug>_rectangles.gdlvl`, `preview.png`, `look.png`, `report.json`) and `report.json`'s fields `playable`, `sync`, `seconds`, `playable_parts.modes`, `playable_parts.pending_object_classes`, `decoration`, and since the second slice `look`, `credits` (`pieces`, `levels`), `export` (`pieces`, `objects`, `decoration`, `colours`, `skeleton_pieces`, `check`), `music.duration`, `song.install`. sonora never imports gd-maker code; gd-maker never imports sonora code. `sonora.gdlevels.level_report` is the one place that reads these fields.
+- **Copied decoration is the main path** (developer, 2026-11-30; D-021). It is the first choice in the form and the default. Its result shows: `look.png` (the exported level drawn with the game's sprites, `gdmaker.look`); how many objects, decoration objects and colours were copied; how the exported level was checked (the validated presses replayed on it, or, when they fail there, a new search by the simulator; the page says which); the song as a strip of copied pieces coloured by mode; the source levels with name, ID, stars, modes and seconds; the grey gameplay map folded away; the command that puts the song into the game; and a line that the level is other creators' work and is not for upload.
+- **Jobs are kept:** `job.json` in the job's folder is written when a job starts, after each level and at the end. A restarted server lists them again; one that was running is shown as failed. The page loads an analysis's jobs when the tab opens, shows the newest and follows it if it is still running; earlier ones are listed under the result. While any job of the analysis runs, Generate is off.
+- **Options** (`gdmaker/options.py`, one JSON file): `difficulty` (stars of the source levels a section may come from, and a wider timing window for the easier ones), `modes`, `decoration` (`bare` / `copied` / `ai`), `count`, `seed`, `length_s` (0 or the first 30 / 60 / 90 s), `presses` (relaxed / normal / busy), `other_modes` (every 2nd or every 3rd middle section), and for `ai`: `style` (auto or a kit), `amount`, `pulses`. The form also sends a level name and the custom song ID.
+- **Where it runs:** on the machine that has gd-maker, its simulator core and the section library (`SONORA_GDMAKER_DIR`, default: a folder `gd-maker` next to sonora). Elsewhere `/api/gd/capabilities` says "not available" and the tab explains why. **Nothing is deployed**; a hosted site would need gd-maker and its data on the server and may offer only `bare` and `ai` (never `copied`: other creators' blocks and art). `copied` is refused when sonora runs in public mode.
+- **Smart App Control:** the backend warms up scipy/librosa imports before each run and retries a run that was refused a library (the same intermittent block as in CLAUDE.md).
+
+### Decoration d2 (2026-11-30; d1 was rejected in the game the same day)
+
+`decorate.decorate(level, tl, x_of_t, design, cfg, trace, seed) -> (LevelIR, log)` dresses the validated bare level (the rectangle version). The numbers and the object IDs are in `configs/decoration_d2.json`; the evidence for them is RESEARCH §2.26 and §2.27. `configs/decoration_d1.json` is kept as the record of the rejected version; nothing loads it.
+
+- **Design** (`design.py`): `{source, title, concept, kit, glow, pulse, density, scenes: [low, mid, high]}`; a scene has seven colours (background, ground, fill, outline, glow, accent, danger) and up to three background motifs. `choose(song, cfg, brief, style, amount, pulses)` returns the design from a model's brief if there is a usable one, else from the rules; both go through `clean`: known kit and motifs only, numbers clamped, colours repaired.
+- **The colour rule** (`design.repair_scene`, limits in the config): the background's luminance is at most 0.32; blocks and background reach a contrast of 3 (the way round the designer chose is kept: lighter blocks are lightened, darker ones darkened, and a background too dark for dark blocks is brightened); one of the two is vivid (saturation at least 0.45 and value at least 0.4), otherwise the lighter one is saturated; the outline is the lightest thing and reaches 4.5 against the darker of the two; danger does not share the outline's hue. `design.bright_blocks(scene)` says which way round a scene is, and the placer colours the small things accordingly.
+- **Scenes follow the music:** every sonora section gets the low, mid or high scene by how its intensity ranks in the song; two neighbours with the same scene differ by an 18 degree hue turn. Colour triggers switch all channels half a second around each section start.
+- **Structure:** solid hitboxes are merged into their true outline (`place.outline_of`: no seams between touching blocks). Each shape gets a fill in the block colour's deep tone (object 211 scaled, tiles of at most 8 blocks), the block colour falling in from the top over at most 3 blocks (1011), a faint line at every block seam (1753), a line 2.5 units inside its edge and a glow outside its edges (503, turned to fade away from the solid). A shape thinner than 8 units all the way through (`place.thin_rects`, asked of the shape, not of the rectangles it is cut into) is one bar in the colour that stands off the background best. The drawn shape is exactly the hitbox.
+- **Around it:** supports under floating platforms (a beam, or chain 41), left out where the player's path passes underneath; a warning glow under hazards that stand on a surface.
+- **Background:** a band of light along the horizon (503, blended, 5 blocks high; weaker on a vivid background); the scene's motifs by layout: `band` (silhouettes side by side on the ground or clouds in a row), `bars` (one large shape on a bar line of the music, every 4, 2 or 1 bars with the design's density, alternating low and high, some with the same shape inside or a ring around), `scatter` (small things; bright ones stay 2.5 blocks clear of the path).
+- **Beat:** pulse triggers (1006) on the glow channel on beats (downbeats only in quiet scenes), on the outline in louder scenes, on the blocks' light and the background for the strongest 30% of beats in loud scenes, and a longer flash at each drop.
+- **Guarantees checked in code:** every added object is of type Decoration or a colour/pulse trigger; solids only gain a colour key (21) and a layer key (24); nothing is added after the level's last object; `same_play` replays the validated presses on the decorated level and the decoration is dropped if the run differs.
+- **Decorating again** (`scripts/redecorate.py <folder> --tag <t> [--look <kit>] [--rules] [--brief <file>]`): reads the bare level, the validated presses (`report.json`) and the cached analysis of an output folder and writes `<slug>_<t>.gdlvl`, `look_<t>.png`, `decoration_<t>.json`. Seconds instead of the minutes a generation takes.
+- **Seen in the game so far:** d1's fills, edge lines and glow, in the editor (developer's screenshot). **d2 in play (developer, 2026-11-30): all black** instead of the designed colours; cause unknown, not investigated yet (`playtests/2026-11-30_decoration.md` has the tests to run first). So the picture is no evidence for the game: colour triggers, pulses and the background and ground pictures set by `kA6`/`kA7` are all unconfirmed in play.
 
 ### Planned (not built)
 

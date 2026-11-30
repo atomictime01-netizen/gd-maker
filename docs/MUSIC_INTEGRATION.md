@@ -127,6 +127,13 @@ Measured `[VERIFIED 2026-11-23]`:
 
 Result of pairing 289 songs with real levels: object positions follow onsets only weakly (RESEARCH §2.16, D-013). Fine sync therefore stays the job of the planner and placement step.
 
+## 7d. Two additions of 2026-11-30
+
+- **The supplement may run under sonora's interpreter.** On the dev PC Smart App Control began to refuse scipy's compiled files in gd-maker's own environment for good (a reinstall of the same pinned version and a copy outside OneDrive were refused too; the same files load from sonora's environment). `supplement.compute` now tests the imports and, when they fail, runs this very file with `<sonora>\backend\.venv` (`_compute_elsewhere`): same code, same numbers, nothing in sonora is changed or imported.
+- **Fields the decoration designer reads** `[VERIFIED 2026-11-30 on two result.json files, one quick, one deep]`: `scores.<energy|danceability|valence|acousticness|emotional_intensity>.value` (0-100), `moods[].{id, name, score}`, `model_outputs.classifier_probabilities.mood_*`, `fingerprint.{key, mode, bpm}`, `styles[].{genre, style}`, `timeline.curves.energy`, `sections[].{start, end, label}`, `track.duration`. Missing fields fall back to neutral values (`design.song_facts`). **What leaves the machine:** only when the developer's sonora has a language model configured, `design.song_summary` (those numbers and labels; no audio, title, artist or file name) goes to that model once per job.
+
+- **Downbeats place background shapes** (decoration d2, 2026-11-30): large background shapes stand on bar lines, taken from `MusicTimeline.downbeats` (every 4th, 2nd or every bar). They are decoration behind the play: a wrong downbeat phase shifts a shape by a beat and changes nothing the player must do.
+
 ## 8. Open items
 
 1. **Game audio alignment.** Does GD (FMOD) trim MP3 encoder delay the same way FFmpeg does? A ~25 ms disagreement would use up the whole budget. Test at M3 with a click-track level in-game. `[ASSUMPTION]`

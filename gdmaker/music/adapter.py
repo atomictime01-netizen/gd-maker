@@ -56,6 +56,22 @@ class MusicTimeline:
     beat_offset_ms: float = 0.0
     source: dict = field(default_factory=dict)
 
+    def clipped(self, seconds: float) -> "MusicTimeline":
+        """The first ``seconds`` of the song as a timeline of its own (for a short level; the audio is not cut).
+        Sections that would be left with under 4 s are dropped and the one before them runs to the end."""
+        if seconds <= 0 or seconds >= self.duration:
+            return self
+        from dataclasses import replace
+        sections = [s for s in self.sections if s.start < seconds - 4.0]
+        if sections:
+            sections = sections[:-1] + [replace(sections[-1], end=seconds)]
+        on, loud = self.onset_times <= seconds, self.loud_t <= seconds
+        return replace(self, duration=float(seconds), beats=self.beats[self.beats <= seconds],
+                       downbeats=self.downbeats[self.downbeats <= seconds], onset_times=self.onset_times[on],
+                       onset_strength=self.onset_strength[on], onset_low=self.onset_low[on], sections=sections,
+                       loud_t=self.loud_t[loud], loud_v=self.loud_v[loud],
+                       drops=[d for d in self.drops if d < seconds - 2.0])
+
     def intensity(self, t: float) -> float:
         return float(np.interp(t, self.loud_t, self.loud_v)) if len(self.loud_t) else 0.5
 

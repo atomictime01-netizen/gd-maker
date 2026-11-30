@@ -219,6 +219,74 @@ Bands: unrated 30,597; harder 2,768; hard 2,108; demon 1,467; insane 1,017; norm
 - The audio itself was deleted after analysis and is not stored anywhere in this project.
 - **Finding:** levels follow their songs only weakly at object level (RESEARCH §2.16). The features stay useful for evaluation, less so for training.
 
-## 14. Statistics still to compute (M4)
+## 14. Pattern library v1 (M5a, 2026-11-26)
+
+- **What it is:** short cube chunks cut from the static training levels of dataset v1, each measured alone in the simulator. Used by the pattern generator (`configs/generate_patterns.json`) and as training material for the chunk model.
+- **Files** (`data/patterns/v1/`, git-ignored, about 1 MB, never redistributed):
+  - `chunks.json.gz`: 5,750 distinct chunks with cells, width, exit rise, occurrences, number of levels and creators, up to 20 source level IDs, speeds seen;
+  - `library.json`: the 2,829 chunks that are playable (easy), with press points, timing windows and length (schema `gdmaker.patterns/1`);
+  - `rejected.json`: why each of the others was dropped; `reference.json`: shape statistics of real cube stretches (229 validation levels: 382 gameplay objects per 100 blocks); `manifest.json`.
+- **Rebuild** (about 21 min in total; `measure` applies the no-press safety margin itself):
+  ```text
+  .venv\Scripts\python.exe -I scripts\m5_patterns.py mine --dataset v1 --name v1
+  .venv\Scripts\python.exe -I scripts\m5_patterns.py measure --name v1 --workers 4
+  ```
+- **Input filter:** `static_gameplay`, 30 to 300 s, at least 100 gameplay objects (4,032 training levels).
+- **Chunk rules:** cube mode, normal size, known normal gravity; cut at rest spots (3+ columns of flat floor with 4 free rows); at most 16 columns; only the 11 object classes block, slab, three spikes, yellow/pink/red orb and pad; nothing below the entry floor.
+- **Numbers:** see RESEARCH §2.18. In short: 234 patterns were built by 3 or more creators and are the only ones placed in generated levels (D-014).
+- **`library_purpose.json`** (`m5_patterns.py prune`, 10 min): the patterns of `library.json` with every object group removed that has no gameplay purpose (RESEARCH §2.20, §2.21), re-measured, identical ones merged: 1,446 patterns (1,027 with presses, 419 purposeful no-press ones). The library of the f1 and t1 configs.
+- **`runs.json.gz`** (`m5_patterns.py mine`): 3,187 runs of consecutive chunks, each with level ID, creator, speed, and per item the raw chunk ID (or none for a drop), the height change and the length of the following flat floor.
+- **`prune_map.json`** (`m5_patterns.py prune`): raw chunk ID → pattern ID in `library_purpose.json` ("" when nothing but flat floor was left).
+- **Counts changed on 2026-11-26** when steps were added to the cutter: 21,316 chunks, 6,584 distinct, 3,274 playable (easy). The numbers above this line are from the first run of the same day.
+- **From the chunk model** (`data/patterns/v1/kaggle/`, git-ignored): `generated_chunks.json` (23,199 sequences the model produced, downloaded from the private notebook), `generated_library.json` (the 1,254 of a 4,000 sample that are playable (easy), each with its similarity to the nearest one-off real chunk).
+- **Licence and ethics:** as §7. The library holds fragments of other players' levels with their level IDs. It stays on this PC; anything sent elsewhere needs the developer's OK first.
+- **Sent to Kaggle (developer's OK, 2026-11-26):** `kaggle/chunk_tokens.json` (0.78 MB; `m5_patterns.py export-tokens`): 5,328 chunks as integer sequences plus the vocabulary, without level IDs, creators or counts. It is the **private** dataset `atomictime/gdmaker-chunks-v1` (licence field "unknown"), used only by the private notebook that trains the chunk model. 317 chunks with a rare value and 105 longer than 128 tokens are left out.
+
+## 15. Rated-only data (2026-11-26, D-016)
+
+- **Raw:** all 39 files of `2026_50k_rated` are on disk (18 GB, 53,183 levels), plus the 7 `2024_300k` files as before.
+- **Record change:** objects have a 9th column `moved` (1 = in a group a mover trigger targets). Records of datasets v0 and v1 have 8 columns.
+- **Records also carry** `downloads`, `likes`, `featured`, `epic`.
+- **`data/processed/r0`:** pilot from 4 rated files (4,113 levels, 16 min). **`data/processed/r1`:** all rated levels of both sets (`build_dataset.py --name r1 --subsets 2026_50k_rated 2024_300k --min-stars 1`), build started 2026-11-26.
+- **The build now reads each level from its file inside the worker.** Holding every level string in memory does not fit in 16 GB once all rated files are used.
+- **Libraries `data/patterns/r0`, `r1`:** as v1, but from levels with at least 1 star and 10,000 downloads, moving levels allowed, pieces with a moved object rejected, measured with band `sm`.
+
+## 15b. Reference levels and the section dataset (2026-11-26, M5 redesign steps 2 and 3)
+
+- **One more data file:** `2024_300k/levels-v1-00000.jsonl` (0.65 GB, the most downloaded levels of that set) was downloaded at the pinned revision, because it holds all 33 of the developer's reference levels ([research/reference_levels.md](research/reference_levels.md)). Dataset `r1` was not rebuilt with it; the section dataset does read it.
+- **Official levels** are read from the installed game (`Resources\levels\<n>.txt`), never copied into `data/`.
+- **Section dataset** `data/sections/<name>/` (git-ignored, never redistributed): `part-<subset>-<file>.jsonl.gz`, one level per line, schema `gdmaker.sections/1`; fields in M5_REDESIGN §17. `stats.json` and `manifest.json` are written when all parts are done or with `--stats`.
+  - `s1`: the full build (45,711 rated, popular levels selected). **Finished 2026-11-28 22:00**, errors redone at 22:34. `[VERIFIED 2026-11-28 build_sections.py --stats]`
+    - 45,647 level records, 30 of them still an error after the retry; 2,127,276 sections, of which 817,240 eligible (cube 396,652, ship 130,551, ball 90,927, ufo 87,899, robot 44,623, spider 34,264, wave 29,954, swing 2,370).
+    - Main reasons a section is not eligible (a section can have several): slope 695,299; object moving while the player is near 679,147; rotate/follow/scale/area/keyframe 277,823; dual 121,723; rule-changing trigger 71,759.
+    - Simulated 209,294 (tap modes): pass 150,156, fail 26,241, unknown 32,897.
+    - Cube sections with required presses: 47,618 (46.0 hours of play, 179,659 presses; by band: auto 637, easy 767, normal 1,947, hard 11,160, harder 14,042, insane 8,716, demon 10,349). Press windows: p1 4 ms, p5 29 ms, p25 117 ms, median 225 ms. 2,618 not retimed.
+    - Build time: 737,656 core-seconds (about 205 core-hours; 4 workers).
+  - A record with an `error` field holds no sections. It is not a statement about the level: 134 levels of the second part failed while the PC was out of memory. `build_sections.py --retry-errors` redoes them (M5_REDESIGN §17); in `s1` it brought 191 errors down to 30.
+  - `ref_official`: official levels 1 to 3. `ref_candidates`: the 33 reference levels.
+- **Selection** is made from the metadata-only files (stars at least 1, downloads at least 10,000, no platformer levels); a level ID is taken once, from the rated set first. **Splits** by creator with the rule of `build_dataset.py`; a level's split here can differ from `r1` for copies whose original is not in `r1`.
+- **Training file of the section model** (`scripts/export_section_tokens.py` -> `data/sections/s1/kaggle/section_tokens.json`, schema `gdmaker.section_tokens/1`; uploaded only as the PRIVATE Kaggle dataset `atomictime/gdmaker-sections-s1`, licence unknown). Filters since 2026-11-27 (run R, M5_REDESIGN §18):
+  - **Sections with an empty layout are left out.** One rated 5-star level is 759,352 blocks long; it gave 11,360 cube sections, 11,327 of them empty, which was 23% of the 14-part file's training sequences `[VERIFIED 2026-11-27]`.
+  - **At most 200 sections per level** (a random choice when a level has more), so that no single level dominates.
+  - Run R's file (28 data files, 2026-11-27 23:30): 25,156 levels, 104,828 eligible cube sections; left out 14,910 empty, 9,980 longer than 1,024 words, 5,010 not expressible, 102 over the per-level cap, 2,781 for a rare word. 68,521 training sequences (20.2 M words; 31,808 with a jump list; median 220 words), half model 34,392 (10.2 M words); 3,332 validation sequences, 625 of them ask for at least one press; vocabulary 3,125 words.
+
+## 15c. Copy index (2026-11-29, copy mode, D-018)
+
+- **File:** `data/sections/s1/copy_index.json.gz` (git-ignored, never redistributed), schema `gdmaker.copy_index/1`, written by `scripts/build_copy_index.py --name s1` in about 3 minutes (most of it reading the parts; the replays take 31 s with 4 workers).
+- **Record per section:** `key` (level id : section index), `level_id`, `source` (the original's ID when the level is a copy), `creator`, `stars`, `band`, `fix` (the level's two physics-fix flags), `length` (units), `seconds`, `spawn_y` (world y of the entry), `presses` [x where the comfortable press starts, ticks held, window ms], `rects` and `objects` as in the section dataset (hazards rewritten as their allow-listed hitbox twin; the portal that opened the section dropped), `rests` [x from, x to, world y]: where the player stands with the button up, and `path_y` [lowest, highest world y of the player's centre].
+- **Filters** in M5_REDESIGN §19. First build `[VERIFIED 2026-11-29]`: 3,645 candidates replayed; kept 2,898 sections from 1,544 levels (1,543 sources), 933 with presses; 4.95 hours of play. Dropped: other speed/size/gravity 75,763; hazard without an allowed twin 9,333 (most often: ground spikes of other shapes, saw blades); press under 70 ms 5,164; portal inside 4,803; gravity-flipping orb or pad 2,729; teleport/passable/multi-activate key 830; replay of the stored presses dies 685; slope 495; scaled hazard 469; hazard off the 90-degree grid 338.
+- **Hitbox twins** (same size and hitbox share in the object table): 144, 177, 216, 3034 -> spike 8; 205, 217 -> half spike 39; 145, 218 -> small spike 103; with the pending ground spikes, 1715 -> 9 and 446, 1719, 1728 -> 61 `[VERIFIED 2026-11-29 hitbox_twins((9, 61))]`.
+
+## 15d. Mode indexes: ship, UFO, wave, ball, spider, robot (2026-11-30, copy mode)
+
+The first ship index described below (670 sections, allowed hitbox twins only) was replaced the same day by `scripts/build_mode_index.py`, one index per portal mode with wider object rules: ship 1,688 sections (1,232 levels), UFO 381 (308), wave 75 (59), ball 409 (398), spider 12, robot 18; files `copy_index_<mode>.json.gz`, schema `gdmaker.copy_index_mode/1`. Fields as below, plus `mode`, `gravity` (the section can turn gravity over), `verified` ("flown" or "trust"), `presses` for tap modes; `stats.pending_ids` lists the object classes not on the allow-list. Table and rules: M5_REDESIGN §19 "All portal modes".
+
+### The first ship index
+
+- **File:** `data/sections/s1/copy_index_ship.json.gz` (git-ignored, never redistributed), schema `gdmaker.copy_index_ship/1`, written by `scripts/build_ship_index.py --name s1 --fly --time-limit 20` in about 8 minutes (422 s of flying with 4 workers).
+- **Record per section:** `key`, `level_id`, `source`, `creator`, `stars`, `band`, `fix`, `length`, `seconds`, `portal_y` (level y of the ship portal that opened the ship part), `starts_at_portal`, `bottom` (level y of the corridor's bottom in the source level), `rects` and `objects` clipped to the corridor (source coordinates, x from the section start), `gap_blocks` (tightest squeeze), `flown`, and for flown sections `entry_y`, `exit_y`, `holds`.
+- **First build** `[VERIFIED 2026-11-30]`: 734 candidates after the static filters, 61 tighter than 2 blocks, 3 undecided by the search, **670 kept from 486 levels** (517 flown and passed; 153 continuations of a ship part, not flown; 1.1 hours; by band: hard 249, harder 140, normal 104, insane 71, easy 59, demon 33, auto 14; median tightest squeeze 3.0 blocks). Filters and what they dropped: M5_REDESIGN §19 "Ship stretches copied too".
+
+## 16. Statistics still to compute (M4)
 
 Per-difficulty metrics on the filtered corpus; measured simulator pass rate on a sample of static levels; one early (2.2-heavy) and one late (≤2.0) 2026 shard to test the shard ↔ era mapping.

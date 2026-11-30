@@ -37,7 +37,9 @@ def test_triple_spike_is_passable_but_not_easy():
     from gdmaker.validate import validate
     r = validate(LevelBuilder().fill("spike", (12, 13, 14)).build(), band="easy", time_limit=60)
     assert r.verdict == "pass" and not r.playable
-    assert any(v.startswith("cube-run") for v in r.violations)
+    # Since 2026-11-30 the hazard-run limit is not applied along a passing path; the triple is rejected for the
+    # reason that matters, its 46 ms tap (easy needs 100 ms).
+    assert any(v.startswith("tap-window") for v in r.violations)
 
 
 @pytest.mark.sim

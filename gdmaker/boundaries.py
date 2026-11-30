@@ -40,12 +40,20 @@ def load(band: str = "easy", path: Path | None = None) -> dict:
     return data
 
 
-def check_structure(level: LevelIR, limits: dict) -> list[Violation]:
+def check_structure(level: LevelIR, limits: dict, trace=None) -> list[Violation]:
+    """``trace``: the simulator's replay of a passing path (gdmaker.sim.Trace), or None.
+
+    The hazard-run limit ("at most N hazards in a row for a plain jump") is only applied without a passing path.
+    With one, it has nothing left to say: a row longer than a plain jump can clear was crossed with help
+    (a platform over a spike pit, a pad, an orb), and whether a jump that is possible is also fair is what the
+    timing check measures (D-017). Counting such rows cost a real 38 s stretch of Pixelland c3 seven attempts,
+    all on spike pits under platforms; the game's own Stereo Madness trips the rule too (M5_REDESIGN §16)."""
     lim = limits["structure"]
     out: list[Violation] = []
     # Pad- and orb-assisted runs have no structural limit: whether they are fair depends on the exact pad/orb
     # placement, which only the timing check (simulator) can judge.
-    for r in metrics.hazard_runs(level):
+    runs = [] if trace is not None and getattr(trace, "points", None) else metrics.hazard_runs(level)
+    for r in runs:
         max_n = lim["cube_max_unassisted_run_count"].get(r.speed)
         if r.mode == "cube" and r.assist is None and max_n is not None and r.count > max_n:
             out.append(Violation("cube-run", f"{r.count} hazards in a row need a plain jump at {r.speed} "
@@ -83,11 +91,24 @@ def check_flying(level: LevelIR, limits: dict) -> list[Violation]:
 
 
 def check_timing(level: LevelIR, inputs: list[bool], limits: dict) -> list[Violation]:
+    """Every required tap must tolerate the band's timing error.
+
+    Since 2026-11-26 the windows are measured along a comfortable re-timing of the search's path
+    (playability.comfortable), not along the path as found: measured the old way, the game's own Stereo Madness
+    failed with 17 ms taps on a staircase where players just hold the button (RESEARCH 2.24, D-017). UFO taps
+    are still measured the old way, and so is everything when the re-timing finds no way through.
+    """
     from gdmaker import playability
     lim = limits["timing"]
-    rep = playability.timing_windows(level, inputs)
+    res = playability.comfortable(level, inputs)
+    if res is None:
+        presses = playability.timing_windows(level, inputs).required(metrics.TAP_MODES)
+    else:
+        presses = res[1].required()
+        if metrics.summary(level)["mode_share"].get("ufo", 0) > 0:
+            presses = presses + playability.timing_windows(level, inputs).required({"ufo"})
     out = []
-    for p in rep.required(metrics.TAP_MODES):
+    for p in sorted(presses, key=lambda p: p.x):
         if p.window_ms < lim["min_tap_window_ms"]:
             out.append(Violation("tap-window", f"{p.mode} input tolerates only {p.window_ms:.0f} ms "
                                  f"(limit {lim['min_tap_window_ms']} ms)", p.x))

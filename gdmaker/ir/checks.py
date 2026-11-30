@@ -39,7 +39,10 @@ class Issue:
         return f"{self.severity}: {self.code}{where}: {self.message}"
 
 
-def check_level(level: LevelIR, require_allowlist: bool = True) -> list[Issue]:
+def check_level(level: LevelIR, require_allowlist: bool = True, extra_ids: frozenset[int] = frozenset(),
+                extra_keys: frozenset[str] = frozenset()) -> list[Issue]:
+    """``extra_ids`` / ``extra_keys``: object classes and gameplay keys a generator mode accepts on top of the
+    allow-list (copy mode: ground spikes pending their in-game check, scale keys 128/129 on stretched blocks)."""
     issues: list[Issue] = []
     if level.settings.start_dual:
         issues.append(Issue("error", "dual-start", "kA8 dual start is not simulated"))
@@ -49,7 +52,7 @@ def check_level(level: LevelIR, require_allowlist: bool = True) -> list[Issue]:
         cat = taxonomy.category(o.id)
         if cat == "unknown":
             issues.append(Issue("error", "unknown-id", f"object id {o.id} is not in the object table", i))
-        elif require_allowlist and not taxonomy.is_allowed(o.id):
+        elif require_allowlist and not taxonomy.is_allowed(o.id) and o.id not in extra_ids:
             issues.append(Issue("error", "not-allowed", f"object id {o.id} ({cat}) is not on the allow-list", i))
 
         if not (math.isfinite(o.x) and math.isfinite(o.y) and math.isfinite(o.rotation)):
@@ -61,7 +64,7 @@ def check_level(level: LevelIR, require_allowlist: bool = True) -> list[Issue]:
             issues.append(Issue("error", "bad-rotation",
                                 f"{cat} rotated {o.rotation}°; the game drops non-90° rotations of solids", i))
 
-        bad_keys = sorted({k for k, _ in o.extra} & UNSUPPORTED_GAMEPLAY_KEYS)
+        bad_keys = sorted({k for k, _ in o.extra} & (UNSUPPORTED_GAMEPLAY_KEYS - extra_keys))
         if bad_keys:
             issues.append(Issue("error", "unsupported-key", f"gameplay keys not supported yet: {bad_keys}", i))
 

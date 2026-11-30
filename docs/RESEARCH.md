@@ -421,6 +421,134 @@ Script: `scripts/m4_song_pilot.py` (steps `select`, `urls`, `fetch`, `align`). A
     - All four v4 levels: every stretch is under 4 s, and every required tap sits within 6 ms of its musical hit (tolerance 50 ms).
   - **Not yet known:** whether the added spikes feel musical in-game (they sit on beats, not on detected hits). Playtest pending.
 
+### 2.18 M5a: cutting real levels into reusable chunks (2026-11-26)
+
+- **Developer direction (2026-11-26):** "Richer gameplay, continue with M5", after the proposal to keep music in the planner and let the learned part choose obstacle patterns. Read as a go-ahead for the D-013 update `[my reading of the reply]`.
+- **First attempt, isolated obstacles on bare ground: too little.** Rule: a group of objects with at least 4 empty columns on both sides. On the 214 usable levels of the dev subset this gave 100 groups, 58 distinct, and the common ones were the single, double and triple spike the baseline already has. 643 of 1,296 groups were wider than 14 blocks: real cube gameplay is continuous terrain. `[VERIFIED 2026-11-26, scratch script on data/processed/v1/dev.jsonl.gz]`
+- **Second attempt, cuts at rest spots** (`gdmaker/data/chunks.py`): cut where at least 3 columns of flat floor have 4 free rows above them, at any height, and store heights relative to the entry floor. Same 214 levels: 495 chunks, 314 distinct. `[VERIFIED 2026-11-26]`
+- **Full run on the training split** (`scripts/m5_patterns.py mine`, 96 s) `[VERIFIED 2026-11-26 data/patterns/v1/chunks.json.gz, runs/m5_mine_v1.log]`:
+  - 4,032 static levels pass the length/object filter; 2,294 of them give at least one chunk; 19,054 chunks, **5,750 distinct**.
+  - Dropped candidates: object not allowed 18,356; wider than 16 blocks 4,798; hazard pit below the entry floor 2,094; empty 791; block cut by the floor 147; scaled object 97.
+  - **Most distinct chunks are one-offs:** 5,121 were built by a single creator, 249 by two, **380 by three or more** (those 380 cover 58% of all chunk occurrences).
+- **Measured in the simulator** (`m5_patterns.py measure`, then `margin`) `[VERIFIED 2026-11-26 data/patterns/v1/library.json, runs/m5_measure_v1.log]`:
+  - Of 5,750 chunks: 2,829 are playable (easy) on their own; 999 cannot be passed from a ground run; 1,811 are outside the easy limits (a tap window under 100 ms, a triple spike, too many orbs/pads); 37 die when every press is at its window centre; 74 no-press chunks have no safety margin (below).
+  - By required presses: none 1,452; one 1,325; two 47; three 5.
+  - **Built by 3+ creators: 234 patterns** (123 with one to three presses, 111 that need no press). The baseline has 5 templates.
+  - 19 min for 5,750 chunks with 4 workers, after a speed-up of the timing-window code (below).
+- **Known bias of the measurement:** the easy band's orb/pad density limit is applied to the short test level, so a chunk with three or more orbs or pads is rejected whatever it plays like. `[VERIFIED by reading gdmaker/boundaries.py; not yet corrected]`
+- **Safety margin for no-press chunks.** A chunk that needs no press has no timing window, so nothing shows how close it comes to a hazard. One library pattern was a small spike floating about 2 units above the cube's head. No-press chunks are now replayed with every hazard thickened by 6 units on all sides and must survive; 74 of 1,526 did not. `[VERIFIED 2026-11-26 m5_patterns.py margin]` `[ASSUMPTION: 6 units is enough; no in-game evidence]`
+- **Speed-up, profiled first:** 80% of `playability.timing_windows` was `FastSimulator.view()`, which copies about 60 fields into a dict on every simulated tick. Reading x, dead and mode straight from the C struct made 22 sample chunks take 5.2 s instead of 47.7 s with identical results. This also speeds up every level validation. `[VERIFIED 2026-11-26]`
+- **What a chunk can look like is limited** (contact sheets in `runs/m5_library_preview/`): single to double spikes, one- and two-block steps, spikes under a low ceiling block, short platforms, pads carrying the cube over spikes, floating blocks. There are no long structures: anything wider than 16 blocks is not a chunk, and the big ones are almost all one-offs.
+- **First levels from the library (run p1)** `[VERIFIED 2026-11-26 runs/m5_eval/20261126-061548]`: 5/5 playable (easy) and synced, 38/38 segments playable before repair, 14 to 65 distinct obstacle patterns per level (baseline 3 to 4). **But not denser:** 31.6 gameplay objects per 100 blocks against the baseline's 31.9 and 382 in real levels. Full table and the pre-registered verdicts: MODEL_DESIGN "Results per run". M5 is not passed.
+- **What limits the yield:** 1,069 candidate chunks (dev subset) were dropped for containing an object class the generator may not place. In the cube stretches of those levels, 106,131 of 160,244 gameplay objects (66%) are outside the 11 allowed classes; the biggest are outline blocks (canonical IDs 506, 508, 468) and ground spikes (61, 9). Widening the allow-list is the obvious next lever, but each new class needs its hitbox checked in-game first.
+
+### 2.19 M5b: a small model that generates chunks (2026-11-26)
+
+- **Kaggle access:** the Kaggle CLI on the dev PC was already signed in; the in-app browser was not. All Kaggle work went through the CLI. The developer approved uploading the training file as a private dataset. `[VERIFIED 2026-11-26]`
+- **Run g1:** 2.0 M-weight transformer over chunk tokens, 11.5 min on a T4, worked on the first run. Best validation loss 1.150 at epoch 25 of 60. `[VERIFIED 2026-11-26 Kaggle log in runs/kaggle_m5b/output/]`
+- **Pass rate:** 1,254 of a random 4,000 generated chunks are playable (easy): 31.4%, against 49% for real chunks. The asked number of presses is met in 59% of the playable ones. `[VERIFIED 2026-11-26 runs/m5_measure_generated.log]`
+- **What it adds:** 739 of the 1,254 are at least 6 columns wide; the real chunks that 3+ creators built include only 6 that wide. After the similarity filter (at most half the cells shared with a one-off real chunk) and a 4-object minimum, 714 are usable.
+- **In a level:** RAIZHELL g1 is playable (easy) and synced with 27 model chunks among 58; density 42 objects per 100 blocks (p1: 32, v4: 21, real levels: 382). Tables: MODEL_DESIGN "Results per run".
+- **Estimate that was wrong:** the run was announced as "well under 0.1 GPU-hours"; it took about 0.2 (the sampling loop is not cached). Far below the 2 GPU-hour ask-first limit, but twice the figure given.
+
+### 2.20 Developer review of RAIZHELL g1: fidelity and purpose (2026-11-26)
+
+- **The review** (written refinement instructions, 2026-11-26; point 3 arrived cut off after "3. Introdu"):
+  1. *Dataset fidelity over creative experimentation.* Mimic the structures of the training data; "You are explicitly allowed to reproduce existing dataset structures and patterns"; only minor modifications; conventional gameplay over novelty.
+  2. *Every generated block must have a gameplay purpose.* No isolated floating blocks, nothing above the playable area without a reason, nothing placed to fill space. "If removing an object would have absolutely no impact on gameplay or intentional level design, it should generally not be generated."
+- **What in g1 broke these rules** `[VERIFIED 2026-11-26 artifacts/generated/raizhell_g1_s0/report.json]`: 20 of its 60 placed pieces were "scenery" (no-press pieces added to fill space), and 27 pieces were invented by the chunk model.
+- **A purpose test with the simulator** (`gdmaker.generate.patterns.prune`): split a chunk into groups of touching objects; measure the chunk without one group; if the presses, their timing windows and the landing are unchanged, nothing the player does or risks depends on that group, and it is removed.
+  - **Floating plain blocks are judged more strictly.** The first f1 level still had single blocks hanging beside jumps: they narrowed a timing window slightly, so the test kept them. Now a group made only of solid blocks goes if it does not stand on the ground, the cube never comes within 2 units of it, and the chunk needs the same number of presses without it. A hazard that narrows a window (a spike over a jump) stays.
+  - A first version of that stricter rule compared press positions and removed only one more group, because widening a window also moves its centre. `[VERIFIED 2026-11-26: 775 → 776 groups]`
+- **Result on the real-level library** (`m5_patterns.py prune`, 6 min) `[VERIFIED 2026-11-26 runs/m5_prune_v1.log, data/patterns/v1/library_purpose.json]`:
+  - **697 of the 1,377 press patterns (51%) contained at least one group without a gameplay purpose;** 793 groups were removed.
+  - After merging patterns that became identical: **921 patterns**. 786 of them come from a single creator.
+  - The 1,452 no-press patterns are not carried over at all.
+- **RAIZHELL f1** (`configs/generate_patterns_f1.json`, seed 0) `[VERIFIED 2026-11-26 runs/generate_raizhell_f1.log, m5_eval]`: playable (easy), 7/7 segments before repair, 39/39 taps on their hit (largest offset 4.5 ms), longest empty stretch 3.9 s, 37 library pieces (27 of them from a single creator, at most 3 from one real level), 39 distinct obstacle patterns, no scenery, no model pieces.
+  - **It is clean but sparse again:** 20.4 gameplay objects per 100 blocks, the same as v4 (21.2); g1 had 42, real levels have 382. Removing the purposeless objects removed most of what had made p1 and g1 look fuller.
+  - **What that shows:** the fullness of real levels is not extra objects around obstacles. It is that the obstacles are joined into continuous terrain. Single pieces on flat ground cannot reach it however well each piece is chosen.
+- **Why real chunks carried dead objects:** a chunk is cut by columns, so it also takes whatever else stood in those columns: pieces of a neighbouring structure, a ceiling the cube never reaches, another route. In the source level those objects belonged to something; cut out, they float. `[ASSUMPTION from reading contact sheets; not counted by cause]`
+- **Limits of the test:**
+  - it works on groups, not single objects: a purposeless block touching a purposeful one stays;
+  - "purpose" is only gameplay effect. The developer's list also allows "a deliberate structural or decorative arrangement consistent with the dataset"; the test cannot recognise that and removes it. Example: a spike hanging from a block high above a jump is removed, although creators place such things as a visual threat;
+  - tolerances (6 units, 3 ticks, half a block) are first values `[ASSUMPTION]`.
+
+### 2.21 Terrain mode: runs of real levels on built floors (2026-11-26)
+
+- **Developer decision (2026-11-26):** asked "May a level reuse longer stretches (several seconds) of one real level, lightly adapted?", the developer answered "Yes, allow stretches". Recorded as D-015.
+- **What a run is** (`gdmaker.data.chunks.sequence_of_region`, `runs_of_items`): the pieces between the rest spots of one cube stretch, in order, each with the change of floor height after it. Two cases were missing before and are now cut too: a floor that simply rises (a *step*: the piece is the first columns of the higher floor) and a floor that simply ends (a *drop*).
+- **Mining again with steps and runs** `[VERIFIED 2026-11-26 runs/m5_mine_v1.log, data/patterns/v1/runs.json.gz]`: 21,316 chunks (6,584 distinct; 834 new, mostly steps) and **3,187 runs** in 1,341 of the 4,032 levels; 11,612 chunks lie in a run. Run length: 2 pieces 1,512; 3 pieces 645; 4 to 9 pieces 907; 10 or more 123.
+- **Measured and purpose-tested again** `[VERIFIED 2026-11-26 runs/m5_measure_v1.log, runs/m5_prune_v1.log]`:
+  - 3,274 of the 6,584 chunks are playable (easy) on their own (908 new ones measured, the rest reused).
+  - The purpose test now also judges no-press chunks, by the cube's path: a group goes when the path is the same without it. **2,187 of the 3,274 chunks lost at least one group (2,955 groups); 1,148 no-press chunks had nothing left at all**: they were flat floor with objects around it. Left: 1,446 patterns (1,027 with presses, 419 purposeful no-press ones such as pad launches).
+  - This supersedes the counts of §2.20 (697 of 1,377 press patterns), which were taken before steps existed and before no-press chunks were tested.
+- **Runs that can be placed** (every piece replaced by its purpose-tested pattern; cut where a piece is not playable on its own, has more than 3 presses, is a no-press piece, or changes height by a fraction of a block) `[VERIFIED 2026-11-26 terrain.load_runs]`: **1,655 runs from 784 levels**, 5,186 pieces. 923 have 2 pieces, 347 have 3, 385 have 4 or more.
+- **What real runs look like in the object set we may place:**
+  - 84% of the pieces are followed by no height change; 10% by one block up.
+  - **Most runs repeat themselves:** 468 runs use one piece only, 952 use two, 235 use three or more distinct pieces (107 of those with a height change).
+  - The pieces are small: 80% of the pieces in runs have one or two objects.
+- **Three attempts on RAIZHELL** `[VERIFIED 2026-11-26 artifacts/generated/raizhell_t1*_s0/report.json]`:
+
+  | Attempt | How runs are chosen | Sections with built floor | Distinct obstacle patterns | Objects per 100 blocks | Note |
+  |---|---|---:|---:|---:|---|
+  | 1 | weight = number of pieces | 1 of 4 | (not counted) | (not counted) | most drawn runs are flat, as in the source levels |
+  | 2 | × (1 + 4 × height changes) | 3 of 4 | 6 | 62 | one piece used 21 times: long runs of the same piece win |
+  | 3 | distinct pieces squared × (1 + 4 × height changes) ÷ (1 + uses in this level) | 4 of 4 | 24 | 85 | kept |
+
+  - All three were playable (easy) and synced. In attempt 3 one section failed in the simulator on its first build ("died ... on block") and was rebuilt from other runs.
+  - Attempt 3 still had small holes under platform edges (the cut had only the platform's top row) and one empty stretch of 4.03 s. Both fixed afterwards: the three columns a rising piece ends on are filled from the old floor to the new one, and the ends of a section use the baseline's half-allowance rule.
+- **Five songs in terrain mode (run t1, after the fixes)** `[VERIFIED 2026-11-26 runs/m5_eval/20261126-094034, artifacts/generated/*_t1_s0]`: all playable (easy) and synced; all 23 cube sections were built as terrain (none fell back to flat ground), 20 of them on the first attempt; 87.7 gameplay objects per 100 blocks on average against 31.9 for the baseline and 382 for real levels. Table and verdicts: MODEL_DESIGN "Terrain mode, run t1".
+  - A first batch without the single-spike fallback had empty stretches of 4.03, 4.82 and 5.09 s on three songs: a large piece that does not fit near a section end blocked every later hit. With the fallback the longest are 3.3 to 4.15 s.
+- **What still limits it: the object set.** Estimate on the 214 usable levels of the dev subset, cutting only (no simulator) `[VERIFIED 2026-11-26 scratch run; the cutter's ALLOWED set replaced in memory]`:
+
+  | Object classes a piece may contain | Chunks | Chunks with 6+ objects | Runs | Runs with 3+ distinct pieces |
+  |---|---:|---:|---:|---:|
+  | Today: 11 classes | 581 | 256 | 82 | 26 |
+  | Every box-shaped block and spike (64 classes), any 30-wide block counts as floor | 1,140 | 649 | 138 | 52 |
+
+  About twice as much real terrain, and 2.5 times as many larger pieces. The new classes are plain boxes the simulator already models from the same table, but none has been checked against the game. `[ASSUMPTION: the simulator pass rate of the new chunks is similar; not measured]`
+
+### 2.22 Rated and popular levels only; limits pegged to Stereo Madness (2026-11-26)
+
+- **Developer's observation:** the terrain levels are simpler than Stereo Madness, the game's first official level. Then two decisions (D-016): (1) "everything in Stereo Madness is fair game" as the playability bar; (2) "you must use rated levels ... The dataset should not include anyone and everyone's levels, but actually verified and popular levels."
+- **Where the t1 levels had drawn from** `[VERIFIED 2026-11-26 level IDs in artifacts/generated/*_t1_s0/report.json against data/raw/yusp48/*_nodata]`: 45 real levels across the five songs; 43 of them unrated, most with 2,000 to 10,000 downloads, several of them copies of official levels by name. Two rated ones (Square Madness, 7 stars; Music Madness, 4 stars).
+- **Why the output was simpler than Stereo Madness:** my own filters, stacked.
+  - The easy band asked 100 ms per tap and at most 2 spikes in a row at 1x. A triple spike measures 46 ms (obstacle table), and Stereo Madness has triple spikes `[REPORTED: common knowledge of the level; a decoded copy has not been measured here]`. So the band was stricter than the game's first level.
+  - 11 object classes; pieces at most 16 blocks wide; each piece must pass alone; no-press pieces not placed; flat floor stretched to fit the music.
+- **New band `sm`** (`configs/playability_sm.json`): 45 ms per tap; 3 spikes in a row at 1x and faster, 2 at 0.5x. The `easy` band is kept unchanged for the earlier levels and tests.
+- **The published sets** `[VERIFIED 2026-11-26 metadata files, Hugging Face file list at e85bb2c]`: `2026_50k_rated` has 53,183 levels, all but 2 rated, in 39 files (19.15 GB); median downloads of a rated level 37,951, lower quartile 16,418. `2024_300k` has 40,341 rated among 330,925. All 39 rated files are now on disk (35 downloaded today, 17 GB, under the 25 GB ask-first limit).
+- **The problem with rated levels:** only 1.3% of them are fully static (53 of 4,113 in the pilot), which is why the first library came almost entirely from unrated levels. Fix: the dataset record now carries a `moved` flag per object, and the cutter rejects pieces, not levels: a piece is fine when none of its own objects is moved. Levels in dual mode or with triggers that change the player or the rules are still left out.
+- **Pilot on 4 of the 39 rated files** (dataset `r0`, library `r0`; at least 1 star and 10,000 downloads) `[VERIFIED 2026-11-26 runs/build_dataset_r0.log, m5_mine_r0.log, m5_measure_r0.log, m5_prune_r0.log]`:
+  - 1,477 usable levels; only 285 give any piece; 598 chunks (315 distinct), 47 runs.
+  - Candidates dropped: **moved object 5,807**; object not allowed 3,008; wider than 16 blocks 1,670; scaled 154; pit 118.
+  - With the `sm` limits 203 of 315 chunks pass (64%; cannot be passed 67, outside the limits 43). After the purpose test: 69 press patterns, 18 purposeful no-press ones; **24 placeable runs from 18 rated levels**.
+  - Real rated cube stretches have 1,032 gameplay objects per 100 blocks, 67% of them in row 9 or higher (validation split, 51 levels).
+  - **RAIZHELL r0** (`configs/generate_terrain_r0.json`): playable (sm), 36/36 taps on their hit, largest offset 36 ms; nine rated source levels (4 to 7 stars, 11,000 to 238,000 downloads). **It does not look richer than t1:** low platforms with single spikes. What survives of a rated level under my constraints is again its simplest part.
+- **Reading:** the source filter alone does not raise the quality of the output. The three constraints that discard the interesting parts of rated levels are, in order of pieces lost: moved objects, object classes, piece width.
+- **Full rebuild started** (dataset `r1`: all 39 rated files plus the rated levels of the 7 `2024_300k` files). `[ASSUMPTION: about ten times the pilot's yield, so roughly 700 press patterns and 240 runs]`
+
+### 2.23 M5 redesign, step 1: how much of rated levels a section model could learn from (2026-11-26)
+
+- **Context:** after an outside review of the session the developer asked for a redesign of M5 (a learned section generator, `docs/M5_REDESIGN.md`) and approved it with "Approve, start step 1". Step 1 is three measurements before any training.
+- **New code:** `gdmaker/data/sections.py` (sections, settling of moved objects with gd-levelgen's trigger timeline, collision grid, redraw), `scripts/m5r_step1.py`.
+- **Dataset r1 built:** 50,109 rated levels (2 h 7 min); 3,871 fully static; stars: harder 17,470, hard 12,817, demon 8,870, insane 7,733, normal 1,963, easy 603, auto 653 `[VERIFIED data/processed/r1/stats.json]`.
+- **Results** (240 levels, 4,781 sections; details and tables in M5_REDESIGN §13):
+  - (a) 22.0% of sections are eligible when moved objects are settled (11.8% when any moved object disqualifies). About 87,000 eligible cube sections over the full set.
+  - (b) one search over the whole level reaches a median of 10% of the level; 19,325 cube sections with a jump list extrapolated (bar 20,000), and most of those need no press. In 194 of 240 levels the search stops in a section that is excluded anyway.
+  - (c) 76.3% of compared sections keep the same number of presses when redrawn from the half-block grid (bar 90%); only 139 sections could be compared.
+- **Verdict:** bars for (b) and (c) not met; both were measured with a method that cannot reach most eligible sections. Training not started. Proposed: measure section by section (step 1b).
+- **Step 1b, section by section** (`scripts/m5r_step1b.py`, `sections.sub_level`, `sections.spawn_heights`; M5_REDESIGN §14) `[VERIFIED 2026-11-26 runs/m5r_step1b/20261126-143948]`:
+  - (b) **met:** the simulator plays 680 of 810 eligible tap-mode sections (84%) when each is started on its own. 173 cube sections need at least one press: 0.72 per level, 31,841 over the full set, about 26 hours. They are short (median 2.2 s) and almost all from levels of 4 stars or more.
+  - (c) **failed:** redrawn from the half-block grid, only 38% of the sections that need presses keep their number of presses (47% with hazards at their exact place; bar 90%). The grid makes sections easier: mean required presses 1.55 → 1.11.
+  - Likely cause `[ASSUMPTION]`: thin solids (outline blocks, 1.5 to 3 units thick) cover too little of a cell to count and vanish; off-grid blocks shift.
+  - Consequence: no training; the collision-grid representation is dropped. Proposed: exact merged rectangles (step 1c).
+- **Step 1c, rectangles** (`sections.merge_rectangles`, `sections.sub_level_rect`, `scripts/m5r_step1c.py`; M5_REDESIGN §15) `[VERIFIED 2026-11-26 runs/m5r_step1c/20261126-152354 and -153448]`:
+  - Solids merged into rectangles with real edges; share of sections needing presses that keep their number: 80.2% at a 5-unit step, 86.2% at 2.5, 87.6% at 1, **90.7% at 0.5** (bar 90%: met). No drift in the mean number of presses at any step.
+  - One rectangle replaces 4.1 solid objects; a section is a median of 12 rectangles and 18 hazards, about 300 tokens (170 per second) with two tokens per coordinate.
+  - About 91% seems to be the ceiling of the test itself (different search routes, lost one-way flags) `[ASSUMPTION]`.
+  - **Step 1 of the redesign is passed.** Representation: rectangles on a 0.5-unit grid.
+- **A surprise worth keeping:** the whole-level search fails ("no input sequence survives") on 126 of 240 *verified* rated levels, and stops most often in sections with slopes (67). So the simulator's reach on real rated levels is small; whatever is learned from them has to come from the parts it can play.
+
 ### 2.9 Ethics and history
 
 - **TLDNE:** its ban is reported only by one undated secondary source. No RobTop statement was found. `[REPORTED]`
@@ -428,6 +556,57 @@ Script: `scripts/m4_song_pilot.py` (steps `select`, `urls`, `fetch`, `align`). A
 - Our rule stands: never upload automatically; publishing is the developer's manual act.
 
 ---
+
+### 2.24 M5 redesign, step 2: Stereo Madness measured, the timing measure corrected (2026-11-26)
+
+- **The game's own levels are on the dev PC:** `C:\Program Files (x86)\Steam\steamapps\common\Geometry Dash\Resources\levels\<n>.txt` (1 = Stereo Madness), same compressed format as the dataset. Read in place; never copied, never redistributed. `[VERIFIED 2026-11-26 LevelIR.from_text]`
+- **Stereo Madness, whole level:** passes the simulator (search 161 s); 84.7 s, cube 70%, ship 30%, 77 required cube taps. `[VERIFIED runs/validate/official/1_report.json]`
+- **`timing_windows` under-reports real levels.** It gave 34 of the 77 taps under 45 ms (many at 17 ms). Causes: the search lands at the very end of each platform in a jump chain, and it presses for one tick where a player holds. `[VERIFIED scratch replays: on the slab staircase the path lands 5 units before each slab's end]`
+- **`playability.comfortable`** (left-to-right re-timing to window middles, press-and-hold in cube mode, look-ahead of one press): Stereo Madness tightest 71, 88, 142 ms; none under 45; median 392 ms. `[VERIFIED 2026-11-26]`
+- **Stereo Madness's triple spikes are squeezed:** spikes at 26-unit spacing (x = 16877, 16903, 16929). Alone on flat ground: 75 ms. A triple on the 30-unit grid: 46 ms. `[VERIFIED tests/test_metrics_playability.py::test_comfortable_does_not_widen_a_plain_triple_spike]`
+- **Consequence:** the `sm` tap limit is 70 ms, not 45 (D-017).
+- **Back On Track:** tightest 75, 75, 117 ms. **Polargeist:** orb clicks about 54 ms. `[VERIFIED data/sections/ref_official]`
+- **The structural run rule misfires on real levels:** a spike bed under platforms counts as one run (Stereo Madness: 7, 25, 52, 84). Open.
+- **Reference list from the developer (33 levels):** all in `2024_300k/levels-v1-00000.jsonl`; 32 ratings confirmed by ID, creators not checkable; its star ranges for hard, harder and insane were off by one. Details: `docs/research/reference_levels.md`.
+- **Reference levels through the section builder:** 1,124 of 1,974 sections eligible; 227 of 284 simulated tap sections played; 70 cube sections with a jump list. Median window 388 ms (Level Easy) against 46 ms (Bloodbath): the measure separates difficulty, on small samples. `[VERIFIED data/sections/ref_candidates/stats.json]`
+- **Section dataset builder** (`scripts/build_sections.py`, M5_REDESIGN §17): format, rest-point cuts and the kept platform at a section's start are described there. Full build `s1` started 2026-11-26, finished 2026-11-28 (numbers in DATASET §15b).
+
+### 2.25 M5 redesign, run R: the learned section generator fails its stop rule (2026-11-29)
+
+- **Question:** can a small transformer (6.6 M weights, 60 GPU-minutes, 20 M tokens of rated sections) write cube sections that are beatable in `sm` and press on the requested beats?
+- **Command:** Kaggle kernel `atomictime/gdmaker-m5r-run-r3` (2x T4), then `.venv\Scripts\python.exe -I scripts\m5r_check_samples.py runs\kaggle_m5r\R\output\section_samples_<arm>_<mode>.json --workers 4`.
+- **Result:** all 192 deciding samples were well-formed (grammar rules at sampling), but 11.5% were beatable with a press (bar 30%) and 9.1% of those were on rhythm (bar 25%). Samples are about twice as busy as real sections. The model trained on half the levels scored the same. `[VERIFIED 2026-11-29]`
+- **Decision:** the stop rule fixed beforehand fails; terrain mode stays the generator (M5_REDESIGN §18).
+
+### 2.26 Decoration: what rated levels are made of, and decoration d1 (2026-11-30)
+
+Before writing a decorator, the objects were looked up in data instead of taken from memory (scratch scripts, not kept; numbers from `data/raw/yusp48` via `gdmaker.data.source.SourceLevels`, seeded samples of the rated, popular levels of section dataset s1).
+
+- **The workhorses** `[VERIFIED 2026-11-30, 300 levels]`: of 4,092 object IDs, 3,255 are type Decoration. Used by the most levels: 211 plain square (220 levels, 971,571 objects), 503 / 504 / 505 gradient strips (187 / 154 / 58), 1011 / 1012 / 1013 gradient blocks (176 / 121 / 31), light triangles 693 / 694 (150 each), outline pieces 472-474, small shapes 1764 / 917 / 916, rings 1835-1838, grid lines 1753 / 1754 / 1757, chains 41 / 106, cogwheels 85-87, clouds 129-131, ground spikes 18-21. Every ID in `configs/decoration_d1.json` was also looked at as a sprite (the installed game's sprite sheets through gd-levelgen's Renderer).
+- **Triggers** `[VERIFIED 2026-11-30, 200 levels]`: 55,410 pulse triggers (1006), most in the form colour (7/8/9) + fade out (47) + target (51) with no key 52, i.e. aimed at a colour channel; fade out quartiles 0.2 / 0.4 / 0.6 s. 20,737 colour triggers (899), most as 7/8/9 + fade (10) + channel (23) + opacity (35), blending (17) on a quarter; fade quartiles 0 / 0.06 / 0.3 s.
+- **Scale keys** `[VERIFIED 2026-11-30, 60 levels]`: an even scale is written as key 32 alone (445,578 objects), an uneven one as keys 128 and 129 without 32 (102,251). The decorator writes them the same way.
+- **Background and ground pictures:** header `kA6` is 13 (a flat picture) or 0 in 80 of 200 levels, the rest spread over many numbers; `kA7` is 0 or 1 in 98. The installed game has 59 background and 22 ground pictures; they were looked at to pick one per kit `[key meaning REPORTED: GD key lists; in-game check pending]`.
+- **Result (decoration d1):** on RAIZHELL's bare level (3,308 objects) the rules design adds about 7,350 objects in 0.1 s; the validated presses play out the same. Pictures with the game's sprites were looked at for three kits (neon, forge, sky). The renderer shows sprites, colours and layers but not the game's glow blending, pulses or animations. **Nobody has seen it in the game.**
+- **Found while testing:** a hazard's hitbox is smaller than its picture (a ground spike's starts 9 units above the floor), so "stands on a surface" needs a tolerance of half a block; a white background cannot be repaired by lightening the outline (above a luminance of about 0.21 nothing reaches a contrast of 4), so the background is capped at 0.2; decoration placed after the last gameplay object would make the level longer, so it is cut there.
+
+### 2.27 Decoration d1 in the game, colour in rated levels, and decoration d2 (2026-11-30)
+
+- **The developer's verdict on d1** (editor screenshot of RAIZHELL d1; `playtests/2026-11-30_decoration.md`): "there's no colour and the deco isn't really pleasing to the eye". The screenshot matches `look.png` at the same place: fills, edge lines and glow are drawn as gd-levelgen's renderer drew them `[VERIFIED 2026-11-30 developer's screenshot]`. It says nothing about play: the editor shows the starting colours only, no colour changes and no pulses.
+- **Why d1 had no colour:** every large area was near black. The language model chose background `#080b19` and fill `#090d1c` because its task asked for a "very dark" fill and a "dark to medium" background, and `design.clean` capped the background at a luminance of 0.2 and the fill at 0.12. The colour sat only in lines 2.5 units thick and in dim shapes.
+- **Why some blocks were flat cyan:** `merge_rectangles` cuts an irregular shape into narrow columns; d1 asked each rectangle whether it was thinner than 8 units and painted it as a bright bar. Thinness is now judged on the whole shape (`place.thin_rects`).
+- **How rated levels use colour** `[VERIFIED 2026-11-30, 400 rated, popular levels with a 2.x header, seed 1; scratch script, not kept: header kS38 for the starting colours, colour triggers 899 aimed at channel 1000, key 21 of solid blocks]`:
+
+  | What | n | near black (value < 0.15) | grey or white | vivid (saturation >= 0.5, value >= 0.4) | luminance > 0.2 |
+  |---|---|---|---|---|---|
+  | background at the start | 400 | 55% | 6% | 21% | 19% |
+  | background set by a colour trigger | 6,080 | 39% | 28% | 13% | 34% |
+  | ground at the start | 400 | 68% | 2% | 22% | 5% |
+  | the colour channel most solid blocks use | 310 | 27% | 38% | 25% | 56% |
+
+  40% of the levels have a vivid background at some point; a level goes through 2 different background colours at the median (quartiles 1 / 2 / 6, 15 at the 90th percentile). **Reading:** a dark background is normal; dark blocks on a dark background are not. The colour is in the blocks, or the blocks are dark against a vivid background. **Limits of the measure:** the block colour is the channel's colour at the start (triggers may change it), blocks without a colour key are not counted, and 90 levels had no usable channel.
+- **Decoration d2** (`configs/decoration_d2.json`, D-020): a scene must be one of the two (contrast of at least 3 between blocks and background, and one of them vivid; `design.repair_scene`); blocks get a gradient, seams, edge line and glow; the background gets a band of light along the horizon, rows of silhouettes and large shapes on the music's bar lines.
+- **Result:** the model's design 'Voltage Mirage' adds 11,035 objects to RAIZHELL's bare level, the rule-based neon, sky and forge looks 10,996, 11,099 and 11,068; the validated presses play out the same on all four; about 13 s each including the picture. The pictures were looked at as whole levels and as one close-up at about the game's size, at the place of the developer's screenshot. **Nobody has seen d2 in the game.**
+- **Found while building:** a scene in one hue reads as one colour even when it is saturated (first d2 picture: pink blocks on a pink-lit background), so the blocks are turned 25 to 50 degrees away from the background's hue (kit `block_turn`); additive light on a vivid background goes nearly white at the ground and weakens the white edge of the default hazards, so the horizon is weaker there; a dark-blocks design needs a background luminance of at least about 0.1 (below that not even black reaches a contrast of 3), so `repair_scene` brightens such a background instead of flipping the scheme.
 
 ## 3. Reuse / fork / rebuild
 
@@ -564,6 +743,88 @@ Format: context · options · evidence · decision · revisit if.
     - Unpaired levels need no "no music" placeholder under this plan, because music enters through the plan, not through the training pairs.
   - **Revisit if:** a cleaner measurement shows real alignment. Candidates: measure presses from a simulator replay instead of object positions (needs levels the simulator can play, so static ones), or model the in-level time changes listed in §2.16.
 
+### D-014 M5a: which real-level chunks a generated level may contain (2026-11-26)
+
+- **Context:** the developer wants levels that look designed, not single spikes on flat ground. The quickest source of real structure is real levels, but DATASET.md section 7 says dataset levels are other players' work and their content must not be surfaced.
+- **Options:**
+  1. Place any chunk that passes the simulator (2,829 patterns). Most of them exist in exactly one level, so a generated level would contain recognisable pieces of specific people's levels.
+  2. Place only chunks that several creators built independently. Fewer and simpler patterns, but they are common vocabulary, not anyone's design.
+  3. Place no real chunks at all; only train a model on them.
+- **Evidence:** 5,121 of 5,750 distinct chunks come from a single creator; 380 from three or more (234 after the simulator).
+- **Decision:** option 2 with a threshold of 3 creators (`cube.patterns.min_creators`), plus a cap for anything rarer if the threshold is ever lowered (at most 3 chunks per training level, never two in a row). The one-off chunks stay in the library file as training material for a generative chunk model (M5b, Kaggle), which is option 3 for everything rare.
+- **Revisit if:** the developer decides otherwise (their call), or the chunk model produces enough new shapes to make copied ones unnecessary.
+- **Revised by the developer on 2026-11-26** (review of RAIZHELL g1, §2.20): "You are explicitly allowed to reproduce existing dataset structures and patterns." Fidelity to real levels comes before novelty.
+  - `configs/generate_patterns_f1.json` therefore places real chunks from any number of creators (`min_creators` = 1) and no model-invented chunks.
+  - Kept from the old decision: chunks are at most 16 blocks wide, at most 3 come from one real level and never two in a row, so no stretch of a real level is rebuilt.
+  - Unchanged hard rules: the dataset and the library are never redistributed; publishing a generated level is the developer's own act. A level built this way contains short pieces of other players' levels `[my note for that moment, not a decision]`.
+
+### D-015 Longer stretches of one real level may be reused (2026-11-26)
+
+- **Context:** single real pieces on flat ground (f1) obey the developer's two rules but are as sparse as the baseline. Real levels look built because their obstacles are joined; rebuilding that means taking several consecutive pieces of one level, which D-014 had capped at 3 pieces per level and never two in a row.
+- **Options:** keep the cap; allow runs of consecutive pieces; allow whole sections unchanged.
+- **Evidence:** f1 has 20 gameplay objects per 100 blocks against 382 in real levels (§2.20).
+- **Decision (developer):** "Yes, allow stretches": a generated level may reuse longer stretches of one real level, lightly adapted. Implemented as terrain mode (`configs/generate_terrain_t1.json`): the pieces, their order and their relative floor heights come from the level; the flat floor between pieces is re-spaced to the music; floors are rebuilt from plain blocks. A run is not reused inside a level while unused ones remain.
+- **Still in force:** the dataset and the library are never redistributed; publishing a generated level is the developer's own act. A terrain level contains recognisable stretches of other players' levels.
+- **Revisit if:** levels are to be published, or a creator objects.
+
+### D-016 Source levels must be rated and popular; playability bar = Stereo Madness (2026-11-26)
+
+- **Context:** terrain mode drew almost only from unrated, little-known levels and produced levels simpler than the game's first official one.
+- **Decision (developer):** (1) "everything in Stereo Madness is fair game": band `sm` replaces `easy` for new levels; (2) only rated and popular levels are sources.
+- **How it is applied:** `m5_patterns.py mine --min-stars 1 --min-downloads 10000 --allow-moving`; 10,000 downloads is my choice `[ASSUMPTION; below the lower quartile of rated levels]`. Library `r1`, config `configs/generate_terrain_r1.json`.
+- **Consequence to watch:** far less material (pilot: 24 runs from 4 files), until moved objects, object classes and piece width are dealt with.
+- **Revisit if:** the developer wants a different popularity threshold, or featured/epic levels only.
+
+### D-017 Timing windows are measured along a comfortable way of playing; `sm` tap limit 70 ms (2026-11-26)
+
+- **Context:** step 2 of the M5 redesign measured the real Stereo Madness. With the windows as measured since M2 (each press alone, the others where the search put them, one-tick presses) the level failed its own band: 34 of 77 taps under 45 ms.
+- **Options:** (a) keep the measure and accept that real levels cannot be judged; (b) centre every press and measure again; (c) re-time from left to right with press-and-hold in cube mode; (d) a search that prefers wide windows.
+- **Evidence:** (b) halves the window at every step of a jump chain (jump 118 units, slabs 120 apart). (c) gives Stereo Madness 71 ms at its tightest tap, a squeezed triple spike, and leaves single obstacles on flat ground unchanged (grid triple spike 46 ms both ways). (d) would need changes inside gd-levelgen's search.
+- **Decision:** (c), `playability.comfortable`, used by `boundaries.check_timing` and by the section dataset. The `sm` limit moves from 45 ms to **70 ms**: the tightest tap Stereo Madness asks is 71 ms. `timing_windows` stays for UFO taps, for the cases where re-timing finds no way, and for `gdmaker.sync`.
+- **What it changes for generated levels:** a triple spike on the 30-unit grid (46 ms) is no longer inside `sm`; spikes 26 units apart are. Chains of jumps are judged as a player plays them.
+- **Limits:** still a lower bound (another route may be more comfortable); in a level with flying parts the windows are right stretch by stretch only; the press-and-hold rule rests on the simulator's cube `[ASSUMPTION: the game behaves the same; the gotcha "holding makes the cube jump again the moment it lands" was seen in-game on 2026-11-22]`.
+- **Revisit if:** an in-game test shows a window that the measure calls comfortable and a player cannot hit, or the developer wants the grid triple spike back (then the limit is 45 ms and Stereo Madness is no longer the bar).
+- **Amended 2026-11-29:** when one press has no working moment in the re-timing, only that press keeps the search's moment and window (`retimed` False) and the pass goes on from the search's state; before, the whole level fell back to the search's raw windows (Volatile Reaction c1: 10 false violations from its first stretch on, caused by one press after a ship stretch at 85.6 s). Levels where the re-timing worked are measured exactly as before.
+
+### D-018 Copy mode: real sections pasted onto the song, one source level per piece (2026-11-29)
+
+- **Context:** the learned section generator failed its stop rule (run R, M5_REDESIGN §18) and was dropped. Terrain mode stays sparse: a few thousand short pieces, mostly single spikes on flat ground.
+- **Decision (developer, 2026-11-29):** "Go ahead with the copying of level portions instead of generating them." Presses are matched to the song's important beats; parts of the song without important beats still get a copied piece, never bare floor; "no 2 sections are from the same level yet still being playable".
+- **How it is applied:** `scripts/build_copy_index.py` (which sections, M5_REDESIGN §19), `gdmaker/generate/copy.py`, `configs/generate_copy_c1.json`. A piece is a real stretch between two places where the player stands with the button up; it is moved up or down to the current height, the ground rebuilt under it only if the original was played on the ground. One source level per piece and level (a copy counts as its original).
+- **What is new in the game:** stretched blocks (block 1 with scale keys 128/129) and ground spikes 9/61 (with hitbox twins written as them). The simulator models both from the game's object table; the in-game check is the copy calibration level. Until it is played, copy-mode levels are "playable (sm) in the simulator, pending the calibration".
+- **Consequence:** levels are made of other players' work, more than before (whole stretches of up to 8 s). They stay on the developer's PC; the dataset, the index and the levels are never redistributed; publishing remains the developer's manual act and choice (CLAUDE.md).
+- **Revisit if:** the calibration level shows a hitbox difference; the bars C1-C6 fail; or the developer wants other speeds (0.5x and 2x are 35,000 more played cube sections) or more object classes.
+
+### D-019 Web tab inside sonora; the model chooses, the code places (2026-11-30)
+
+- **Context:** the developer played RAIZHELL f1 ("it seems good, just that some parts may be too difficult") and asked for the web part: upload in sonora, a new tab for the level, a difficulty choice, modes as a checklist, "all sorts of configurations", decoration bare / copied / new, new decoration "generated by AI, based on the moods and other stats of the song", one or more `.gdlvl` files as output.
+- **Options considered:** a service and site of gd-maker's own (the old M7/M8 plan); a tab in sonora that starts gd-maker as a process (chosen: the developer asked for exactly this, sonora already has upload, analysis, a job model and a language model client); letting a model write level objects directly (rejected: models invent object IDs and keys, and nothing would guarantee that gameplay is untouched).
+- **Decisions (developer's answers, 2026-11-30):** it should run on a hosted site too; the designer uses sonora's free model (Pollinations); sonora's frontend and backend may be changed for this.
+- **How it is applied:** ARCHITECTURE "Web tab" and "Decoration d1". The model gets the song's measurements and mood labels (no audio, title, artist or file name) and a closed list of looks, shapes and fields; its answer is data that `design.clean` checks and repairs; a rule-based designer does the same job when there is no model or its answer cannot be used. The placer only uses object IDs and keys looked up in data (§2.26).
+- **Hosted site:** not deployed. It would need gd-maker, the simulator core and the section library on the server, minutes of CPU per level, and may offer only bare and new decoration: copied decoration is other creators' blocks and art (CLAUDE.md: never redistribute dataset levels). Bare and new-decoration levels are still made of other creators' section layouts, which D-018 already keeps on the developer's PC, so going live needs the developer's explicit decision on that point too.
+- **Unproven:** the look in the game; whether a free model's choices are better than the rules'; every option's effect on how a level plays (first values). "World class" is the goal the developer set, not something this version can claim.
+- **Revisit if:** the in-game check shows layer, colour or trigger behaviour that differs from the picture; the developer wants the site live; or the options need to steer more than section choice.
+
+### D-021 The site puts copied decoration first (2026-11-30)
+
+- **Context:** the developer played decoration d2 and it was all black; d1 had been rejected for having no colour. Their words: "carry on building the site, prioritising the 'copied decorations' option over the bare and bare with new decorations options. We can modify the latter later."
+- **Options considered:** (a) find the d2 fault first (refused by the developer's order of work); (b) hide the designed decoration (not asked for; it stays, marked experimental, with the in-game result on the page); (c) make the copied path complete and honest on the page (chosen).
+- **Decision:** copied is the first and default choice. A copied result shows the level as the game draws it, where every stretch of the song comes from, and the list of source levels; levels are kept across reloads; several levels download as one zip.
+- **Credits:** a copied level is other creators' work put together, so every result names its sources (level name, ID, stars). The dataset has no creator names `[VERIFIED 2026-11-30: raw records carry `player_id` only]`.
+- **Limits that stay:** copied decoration is never offered on a public server (CLAUDE.md: never redistribute dataset levels; sonora refuses it in public mode) and the page says the level is not for upload. A hosted site could therefore only offer bare and designed decoration, the two options the developer has set aside: **the hosted site and the copied priority pull in opposite directions**, and that is the developer's decision to make.
+- **Unproven:** no copied level made through the tab has been played. `look.png` comes from the same renderer whose picture of d2 did not match the game in play; for a full copy it draws the source levels' own objects and colours, which is a different path from d2's triggers, but it is still a picture. Fades, glow, moving objects and effects of the sources are not copied or not drawn.
+- **Revisit if:** the developer wants the site public (then decide what a public server may offer), or reports that a copied level looks unlike its picture.
+
+### D-020 Decoration d2: a level must have colour (2026-11-30)
+
+- **Context:** the developer saw decoration d1 in the game and rejected it: no colour, not pleasing (`playtests/2026-11-30_decoration.md`).
+- **Options considered:** (a) lighten d1's fills and keep the rest; (b) take block designs from rated levels (that is the "copied" decoration, other creators' art, and stays its own option); (c) let the language model decide more (object IDs, positions): refused, a model's answer stays data that code can check; (d) a rule that guarantees colour, plus a richer drawing of blocks and background (chosen).
+- **Evidence:** RESEARCH §2.27 (400 rated levels: bright or vivid blocks, or dark blocks on a vivid background).
+- **Decision:** `configs/decoration_d2.json` and the rules in `design.repair_scene`: block/background contrast of at least 3, one of the two vivid, background luminance at most 0.32 (was 0.2). The language model's task says the same in words; the rule is enforced on its answer and on the rule-based designer alike. d1's own palette is a test case that must come out repaired.
+- **In the game (2026-11-30, developer, played): all black.** Not the look that was designed; cause unknown (`playtests/2026-11-30_decoration.md`). Everything below about d2's look is therefore untested.
+- **Unproven:** how d2 looks in the game; whether a background up to a luminance of 0.32 keeps every hazard readable in play (the official levels' own blue is 0.22); whether seams and bar-line shapes read as designed or as busy.
+- **Revisit if:** the developer's verdict on d2 names a specific fault (it becomes a rule, as with the pad under hanging spikes), or asks for block designs beyond a gradient (then: mine block designs of rated levels as *patterns of object classes*, not as copied art).
+
 ### D-012 Music sync tolerance (2026-11-23)
 - **Context:** M3 exit criterion 2 needs "a stated tolerance".
 - **Decision:** a level is synced when **every** required tap's timing window contains its beat, **and** the median distance from window centre to beat is ≤ 50 ms (`gdmaker/sync.py`).
@@ -582,6 +843,25 @@ Format: context · options · evidence · decision · revisit if.
 
 | Date | What | Command | Result |
 |---|---|---|---|
+| 2026-11-30 | Decoration d2 end to end (30 s of RAIZHELL, designed decoration, the model's new brief) | `scripts\generate_level.py "<audio>" --config configs\generate_copy_c1.json --options <options.json> --design-brief <answer.txt> --out <folder>` | passed: playable (sm, simulator), 13 of 13 aimed presses synced, the design 'Voltage Mirage' accepted, 1,290 objects added, validated run unchanged, 156.5 s. The first try stopped at once because the simulator core was blocked again (CLAUDE.md gotcha); `scripts\build_simcore.ps1` fixed it |
+| 2026-11-30 | Web tab, copied decoration, end to end (local sonora on port 8011, frontend copy on 3011, RAIZHELL, first 30 s, hard) | from the page: copied, 2 levels, Generate; reload during the run; server restart after it; then one bare level | both copied levels playable (sm) in the simulator, pending calibration: 13/13 and 10/10 aimed presses, 9 and 8 source levels, 1,315 and 765 copied objects (643 and 167 decoration), 66 s and 177 s to build; exported level checked by a new search (level 1) and by replay of the validated presses (level 2). Page: picture, song strip, source list, install command, zip of both; job picked up again after the reload; listed again after the restart. D-021 |
+| 2026-11-30 | sonora's job runner with a stand-in generator | `backend\.venv\Scripts\python.exe -m pytest tests\test_gdlevels.py` (in `sonora\backend`) | 3 passed: report fields of a copied level, jobs kept across a restart, an interrupted job marked failed |
+| 2026-11-30 | Decoration d2 in the game | developer, played one of the d2 RAIZHELL levels | **all black** instead of the designed colours; cause unknown, not investigated (developer set decoration aside); `playtests/2026-11-30_decoration.md` |
+| 2026-11-30 | Decoration d2 on RAIZHELL's bare level: the model's new design and three rule-based looks | `scripts\redecorate.py artifacts\generated\raizhell_d1_s0 --tag d2 --brief ...\design_brief_d2.txt`; `--tag d2neon --look neon --rules` (also sky, forge) | the model's design 'Voltage Mirage' adds 11,035 objects to RAIZHELL's bare level, the rule-based neon, sky and forge looks 10,996, 11,099 and 11,068; the validated presses play out the same on all four; about 13 s each including the picture. |
+| 2026-11-30 | How rated levels colour background, ground and blocks | scratch script over 400 rated levels of `data/raw/yusp48` (seed 1) | RESEARCH §2.27: blocks bright or vivid in 56%, near black in 27%; background near black at the start in 55% |
+| 2026-11-30 | Decoration d1 in the game | developer, editor screenshot of `raizhell_d1.gdlvl` | rejected: "no colour", "not pleasing"; fills, lines and glow drawn as in the picture; `playtests/2026-11-30_decoration.md` |
+| 2026-11-30 | Web tab end to end (local sonora on port 8011, frontend copy on 3011, synthetic track) | upload, tab "Geometry Dash level", Generate; once with copied decoration, once with decoration designed from the song | both jobs finished from the page: progress, result panel, preview, `.gdlvl` download. Designed run: the model's brief accepted ("Obsidian Circuit", kit neon), 3,506 objects added, validated run unchanged, `look.png` shown |
+| 2026-11-30 | Decoration d1 on RAIZHELL's bare level, three kits | scratch script: `decorate.from_rules` + `decorate.decorate` + `same_play` + picture | about 7,350 objects added in 0.1 s per kit; validated run unchanged for all three; pictures looked at (RESEARCH §2.26) |
+| 2026-11-30 | What rated levels decorate with | scratch scripts over 300 / 200 / 60 levels of `data/raw/yusp48` | RESEARCH §2.26 |
+| 2026-11-30 | Copy mode with all portal modes, five songs (c6, c7) | `bash scripts/run_copy_songs.sh configs/generate_copy_c1.json c7`, then `scripts\m5_copy_eval.py` | c7: 5/5 playable (sm, simulator); modes per song vary (wave, ship, robot, ball, UFO); 14 of 15 mode stretches copied, one robot stretch fell back; all six bars pass (C2 0.957, C3 0.64, C4 3.38 s, C5 0.874, C6 1.0); c6 showed spider sections that need no press; M5_REDESIGN §19; 52 min |
+| 2026-11-30 | Mode indexes | `.venv\Scripts\python.exe -I scripts\build_mode_index.py --name s1 --mode <mode> --fly --time-limit 12` for ship, ufo, wave, ball, spider, robot | kept: ship 1,688, UFO 381, wave 75, ball 409, spider 12, robot 18; 10 to 68 object classes per index are not on the allow-list; `runs\mode_indexes.log`; 34 min in all |
+| 2026-11-30 | Copy mode with real ship sections, five songs (c5) | `bash scripts/run_copy_songs.sh configs/generate_copy_c1.json c5`, then `scripts\m5_copy_eval.py` | 5/5 playable (sm, simulator); all 15 ship stretches copied (44 sections); C2 lowest 0.957, C3 0.64, C4 3.38 s along the path (5.03 s by the old height rule), C5 0.874, C6 1.0; all six bars pass (developer's bars of 2026-11-30); 40 min |
+| 2026-11-30 | Ship index; are sections of rated levels passable as drawn? | `.venv\Scripts\python.exe -I scripts\build_ship_index.py --name s1 --fly --time-limit 20` | 670 ship sections from 486 levels; of 520 flown alone 517 pass, 3 undecided; 153 continuations not flown. Cube sections for comparison: 85% of the decided ones pass (DATASET §15b); 8 min |
+| 2026-11-30 | Ship search settings on 20 real ship sections | scratch probe: `find_path` with (states, input period) = (4000, 1), (4000, 4), (4000, 8), (1000, 4), 10 s each | pass 0, 7, 10 and 20 of 20; (1000, 4) takes 3.2 s at the median; `validate_quick` |
+| 2026-11-30 | Copy mode, five songs, fourth round (c4) | `bash scripts/run_copy_songs.sh configs/generate_copy_c1.json c4`, then `.venv\Scripts\python.exe -I scripts\m5_copy_eval.py artifacts\generated\<song>_c4_s0 ... --out runs\m5_copy_eval\c4.json` | 5/5 playable (sm, simulator, timing per stretch); aimed presses on their hit 245/248; important beats pressed median 0.64; longest empty cube stretch 2.59 s; covered at least 0.874; 167 pieces, each level's from distinct source levels. Bars C2 and C4 fail narrowly; M5_REDESIGN §19; 75 min |
+| 2026-11-29 | Copy mode, rounds c1 to c3 | same commands with tags c1, c2, c3 | c1: 3/5 playable, 14.9 s empty; c2: 3/5, 7.6 s; c3: 4/5, 28.6 s in one cut stretch. Causes and fixes in M5_REDESIGN §19 (content out of the player's reach, bare pieces, path-dependent timing windows, the hazard-run rule) |
+| 2026-11-29 | Copy index from the section dataset | `.venv\Scripts\python.exe -I scripts\build_copy_index.py --name s1` | 2,898 sections from 1,544 levels kept of 3,645 replayed; 32,727 of 78,120 rectangles and objects are out of the player's reach and left out; DATASET §15c; 3 min |
+| 2026-11-30 | Copy calibration level | `.venv\Scripts\python.exe scripts\make_copy_calibration.py` | simulator: playable (sm), 4 presses (blocks 29.5, 59.6, 69.5, 77.5), none in the tunnel or under the hanging spikes; in-game check open |
 | 2026-11-22 | sonora deep/quick on 3 tracks | `backend\.venv\Scripts\python.exe backend\scripts\analyse_file.py <audio> --mode deep --out <dir>` | 18/18 OK; fixtures in `tests/fixtures/sonora/` |
 | 2026-11-22 | sonora timing vs ground truth | `.venv\Scripts\python.exe scripts\measure_sonora_timing.py` | beats +17.6 ms (61% ±20 ms) → 98% with refinement |
 | 2026-11-22 | gd-levelgen tests, Windows | `python -m pytest -q tests` (in `external/gd-levelgen`) | 79 pass / 103 skip / 20 blocked; with MSVC core, 182/202 |
@@ -596,6 +876,21 @@ Format: context · options · evidence · decision · revisit if.
 | 2026-11-22 | Metrics vs difficulty (4,113 rated levels) | `.venv\Scripts\python.exe -I scripts\m2_difficulty_metrics.py --workers 5` | see §2.11; ~25 min |
 | 2026-11-22 | Simulator failures on real easy levels | `.venv\Scripts\python.exe -I scripts\m2_sim_failures.py runs\m2_playability_study\20261122-214408` | see §2.11 |
 | 2026-11-22 | Validator test set + predictions | `.venv\Scripts\python.exe scripts\make_m2_validator_set.py` | 2 playable, 3 passable-not-easy, 3 impossible; `artifacts/m2/predictions.json` |
+| 2026-11-26 | M5 redesign step 1: eligibility, simulator reach, grid redraw on 240 rated levels | `build_dataset.py --name r1 --subsets 2026_50k_rated 2024_300k --min-stars 1`; `m5r_step1.py --shards 8 --per-shard 30 --time-limit 0 [--near-s 0.5 --tolerance 7.5]`; `m5r_step1.py ... --time-limit 45 --rated-popular-levels 44172` | (a) 22% of sections eligible; (b) 19,325 cube sections with a jump list, mostly empty (bar 20,000); (c) 76% same presses (bar 90%); bars not met; see §2.23; 127 + 10 + 11 + 39 min |
+| 2026-11-26 | M5 redesign step 2: the game's own Stereo Madness through the validator, old and new timing measure | `.venv\Scripts\python.exe scripts\validate_level.py "<GD>\Resources\levels\1.txt" --band sm --out runs\validate\official` | passes the simulator; tightest tap 17 ms as found, 71 ms along a comfortable path; `sm` limit set to 70 ms; see §2.24, D-017; 3 min |
+| 2026-11-26 | Section builder on official levels 1 to 3 and on the 33 reference levels | `.venv\Scripts\python.exe -I scripts\build_sections.py --name ref_official --files <1.txt 2.txt 3.txt>`; `... --name ref_candidates --only-shards levels-v1-00000.jsonl --ids <33 IDs>` | 26 of 29 official cube sections played; reference levels: 1,124 of 1,974 sections eligible, 70 cube sections with a jump list; §2.24; 30 s and 3 min |
+| 2026-11-26 | M5 redesign step 1c: sections redrawn from merged rectangles at four rounding steps | `.venv\Scripts\python.exe -I scripts\m5r_step1c.py --shards 8 --per-shard 30 --workers 4 [--steps 1.0 0.5]` | same presses in 80.2 / 86.2 / 87.6 / 90.7% of sections needing presses at 5 / 2.5 / 1 / 0.5 units (bar 90%: met at 0.5); see §2.23; 2 x 11 min |
+| 2026-11-26 | M5 redesign step 1b: each eligible section played alone, original and redrawn from the grid | `.venv\Scripts\python.exe -I scripts\m5r_step1b.py --shards 8 --per-shard 30 --workers 4 --rated-popular-levels 44172` | (b) 84% playable; 31,841 cube sections with a jump list extrapolated (bar 20,000: met); (c) 38-47% keep their presses (bar 90%: failed); see §2.23; 11 min |
+| 2026-11-26 | Rated-only pilot (4 of 39 rated files), `sm` limits | `build_dataset.py --name r0 --subsets 2026_50k_rated --min-stars 1 --only-shards ...`; `m5_patterns.py mine --dataset r0 --name r0 --min-stars 1 --min-downloads 10000 --allow-moving`; `measure --name r0 --band sm`; `prune --name r0`; `generate_level.py ... --config configs\generate_terrain_r0.json` | 69 press patterns, 24 runs from 18 rated levels; RAIZHELL r0 playable (sm) and synced, not richer than t1; see §2.22; 16 + 1 + 2 + 1 + 4 min |
+| 2026-11-26 | Terrain mode on the five songs (run t1) and comparison with v4 | `... generate_level.py "<audio>" --config configs\generate_terrain_t1.json --name "<Song> t1" --song-id <id>` five times; `m5_eval.py --library v1 --baseline ... --model ...` | all playable and synced; density 87.7 vs 31.9 per 100 blocks (real 382); three pre-registered measures still fail; see MODEL_DESIGN; 30 min |
+| 2026-11-26 | Runs of consecutive pieces; steps and drops; purpose test for no-press pieces | `m5_patterns.py mine`, `measure --reuse`, `prune` (all `--name v1`) | 3,187 runs mined, 1,655 placeable (784 levels); 3,274 playable chunks; 2,187 lost purposeless groups; 1,148 were only flat floor; see §2.21; 4 + 1.5 + 10 min |
+| 2026-11-26 | Purpose test on the real-level library | `.venv\Scripts\python.exe -I scripts\m5_patterns.py prune --name v1 --workers 4` | 697 of 1,377 press patterns had object groups without a gameplay purpose; 793 groups removed; 921 patterns left; see §2.20; 6 min |
+| 2026-11-26 | RAIZHELL f1 (real pieces only, purpose-pruned, no scenery) | `... generate_level.py "<raizhell>" --config configs\generate_patterns_f1.json --name "RAIZHELL f1" --song-id 1600001` | playable (easy), 39/39 synced, no scenery; 20.4 objects per 100 blocks (v4: 21.2); 5 min |
+| 2026-11-26 | M5b chunk model, run g1 (Kaggle T4) | `m5_patterns.py export-tokens`; `kaggle datasets create -p .`; `kaggle kernels push -p .`; `kaggle kernels output ...` | best validation loss 1.150; 23,199 new sequences; 11.5 min; see §2.19 |
+| 2026-11-26 | Simulator test of generated chunks; RAIZHELL g1 | `.venv\Scripts\python.exe -I scripts\m5_patterns.py measure-generated --name v1 --workers 4 --limit 4000`; `... generate_level.py "<raizhell>" --config configs\generate_patterns_g1.json --name "RAIZHELL g1" --song-id 1600001` | 31.4% playable (easy); level playable and synced, 42 objects per 100 blocks; 4.5 min + 3.3 min |
+| 2026-11-26 | M5a levels for the five songs (run p1) and comparison with v4 | `... generate_level.py "<audio>" --config configs\generate_patterns.json --name "<Song> p1" --song-id <id>` five times, then `.venv\Scripts\python.exe -I scripts\m5_eval.py --library v1 --baseline ... --model ...` | all playable and synced; variety up 4 to 16 times; object density not improved (31.6 vs 31.9 per 100 blocks, real 382); 44 min for the five songs |
+| 2026-11-26 | M5a chunk mining, full training split | `.venv\Scripts\python.exe -I scripts\m5_patterns.py mine --dataset v1 --name v1` | 4,032 levels, 19,054 chunks, 5,750 distinct; see §2.18; 96 s |
+| 2026-11-26 | M5a chunk measurement in the simulator | `.venv\Scripts\python.exe -I scripts\m5_patterns.py measure --name v1 --workers 4`, then `... margin --name v1` | 2,829 playable (easy); 234 built by 3+ creators; see §2.18; 19 min |
 | 2026-11-26 | RAIZHELL, Volatile Reaction, Pixelland v4 (same rule) | `... generate_level.py "<audio>" --name "<Song> v4" --song-id <1600001/3/5>`, one after another | all playable (easy) and synced; longest empty stretch 3.6 / 3.4 / 3.7 s; see §2.17; 64 min in total |
 | 2026-11-26 | Werq v4, no-empty-stretch rule | `... generate_level.py "<werq>" --name "Werq v4" --song-id 1600002` | playable (easy), 43/43 on their hit, longest empty stretch 3.9 s (v3 20.4 s); see §2.17 |
 | 2026-11-26 | Alignment of v1 levels with the 289 pilot songs | `.venv\Scripts\python.exe -I scripts\m4_song_pilot.py align --dataset v1 --all-levels` | 832 levels; median lift 0.001; see §2.16; 8 min |

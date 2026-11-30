@@ -69,7 +69,48 @@ class Supplement:
 
 
 def compute(audio: Path | str, sonora_beats: list[float]) -> Supplement:
+    """The supplement for one song. This is the only step of gd-maker that needs librosa (and through it scipy).
+
+    On the dev PC Windows Smart App Control sometimes refuses scipy's compiled files in gd-maker's environment,
+    on 2026-11-30 for good (the same files, byte for byte, load from sonora's environment; a reinstall and a copy
+    outside OneDrive were refused too). When librosa cannot be imported here, the same code is run by sonora's
+    interpreter, which gd-maker already uses to run sonora's analysis. Nothing in the sonora repository is
+    changed or imported: only its Python and its installed librosa are used, to run this very file."""
+    try:
+        # librosa loads its numerical parts lazily, so importing it proves nothing: ask scipy itself
+        import scipy.interpolate  # noqa: F401
+        import scipy.signal  # noqa: F401
+        import librosa  # noqa: F401
+    except (ImportError, OSError):
+        return _compute_elsewhere(Path(audio), sonora_beats)
     return _compute(decode(audio), sonora_beats)
+
+
+def _compute_elsewhere(audio: Path, sonora_beats: list[float]) -> Supplement:
+    import json
+    import sys
+    import tempfile
+    from gdmaker.music.runner import DEFAULT_SONORA
+    sonora = Path(DEFAULT_SONORA)
+    py = sonora / "backend" / ".venv" / "Scripts" / "python.exe"
+    if not py.exists():
+        py = sonora / "backend" / ".venv" / "bin" / "python"
+    if not py.exists():
+        raise AudioError("librosa cannot be loaded here and sonora's Python was not found")
+    with tempfile.TemporaryDirectory() as tmp:
+        beats_file, out_file = Path(tmp) / "beats.json", Path(tmp) / "supplement.json"
+        beats_file.write_text(json.dumps(list(map(float, sonora_beats))), encoding="utf-8")
+        last = ""
+        for _ in range(6):                      # the other interpreter can meet the same first-load refusals
+            proc = subprocess.run([str(py), str(Path(__file__).resolve()), str(audio), str(beats_file), str(out_file)],
+                                  capture_output=True, text=True, timeout=600)
+            if proc.returncode == 0 and out_file.exists():
+                d = json.loads(out_file.read_text(encoding="utf-8"))
+                return Supplement(np.array(d["onset_times"]), np.array(d["onset_strength"]), np.array(d["onset_low"]),
+                                  np.array(d["beats"]), float(d["beat_offset_ms"]), int(d["downbeat_phase"]))
+            last = (proc.stderr or proc.stdout or "").strip()[-300:]
+        print(f"supplement: sonora's interpreter failed too: {last}", file=sys.stderr)
+        raise AudioError(f"the beat refinement could not be run: {last}")
 
 
 def standalone(audio: Path | str) -> tuple[Supplement, float]:
@@ -115,3 +156,16 @@ def _compute(y: np.ndarray, sonora_beats: list[float]) -> Supplement:
     low_at = norm(low)[bf]
     phase = int(np.argmax([low_at[p::4].mean() if low_at[p::4].size else 0.0 for p in range(4)]))
     return Supplement(times, strength, low_s, refined, round(offset * 1000.0, 1), phase)
+
+
+if __name__ == "__main__":
+    # Run by another interpreter (see _compute_elsewhere): <audio> <beats.json> <out.json>. Only this file is
+    # loaded, by path, so the other environment needs numpy and librosa and nothing of gd-maker.
+    import json
+    import sys
+    _audio, _beats, _out = sys.argv[1:4]
+    _s = _compute(decode(_audio), json.loads(Path(_beats).read_text(encoding="utf-8")))
+    Path(_out).write_text(json.dumps({
+        "onset_times": _s.onset_times.tolist(), "onset_strength": _s.onset_strength.tolist(),
+        "onset_low": _s.onset_low.tolist(), "beats": _s.beats.tolist(), "beat_offset_ms": _s.beat_offset_ms,
+        "downbeat_phase": _s.downbeat_phase}), encoding="utf-8")

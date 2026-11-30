@@ -1,0 +1,96 @@
+{
+  "schema": "gdmaker.decoration/2",
+  "about": "Decoration d2 (2026-11-30). d1 was seen in the game's editor by the developer the same day: 'there's no colour and the deco isn't really pleasing to the eye' (playtests/2026-11-30_decoration.md). d1 drew near-black blocks on a near-black background with thin lines. 400 rated, popular levels (RESEARCH section 2.27) often have a dark background too (55% near-black at the start), but their blocks are bright or vivid (56% above a luminance of 0.2, 27% near-black): the colour sits in the blocks, or the blocks are dark on a vivid background. d2 therefore asks for one of those two: blocks and background must differ clearly, and at least one of them must be a vivid colour. Blocks get a gradient (light from the top), an inner tile grid, an outline and a glow; the background gets a glow along the horizon, a band of silhouettes on the ground and large shapes on the bars of the music. gdmaker.decorate still never adds, moves or removes anything the player can touch. Every object ID below is type 'Decoration' in the vendored object table and was looked at as a sprite on 2026-11-30.",
+  "objects": {
+    "fill": 211,
+    "line": 1753,
+    "glow": 503,
+    "shade": 1011,
+    "why": "211 plain square 30 x 30 (220 of 300 rated levels, 971,571 objects); 1753 a 30 x 1 line (69 levels); 503 a 30 x 20 strip, bright at its bottom edge and fading upwards (187 levels); 1011 a 30 x 30 block with the same fade (176 levels). [VERIFIED 2026-11-30 scratch mining + sprite sheet; fills, lines and glow seen in the game's editor by the developer 2026-11-30]"
+  },
+  "triggers": {
+    "colour": 899,
+    "pulse": 1006,
+    "why": "899 colour trigger: keys 7/8/9 colour, 10 fade time, 23 channel, 35 opacity, 17 blending (the form of 11,065 of 20,737 colour triggers in 200 rated levels). 1006 pulse trigger: 7/8/9 colour, 46 hold, 47 fade out, 51 target channel, no key 52 = the target is a colour channel (the form '47 51 7 8 9' is the most common of 55,410 pulse triggers; fade out quartiles 0.2 / 0.4 / 0.6 s). Key names from object_keys_2.2081.tsv. [VERIFIED 2026-11-30]"
+  },
+  "z": {
+    "background": -3, "support": -1, "under": 1, "structure": 3,
+    "why": "Key 24 (m_zLayer). Values seen in rated levels are the odd numbers -5 to 9; -3/-1/1/3 are the four layers behind the player and 5/7/9 those in front [REPORTED GD editor layers B4-B1, T1-T3]. Everything added sits behind the player."
+  },
+  "channels": {
+    "fill": 1, "outline": 2, "glow": 3, "shade": 4, "backdrop": 5, "accent": 6, "danger": 7, "grid": 8, "support": 9, "far": 10,
+    "thin": 11, "horizon": 12,
+    "background": 1000, "ground": 1001, "line": 1002, "ground2": 1009,
+    "why": "Colour channels 1-12 are ours; 1000 background, 1001 ground, 1002 line, 1009 ground 2 [REPORTED gd-levelgen render.py]."
+  },
+  "structure": {
+    "max_tile_blocks": 8,
+    "outline_units": 2.5,
+    "thin_units": 8.0,
+    "glow_units": [10.0, 26.0],
+    "side_glow": 0.5,
+    "light_blocks": 3.0,
+    "grid_units": 1.0,
+    "grid_opacity": 0.55,
+    "why": "A solid is drawn as a fill in the block colour's deep tone, a gradient of the full block colour falling in from its top over at most 3 blocks, a faint line at every block seam inside it (so a platform reads as built from blocks), a bright line just inside its true edge and a glow outside its edges. Anything thinner than 8 units through the whole shape is drawn as one bar in the 'thin' colour (developer, RAIZHELL c9 playtest: 'so thin it is almost invisible'); d1 judged thinness per rectangle and painted whole irregular blocks that way (the flat cyan blocks in the developer's screenshot). The drawn shape is exactly the hitbox. [ASSUMPTION: first values]"
+  },
+  "limits": {
+    "max_objects": 60000,
+    "path_clear_blocks": 2.5,
+    "background_luminance": [0.0, 0.32],
+    "block_contrast": 3.0,
+    "outline_contrast": 4.5,
+    "vivid": [0.45, 0.4],
+    "why": "Blocks and background must reach a contrast ratio of 3 (WCAG relative luminance): a dark background gets light blocks, a background above a luminance of 0.1 gets dark ones. At least one of the two must be vivid (saturation >= 0.45 and value >= 0.4), otherwise the lighter one is saturated: this is the 'no colour' rule. The background stays at or under a luminance of 0.32 (the official levels' blue, #287dff, is 0.22; 19% of rated levels start above 0.2), so that the default hazards (dark with a white edge) and dark blocks read against it. The outline must reach 4.5 against the darker of block and background. Bright shapes in the air keep 2.5 blocks away from the player's path. [ASSUMPTION: first values]"
+  },
+  "background": {
+    "horizon_blocks": 5.0,
+    "horizon_opacity": [0.18, 0.45],
+    "horizon_on_vivid": 0.55,
+    "why": "A strip of the glow colour, blended, brightest at the ground and fading out 5 blocks up: the background gets a gradient instead of one flat colour. Its strength follows the design's glow; on a vivid background it is weakened (horizon_on_vivid), because the default hazards have a white edge and the first sky picture was nearly white at the ground. [ASSUMPTION: first values]"
+  },
+  "pulse": {
+    "fade_s": [0.25, 0.5],
+    "hold_s": 0.03,
+    "important_quantile": 0.7,
+    "drop_fade_s": 0.9
+  },
+  "scene_fade_s": 0.5,
+  "motifs": {
+    "stars":        {"ids": [1519, 3802, 1764], "layout": "scatter", "zone": "air", "scale": [0.5, 1.1], "every_blocks": 3.0,  "channel": "accent",   "about": "small sparkles and dots scattered in the air"},
+    "dots":         {"ids": [916, 917, 1764],   "layout": "scatter", "zone": "air", "scale": [0.6, 1.4], "every_blocks": 3.5,  "channel": "backdrop", "about": "small squares and dots, like floating pixels"},
+    "moons":        {"ids": [497],              "layout": "bars",    "zone": "sky", "scale": [1.5, 2.4], "ring": 236, "channel": "backdrop", "about": "large discs with a ring around them, like moons or planets"},
+    "rings":        {"ids": [236],              "layout": "bars",    "zone": "air", "scale": [2.0, 3.6], "inner": 0.6, "channel": "backdrop", "about": "large rings, one inside the other"},
+    "hexagons":     {"ids": [395],              "layout": "bars",    "zone": "air", "scale": [2.0, 3.6], "inner": 0.6, "channel": "backdrop", "about": "large hexagon outlines, one inside the other"},
+    "squares":      {"ids": [496],              "layout": "bars",    "zone": "air", "scale": [2.0, 3.4], "inner": 0.6, "turn": [45], "channel": "backdrop", "about": "large hollow squares standing on a corner"},
+    "spirals":      {"ids": [1058],             "layout": "bars",    "zone": "air", "scale": [2.5, 4.0], "channel": "backdrop", "about": "large swirls"},
+    "cogwheels":    {"ids": [86, 87],           "layout": "bars",    "zone": "air", "scale": [1.6, 2.8], "channel": "backdrop", "about": "cogwheels"},
+    "wheels":       {"ids": [137, 138],         "layout": "bars",    "zone": "air", "scale": [1.6, 2.8], "channel": "backdrop", "about": "broken rings and spoked wheels"},
+    "beams":        {"ids": [1019],             "layout": "bars",    "zone": "ground", "scale": [1.6, 2.4], "channel": "backdrop", "about": "cones of light rising from the ground on the bars"},
+    "clouds":       {"ids": [129, 130, 48, 49], "layout": "band",    "zone": "sky", "scale": [1.6, 2.6], "spacing": 1.7, "channel": "backdrop", "about": "a row of clouds"},
+    "round_clouds": {"ids": [222, 223],         "layout": "band",    "zone": "sky", "scale": [1.0, 1.8], "spacing": 2.2, "channel": "backdrop", "about": "soft round blobs in the sky"},
+    "skyline":      {"ids": [113, 114, 115],    "layout": "band",    "zone": "ground", "scale": [2.4, 3.6], "spacing": 0.85, "channel": "far", "about": "an unbroken row of stepped silhouettes along the ground, like a far city"},
+    "mountains":    {"ids": [18, 19, 20],       "layout": "band",    "zone": "ground", "scale": [2.6, 4.2], "spacing": 0.8, "channel": "far", "about": "an unbroken row of jagged peaks along the ground"},
+    "pillars":      {"ids": [450, 451],         "layout": "band",    "zone": "ground", "scale": [1.6, 2.6], "spacing": 2.4, "channel": "far", "about": "stepped pedestals standing on the ground"},
+    "grass":        {"ids": [406, 414, 940],    "layout": "band",    "zone": "ground", "scale": [1.0, 1.6], "spacing": 1.6, "channel": "far", "about": "tufts of grass along the ground"},
+    "fire":         {"ids": [920],              "layout": "band",    "zone": "ground", "scale": [1.0, 1.6], "spacing": 3.0, "channel": "backdrop", "about": "flames far behind, on the ground"}
+  },
+  "zones": {
+    "air": [3.0, 7.0], "sky": [5.5, 8.0],
+    "why": "Height of a shape's centre in blocks above the ground; 'ground' shapes stand on the ground line. [ASSUMPTION: the game's screen is 320 units high, from memory, so it shows about 7.5 blocks above the ground when the player runs on it and d1's shapes at up to 12.5 blocks were mostly out of sight; check in the game.]"
+  },
+  "layouts": {
+    "why": "scatter: small things at random places, bright ones kept off the player's path. bars: one large shape on a bar line of the music (every 4, 2 or 1 bars with the design's density), alternating between a low and a high place and between two sizes; 'inner' adds the same shape again inside it at that share of its size, 'ring' another object around it. band: the shapes side by side in a row (spacing is the step in widths of the shape), which gives the ground a far horizon line."
+  },
+  "kits": {
+    "neon":    {"background": 20, "ground": 1,  "glow": 1.0,  "supports": "beam",  "grid": 1.0, "motifs": ["rings", "hexagons", "stars"],          "scheme": "bright", "hues": [265, 215, 300], "block_turn": 45, "turn": [-25, 0, 35], "bg": [0.85, 0.18], "block": [0.78, 0.95], "about": "vivid glowing blocks in magenta, violet or cyan on a deep dark background; electronic, dance, party, driving"},
+    "void":    {"background": 13, "ground": 18, "glow": 0.5,  "supports": "none",  "grid": 0.0, "motifs": ["stars", "squares"],                    "scheme": "bright", "hues": [230, 255, 205], "block_turn": -25, "turn": [-15, 0, 20], "bg": [0.7, 0.12],  "block": [0.5, 1.0],   "about": "pale icy blocks in near darkness, a few stars; dark, mysterious, tense, minimal"},
+    "city":    {"background": 39, "ground": 11, "glow": 0.6,  "supports": "beam",  "grid": 0.8, "motifs": ["skyline", "beams", "moons"],            "scheme": "dark",   "hues": [265, 285, 320], "block_turn": 40, "turn": [-20, 0, 25], "bg": [0.72, 0.62], "block": [0.6, 0.09],  "about": "dark towers against a vivid dusk sky with a far skyline and beams of light; urban, hip hop, driving, confident"},
+    "sky":     {"background": 28, "ground": 17, "glow": 0.5,  "supports": "none",  "grid": 0.6, "motifs": ["clouds", "moons", "stars"],             "scheme": "dark",   "hues": [205, 190, 215], "block_turn": -25, "turn": [-12, 0, 15], "bg": [0.72, 0.9],  "block": [0.55, 0.12], "about": "dark blocks against a bright, clear sky with clouds; happy, uplifting, dreamy, relaxed"},
+    "forge":   {"background": 12, "ground": 12, "glow": 0.9,  "supports": "chain", "grid": 0.8, "motifs": ["mountains", "fire", "cogwheels"],      "scheme": "bright", "hues": [350, 0, 340], "block_turn": 25, "turn": [-8, 0, 14],    "bg": [0.9, 0.16],  "block": [0.88, 0.97], "about": "blocks glowing like hot metal in red and orange, dark rock, chains and jagged peaks; aggressive, intense, heavy, angry"},
+    "machine": {"background": 45, "ground": 15, "glow": 0.6,  "supports": "chain", "grid": 1.0, "motifs": ["cogwheels", "wheels", "pillars"],      "scheme": "dark",   "hues": [32, 185, 48], "block_turn": -20, "turn": [-10, 0, 14],   "bg": [0.78, 0.62], "block": [0.5, 0.09],  "about": "dark machinery against amber or teal light, cogwheels and pedestals; industrial, mechanical, relentless, hypnotic"},
+    "space":   {"background": 32, "ground": 1,  "glow": 0.8,  "supports": "none",  "grid": 0.5, "motifs": ["moons", "stars", "spirals"],            "scheme": "bright", "hues": [250, 215, 285], "block_turn": -50, "turn": [-25, 0, 30], "bg": [0.85, 0.15], "block": [0.65, 0.95], "about": "luminous blue and violet blocks in deep space with moons and stars; atmospheric, ethereal, cinematic, enigmatic"},
+    "forest":  {"background": 30, "ground": 12, "glow": 0.5,  "supports": "none",  "grid": 0.6, "motifs": ["mountains", "grass", "round_clouds"],  "scheme": "dark",   "hues": [150, 165, 110], "block_turn": 30, "turn": [-15, 0, 20], "bg": [0.7, 0.55],  "block": [0.6, 0.09],  "about": "dark blocks against green dusk light with far hills and grass; acoustic, peaceful, nostalgic, organic"}
+  },
+  "why_kits": "background / ground are the game's own picture numbers (header keys kA6 / kA7; the 59 background and 22 ground pictures of the installed game were looked at on 2026-11-30; kA6 is 13 or 0 in 80 of 200 rated levels, the rest spread over many) [key meaning REPORTED]. scheme: 'bright' = vivid blocks on a dark background, 'dark' = dark blocks on a vivid background. hues are the home hues of the kit's background in degrees (the song's key picks one); block_turn is how far the blocks (scheme 'bright') or the light on the horizon (scheme 'dark') are turned from the background's hue, so that a scene has two colours and not one (the first d2 picture, all in one hue, read as one colour); turn is how far the quiet, medium and loud scene are turned from it; bg and block are [saturation, value] of background and blocks for the rule-based designer (a model's brief may use any colour; the limits above are applied to both). grid = how strong the block seams are drawn."
+}

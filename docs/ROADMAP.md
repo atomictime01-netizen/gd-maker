@@ -22,10 +22,10 @@ _M2 summary:_
 | M2 Playability validator & metrics | **Passed 2026-11-22.** Contents: timing windows, structural metrics, easy-band limits (D-010). `validate()` and flying-mode limits not done | `runs/m2_*`, RESEARCH §2.10 |
 | M3 Music integration & rule-based baseline | **Passed 2026-11-25** | `artifacts/generated/*_v3_s0`, RESEARCH §2.12–2.14, [playtests](../playtests/2026-11-23_m3_generated.md) |
 | M4 Training data pipeline | **Exit criteria met on the agent side 2026-11-26** (rebuild commands, data card, dev subset). Dataset v1: 38,454 levels, 12,171 with static gameplay. Song pilot run: levels follow their songs too weakly to learn sync from them. **Waiting for the developer:** confirm the changed conditioning plan (D-013) | `data/processed/v1/stats.json`, DATASET.md §12–13, RESEARCH §2.16–2.17 |
-| M5 Learned gameplay generator | Not started | — |
+| M5 Learned gameplay generator | **In progress (started 2026-11-26).** The learned section generator was dropped on 2026-11-29 (run R failed its stop rule). **Now: copy mode** (D-018): real sections of rated levels pasted onto the song, bars C1-C6 in M5_REDESIGN §19; in-game calibration and playtest open. Earlier: M5a pattern library, M5b chunk model, terrain mode (sparse) | M5_REDESIGN §18-19, `data/sections/s1/`, RESEARCH D-018 |
 | M6 Conditioning & controls | Not started | — |
-| M7 Backend service | Blocked until M3 passes (ideally M6) | — |
-| M8 Frontend | Blocked until M3 passes (ideally M6) | — |
+| M7 Backend service | **First slice built 2026-11-30** at the developer's request, ahead of M6: endpoints in sonora's backend that run `generate_level.py` per job. **Second slice the same day:** jobs kept on disk and listed per analysis, a zip of several levels, the report fields of the copied path. Local only, nothing deployed | ARCHITECTURE "Web tab"; RESEARCH D-019 |
+| M8 Frontend | **First slice built 2026-11-30:** tab "Geometry Dash level" in sonora's analysis page (options, progress, download). **Decoration d1** (designed from the song, by a language model or by rules) built the same day and **rejected by the developer in the game** ("no colour", "not pleasing"; `playtests/2026-11-30_decoration.md`). **Decoration d2** (colour rule, gradient blocks, horizon, shapes on the bars) built the same day; **played by the developer: all black**, cause unknown, set aside. **Copied decoration put first** (developer, same day; D-021): picture of the level, sources, earlier levels, zip; driven end to end in a browser; no copied level from the tab has been played | ARCHITECTURE "Decoration d2"; MODEL_DESIGN "Decoration"; RESEARCH §2.27, D-020; checklist below |
 
 ## Milestones and exit criteria
 
@@ -117,7 +117,162 @@ _M2 summary:_
    - Simulated (provisional) → exported as `.gdlvl` → the developer imports and plays it → logged in the playtest log.
    - It doubles as the first **physics parity check** for each mechanic it uses.
 
-## Next three tasks (closing M4, opening M5)
+## Next three tasks (M5)
+
+**M5 redesign approved 2026-11-26: [M5_REDESIGN.md](M5_REDESIGN.md)** (a learned section generator; asked for after an outside review of the session). Its section 9 is the task list.
+
+- **Step 1 done, bars not met as measured** (M5_REDESIGN §13): 22% of rated sections are eligible (about 87,000 cube sections); but a search over the whole level reaches only a tenth of it, so few sections got a jump list (19,325 extrapolated, mostly empty), and only 139 sections could be compared for the grid test (76% same presses, bar 90%).
+- **Step 1b done (M5_REDESIGN §14):** played section by section, the simulator handles 84% of eligible sections; about 31,800 cube sections with a jump list exist over the rated set (26 hours): bar met. But a section redrawn from the half-block grid keeps its presses in only 38 to 47% of cases (bar 90%): **the grid representation fails.**
+- **Step 1c done (M5_REDESIGN §15): step 1 is passed.** Written as rectangles with half-unit edges, 90.7% of sections that need presses keep their number (bar 90%), with no drift towards easier gameplay.
+- **Next (redesign §9):** step 2, measure a Stereo Madness copy and other reference levels with the `sm` limits (1 hour); step 3, build the section dataset with jump lists for the whole rated set (about a day of machine time, resumable) and the training file; then run A on Kaggle.
+- **Step 2 done (M5_REDESIGN §16):** the game's own Stereo Madness was measured. The old timing measure failed it (17 ms taps on a staircase where players hold the button); the new one (`playability.comfortable`) gives 71 ms at its tightest tap. **`sm` tap limit: 70 ms** (was 45; D-017). The developer's 33 reference levels are verified by ID ([research/reference_levels.md](research/reference_levels.md)).
+- **Step 3 under way (M5_REDESIGN §17):** `scripts/build_sections.py --name s1` is building the section dataset (layouts and jump lists for 45,711 rated levels; started 2026-11-26, about a day and a half, resumable by running the same command again).
+- **Prepared 2026-11-26:** token format, training-file export, Kaggle script for run A, sample checker; the chain checks out on real sections (M5_REDESIGN §17). **Private upload of the section training file approved by the developer (2026-11-26).**
+- **Run A started 2026-11-26 20:52** on the first two data files (1,644 levels, 4,920 training sequences): private dataset `atomictime/gdmaker-sections-s1`, kernel `atomictime/gdmaker-m5r-section-model`. It sat in Kaggle's GPU queue for over an hour (quota was not the cause; a second push changed nothing). Results: M5_REDESIGN §17 when it has run.
+  - **2026-11-27 08:15: still queued, nothing has run.** Both pushes (20:52 and 21:57) are still waiting as GPU sessions. A third GPU push was refused with `Maximum batch GPU session count of 2 reached`, so a new push does not replace a queued one. The Kaggle CLI (2.2.5) has no command to cancel a session: the developer cancels the two queued runs on the kernel's page, then run A is pushed again with `--accelerator NvidiaTeslaT4`. Why the first push never started is not known `[ASSUMPTION: a problem on Kaggle's side; the same settings ran at once on 2026-11-25]`.
+  - **Smoke test without GPU** (version 3, 08:19): the script now runs a few batches and four samples when it finds no GPU and labels the result `A-smoke`. It started at once, so the queue is a GPU matter, and finished in 12 minutes: the script runs from start to end and the local checker reads its output (M5_REDESIGN §17). It says nothing about the model. At 08:33 a GPU push was still refused (two sessions held).
+  - **08:36: the developer cancelled both queued runs; run A pushed again (version 4, `--accelerator NvidiaTeslaT4`).** Still queued at 09:19. Kaggle's own figures (`kaggle quota`, 09:20): 5,473 s of GPU used of 21,600 s allowed this week (6 hours, not 30), nothing reserved, next reset 2026-11-28 08:00 local time. So quota is not used up, but only about 4.5 GPU-hours are left until then `[ASSUMPTION: a 6-hour allowance and a queue that does not move both point to scarce GPUs on Kaggle's side; not confirmed]`.
+  - **09:21: reduced run A on a CPU as a hedge** (`A-cpu`, second private kernel `atomictime/gdmaker-m5r-section-model-cpu`, same dataset, same model): 7 hours of training at about 700 tokens/s (about 12 passes over the data; the GPU run would make more), 48 samples, about 9 hours in all. It can answer "does the loss fall, are samples well-formed", not the speed of a T4. Whichever of the two finishes first is checked first.
+  - **08:44: the developer rebooted the PC** (commit had reached 62.1 of 63.5 GB: `WSAIFabricSvc` 12.1 GB, about 27 GB of shared memory not attributable without admin rights). After the reboot 9.2 GB. The build was restarted at 08:50 and carries on from file 15.
+  - **Export for the comparison is ready, not uploaded** (14 files; numbers in M5_REDESIGN §17).
+  - **18:59: the CPU run finished; the GPU run (version 4) was still queued** after more than 10 hours. **Run A result (CPU): the loss falls (4.44 to 1.84, still falling), but only 9 of 48 samples are well-formed and none is a beatable section that needs a press. Step 4's decision point is not met; the next step waits for the developer** (MODEL_DESIGN "Results per run").
+  - **18:52: commit was at 49.9 of 59.5 GB** again, this time from Media Player (35.8 GB committed, 6 GB of it in RAM), which had looped a short video since 08:49 to keep the PC awake. Closed at 18:58 with the developer's OK: commit fell to 13.4 GB. `scripts/keep_awake.py` now holds the PC awake while the build runs.
+- **Build is slower than estimated:** about 42 hours (3.3 s per level), not 28. After 14.07 h (2026-11-27 07:44) 13 files and 13,289 levels are done, 3.8 s per level, 163 errors; at that pace the whole set takes about 48 hours. After the restart: 23 of 39 files done by 18:52 (9 files, 8,352 levels, 3 errors in 9.9 hours, about 66 minutes per file); the rest should take until about midday on 2026-11-28. It yields 0.95 cube sections with a jump list per level, so the 20,000 bar of step 1 is reached at about 21,000 levels. 142 levels of the first four parts ended as out-of-memory errors; `--retry-errors` redoes them after the build.
+  - **Evening: the developer judged the run A pictures** (all 9 well-formed samples next to their real sections) nowhere near real sections, and **chose one bounded retry, run R** (M5_REDESIGN §18): stop rule fixed before the run; if it fails, the learned generator is dropped and terrain mode stays. If Kaggle's GPU queue does not move, push again.
+  - **23:30: preparing run R** found that one endless level was 23% of the training data, almost all of it empty sections; the training file now leaves out empty layouts and caps each level at 200 sections (DATASET §15b). New file from 28 data files uploaded as a new private version of `gdmaker-sections-s1`. The script trains an all-levels and a half model at once (this folds in the data-size comparison), saves the weights, and samples with and without the grammar and length rules.
+- **Run R** replaces the data-size comparison and run B. Its stop rule decides whether the model continues to step 6 or terrain mode stays the generator.
+  - **2026-11-28 22:34: the section build `s1` is finished** (45,647 levels, 30 errors after the retry, 817,240 eligible sections; DATASET §15b).
+  - **2026-11-29: run R failed its stop rule** (M5_REDESIGN §18). After about 31 hours in Kaggle's GPU queue it ran in 70 minutes. All 192 deciding samples were well-formed, but only 11.5% were beatable in `sm` with a press (bar 30%) and 9.1% of those pressed on the asked beats (bar 25%). **The learned section generator is dropped; terrain mode stays the generator.** No further training starts without a new plan from the developer.
+- **2026-11-29: copy mode (D-018, M5_REDESIGN §19), on the developer's plan.** Real cube sections of rated levels are pasted onto the song: presses on important beats, quiet parts never bare, no two pieces of a level from the same source level. Built: copy index (2,898 sections from 1,544 levels), `gdmaker/generate/copy.py`, `configs/generate_copy_c1.json`, evaluation `scripts/m5_copy_eval.py` (bars C1-C6, fixed before the five songs), calibration level `scripts/make_copy_calibration.py`. First level (synthetic 128 BPM): playable (`sm`) in the simulator, 20/20 aimed presses on their beat. Five-song results: M5_REDESIGN §19.
+  - **Four rounds on the five songs (c1 to c4, 2026-11-29/30):** c4 passes C1 (5/5 playable in the simulator), C3 (median 64% of important beats pressed), C5 and C6; C2 fails narrowly (245 of 248 aimed presses confirmed; three songs miss one each) and C4 by 0.09 s on the 40 s test track. Changes made on the way, each after looking at the levels: only content within the player's reach is copied; pieces must not be bare; tap timing is judged per stretch; the hazard-run rule is not applied along a passing path. All in M5_REDESIGN §19.
+  - **2026-11-30:** the developer accepted the two narrow misses and set C2 to at least 80% and C4 to at most 4 s; asked for real ship parts and for all kinds of sections. **Ship stretches are now copied too** (670 real ship sections from 486 levels; round c5: all six bars pass, all 15 ship stretches copied). Open of "all sections": the other modes (ball, UFO, wave, robot, spider) and other speeds; saw blades.
+  - **2026-11-30, later:** the developer asked for all other modes. Indexes for UFO (381 sections), wave (75), ball (409), robot (18), spider (12) and a wider ship index (1,688); every non-cube stretch gets one of the modes. Round c7: all six bars pass; 14 of 15 mode stretches copied, one robot stretch fell back to the old corridor. **Spider is out** (its sections need no press in the simulator: the drawing probably lost a floor, or the spider's corridor rule is off). The mode indexes use object classes not checked in the game.
+  - **Developer, next:** the copy calibration level, then RAIZHELL c7 (checklists below). Bar C7, the developer's verdict, decides.
+- **Fixed 2026-11-29:** the "at most 3 hazards in a row" rule no longer counts spike beds under platforms (it judges runs along the passing path). Still open: `gdmaker.sync.measure` uses the old timing windows (copy mode's `measure_aimed` uses the comfortable ones).
+- **New risk:** the comfortable-path measure is a simulator result; no in-game test of a jump chain yet. Add one to the next playtest.
+- Dataset `r1` (50,109 rated levels) is built.
+
+The older task list below is kept for reference; it is superseded by the redesign.
+
+1. **Developer:**
+   - send point 3 of the refinement instructions (the message ended at "3. Introdu");
+   - play RAIZHELL t1 (checklist below): it is the first level with slabs, half spikes and stair steps on built floors, none of which has been checked in the game;
+   - decide whether more block and spike types may be used (see task 2).
+2. **Agent: more object classes.** Allowing every box-shaped block and spike (64 classes instead of 11) about doubles the usable real terrain and gives 2.5 times as many larger pieces (RESEARCH §2.21). Needs: a calibration level for the developer to play, so that the new hitboxes are checked against the game before generated levels rely on them.
+3. **Agent: finish what run t1 failed.** Empty stretch over 4 s on one song; variety on very short songs; floors closer to real ones (heights, not only fill from the ground); no-press pieces (pad launches) inside runs; purpose test for single objects.
+
+**Parked (2026-11-26):** the chunk model (M5b). It works technically (31% of its chunks are playable), but the developer's review puts dataset fidelity before invented shapes. Its config (`generate_patterns_g1.json`) is kept for comparison only.
+
+Later levers, in order of expected effect: more object classes on the allow-list (needs in-game hitbox checks), other modes (ball, UFO, wave), decoration.
+
+**M5 status, rated sources (2026-11-26, latest):**
+- **Developer decisions (D-016):** sources must be rated and popular levels; the playability bar is what Stereo Madness asks (band `sm`).
+- **Done:** all 39 rated files downloaded; per-object `moved` flag so rated levels can be used piece by piece; pilot on 4 files end to end (RAIZHELL r0: playable (sm), synced).
+- **Finding:** from rated levels far fewer pieces survive (pilot: 24 runs from 18 levels), and RAIZHELL r0 is not richer than t1. The blockers are moved objects, object classes and piece width, in that order.
+- **Running:** full rated rebuild (dataset `r1`). Then: library `r1`, five songs, comparison.
+- **Next, to actually get richer levels:** more object classes (calibration level for the developer), pieces wider than 16 blocks, moved objects handled where the mover is simple.
+
+**M5 status, terrain mode (2026-11-26, end of day):**
+- **Developer decision:** longer stretches of one real level may be reused (D-015).
+- **Built:** runs of consecutive real pieces (3,187 mined, 1,655 placeable from 784 levels) replayed on block floors, re-spaced to the music (`configs/generate_terrain_t1.json`). Purpose test extended to no-press pieces: 1,148 of them were nothing but flat floor.
+- **Run t1, five songs:** all playable (easy) and synced; 87.7 objects per 100 blocks against 31.9 (baseline) and 382 (real). Fails: one empty stretch of 4.15 s, variety on the 40 s test track, height-distribution measure. Not played in-game. M5 is not passed.
+
+**M5 status after the developer's review (2026-11-26, later the same day):**
+- **Review of RAIZHELL g1:** too many unconventional structures; arbitrary floating blocks without purpose (RESEARCH §2.20). Two rules now apply: dataset fidelity before novelty (reproducing dataset structures is allowed), and every object needs a gameplay purpose.
+- **Done in response:** purpose test (`patterns.prune`): 697 of 1,377 real press patterns carried purposeless object groups, 793 groups removed, 921 patterns left. New config f1: real pieces only, no scenery, no model pieces. RAIZHELL f1 is playable (easy) and synced.
+- **Honest state:** f1 is clean but as sparse as v4 (20.4 against 21.2 objects per 100 blocks; real levels 382). M5 is not passed.
+
+**M5 status (2026-11-26, before the review):**
+- **M5a built and evaluated** (MODEL_DESIGN "Results per run"): 5/5 levels playable (easy) and synced; variety up 4 to 16 times; **density not improved**, so measure 5a fails and M5 is not passed. In-game check open.
+- **Library v1:** 2,829 chunks of real levels pass the simulator; 234 were built by 3+ creators and are the only ones placed (D-014).
+- **Kaggle:** the CLI on the dev PC is signed in. Private dataset `atomictime/gdmaker-chunks-v1` and private notebook `atomictime/gdmaker-m5b-chunk-model` created with the developer's OK.
+- **M5b run g1** (MODEL_DESIGN, RESEARCH §2.19): 31.4% of the model's chunks are playable (easy); 714 usable new shapes, most of them larger than anything in the common real library. RAIZHELL g1: playable, synced, 42 objects per 100 blocks.
+
+## Timeline document and build notes (2026-12-01)
+
+The developer asked for a detailed timeline of the whole project (failed attempts and decisions included), for that file on GitHub, for a quiet "learning blog" section with pictures on the sonora site, and for the public site to be updated.
+
+- **Written:** `..\sonora\docs\GD_LEVEL_GENERATOR_TIMELINE.md` (about 7,000 words, 11 pictures) and the note "Ten days, ten dead ends" at `/notes/geometry-dash-levels`, reached from an 11 px link at the foot of the rail and one line in the level tab. Numbers and quotes were taken from this repo's docs by four read-only passes over ROADMAP, SPEC, the playtests, RESEARCH, M5_REDESIGN, MODEL_DESIGN, DATASET and the research files, then checked against each other; where the docs disagree the timeline uses the vaguer wording.
+- **Checked:** type check and linter clean; production build with the hosted settings passes and both notes pages are static; the pages were looked at in a browser at desktop, wide and phone width; sonora's API tests pass (14).
+- **Published:** sonora commit `34e64a9` pushed to `main`. Vercel built it as a production deployment (state READY) and https://sonora-nu-indol.vercel.app/notes and /notes/geometry-dash-levels answer 200 with the article's title; the pictures load there (checked in a browser).
+- **Not proven:** the level tab on the public site. The public analysis engine was not running during the check (nothing listened on its port), so no analysis and no level was made there. On a public engine the copied option is refused, which leaves bare and designed decoration, the two options the developer set aside (D-021).
+- **Disagreements found in our own docs while writing** (not fixed here): the headers of ROADMAP ("Current milestone: M4"), ARCHITECTURE ("M1 in progress"), M5_REDESIGN and MODEL_DESIGN are stale; the copy index after the pad rule is given as "100 sections dropped" and as 2,898 to 2,804; the lost levels of the section build as 134 and as 142; the end of the section build as 22:00 and 22:34; run R's model size as 6.6 M and as 5.6 M weights.
+
+## Web tab, copied decoration: checklist (developer, open since 2026-11-30)
+
+**What is proven:** through the page, against a local sonora with RAIZHELL (first 30 s, difficulty hard): two copied levels in one job, both playable (sm) in the simulator, pending calibration (13 of 13 and 10 of 10 aimed presses on the beat; 9 and 8 source levels; 1,315 and 765 copied objects); the page showed progress, the picture, the song strip, the source list, the install command and the zip; after a page reload during the run it picked the job up again; after a server restart the levels were still listed; one bare level afterwards appeared in the list of earlier levels. sonora's job runner has 3 tests with a stand-in generator. **What is not:** nobody has played a level made through the tab; whether a copied level looks in play like `look.png` (the same renderer's picture of d2 did not match the game); a whole song through the tab since the change (only 30 s); the tab on the developer's own sonora (`npm install` not run there); difficulty, presses and the other options are first values no playtest has judged.
+
+1. **Start the site** as in part B of the next checklist (`uvicorn` in `sonora\backend`, `npm install` once and `npm run dev` in `sonora\frontend`), open http://localhost:3000, upload a song, open the tab "Geometry Dash level".
+2. **Generate:** leave "Copied from the source levels" chosen, pick a difficulty you would play, length 60 s for a first try, Generate. Then follow "Into the game" under the result (the song command, with the game closed; then Import).
+3. **Look for:**
+   - **Page:** does the picture give a fair idea of the level; is the list of source levels useful; is anything missing that you want to choose or see?
+   - **Game, look:** does the level look like the picture, and like real levels? Any stretch that is black, plain grey, or has pieces of decoration cut off at a join?
+   - **Game, play:** can it be finished; places where you die although the path in the gameplay map looks clear (give the song time); joins between two source levels that cannot be read.
+   - **Difficulty:** does the chosen difficulty feel like it?
+4. **Report back:** each point, and what to change first.
+
+## Web tab and decoration d2: checklist (developer; part A answered 2026-11-30: d2 is all black in the game)
+
+**What is proven:** the tab was driven in a browser against a local sonora with the synthetic test track (options, progress bar, result panel, preview, download, one run with the designed decoration d1). **Decoration d1 was seen in the game's editor by the developer and rejected** ("no colour", "not pleasing"); its fills, edge lines and glow were drawn as in the picture. Decoration d2 runs end to end (30 s of RAIZHELL through `generate_level.py`: playable in the simulator, synced, run unchanged) and its pictures were looked at by the agent. **What is not:** nobody has seen a d2 level in the game; colour changes and pulses have never been seen in play; the options `presses`, `other_modes`, `length_s` and the difficulty windows are first values that no playtest has judged; the site is not deployed anywhere; the sonora tab itself was not driven again after d2 (its backend lists the d2 looks; the page was not reopened).
+
+**A. The d2 level in the game** (this decides whether the decoration can be trusted). **Result 2026-11-30: failed at the first point. The developer played it: "is it supposed to be all black instead of red, orange, yellow the other bright colors etc.?"** The other points could not be judged. Cause unknown; the tests to run first are in `playtests/2026-11-30_decoration.md`. Set aside by the developer for the copied option. The original checklist, for when d2 shows its colours:
+
+1. **Files,** all in `gd-maker\artifacts\generated\raizhell_d1_s0\`, all the same gameplay, song ID 1600001 (the RAIZHELL file already installed):
+   - `raizhell_d1_d2.gdlvl`: the language model's design "Voltage Mirage" (lavender, magenta and cyan blocks on deep blue). Picture: `look_d2.png`. **Play this one.**
+   - `raizhell_d1_d2neon.gdlvl`, `raizhell_d1_d2sky.gdlvl`, `raizhell_d1_d2forge.gdlvl`: three looks by the rule-based designer (pictures `look_d2neon.png`, `look_d2sky.png`, `look_d2forge.png`). Sky is the dark-blocks-on-a-bright-background kind. Import one only if its picture appeals.
+2. **Import:** in the game: Create, My Levels, Import, pick the file. The level is called "gdmaker RAIZHELL d1 d2" (or "... d2neon" and so on).
+3. **Look for,** playing it (the editor shows only the starting colours):
+   - **Colour:** is there enough of it now? Do blocks stand off the background everywhere?
+   - **Blocks:** do they look like the picture (a gradient, faint seams, a bright edge, a glow)? Do the plain default blocks show through anywhere? Is any floor invisible, or drawn where there is nothing to stand on?
+   - **Background:** is the band of light along the ground there? Are the large shapes behind the play pleasant or in the way?
+   - **Hazards:** are spikes and saws easy to see everywhere, also in the sky look near the ground?
+   - **Beat:** do glow and outlines flash on the beat, and blocks and background on strong beats in the loud parts? Too much, too little?
+   - **Sections:** do the colours change when the song moves to another part?
+   - **Play:** does it play exactly like the bare version (`raizhell_d1_rectangles.gdlvl`)?
+4. **Report back:** each point as described or what you saw instead (a screenshot of anything odd helps), which look you prefer, and what still does not please.
+
+**B. The web tab on your own PC**
+
+1. Start sonora's backend and frontend as its README says (`uvicorn sonora.main:app --port 8000` in `sonora\backend`; `npm install` once and `npm run dev` in `sonora\frontend`). The frontend's packages are not installed on this PC yet: `npm install` puts about 500 MB into `sonora\frontend\node_modules`, inside OneDrive.
+2. Open http://localhost:3000, upload a track, open the tab "Geometry Dash level", choose options, Generate.
+3. **Look for:** does the form make sense; is anything missing that you want to set; does a level arrive and import.
+4. **Report back:** what to add, change or remove in the form.
+
+## Copy mode: calibration and RAIZHELL f1 (full copy) checklist (developer, open since 2026-11-30)
+
+**A. Calibration level** (two minutes; it decides whether copy-mode levels can be trusted at all)
+
+1. **File:** `gd-maker\artifacts\copy_calibration\copy_calibration.gdlvl` (`preview.png` next to it shows what the simulator expects). No song needed.
+2. **Import:** GD closed is not required; in the game: Create, My Levels, Import, pick the file.
+3. **Look for,** playing normally (4 presses in all):
+   - **T1, blocks 12 to 22:** a long low ceiling of ten half-height blocks. Do not press. The cube must run through. Dying at its start = squashed blocks are taller in the game than in the simulator.
+   - **T2, blocks 30 to 42:** jump onto the long step (twelve ordinary blocks and a narrow strip at its end). The cube must land on it at its left end, run its whole length and drop off at its right end. Falling through anywhere = report where.
+   - **T3, blocks 50 and 53:** two spikes hanging upside down that look as if they touch the cube's top. Do not press. The cube must survive both.
+   - **T4, blocks 60 to 61 and 70:** two small ground spikes side by side, then one taller ground spike: one jump each. Do they look and kill like spikes of that size?
+4. **Report back:** for each of T1 to T4: as described, or what happened instead (where the cube died, what it looked like).
+
+**B. RAIZHELL c8** (only if A was as described; every stretch is copied from rated levels: cube, wave, cube, ship, cube, robot, cube). c7 was played on 2026-11-30 without A: died at 5 to 6% at a pad that must be jumped over ([playtest log](../playtests/2026-11-30_copy_mode.md)); such sections are no longer used. c8 and Werq c7: fell through floors drawn as one wide stretched block; since c9 rectangles are grids of ordinary blocks
+
+1. **File:** `gd-maker\artifacts\generated\raizhell_f1_s0\raizhell_f1.gdlvl` (the full copy; `game_look.png` in the same folder shows it with the game's sprites), song ID 1600001 (the RAIZHELL file already installed). Pictures: `preview.png` and `stretches\stretch_01_cube.png` to `stretch_07_cube.png` (02 wave, 04 ship, 06 robot), in song order (each copied piece is marked with its source level's ID).
+2. **Import** as above.
+3. **Look for:** can it be finished; places where the cube dies although the picture's green path looks clear (give the block number from the picture, or the song time); joins between two pieces that feel wrong (a floor that ends, a jump that cannot be read); whether the presses at the strong beats feel on the music; whether it reads as a level built from real levels. Blocks are plain grey: decoration and colours are not copied.
+4. **Report back:** finished or not and in how many attempts; the places from point 3; your verdict (bar C7).
+
+The other four c7 levels are next to it (`werq_c7_s0` 1600002: ball, wave, robot; `volatile_reaction_c7_s0` 1600003: UFO, ship; `pixelland_c7_s0` 1600005: robot, ship, ball, wave, UFO; `synthetic_128_c7_s0` 1600004: wave). The mode stretches use saw blades, other spike shapes, gravity portals and blue orbs and pads whose hitboxes nobody has checked in the game: a death that the picture's path does not explain is worth the block number and what the object looked like. After a section that can flip gravity there is a column of blue gravity portals: does the player come out the right way up? In the mode stretches also look for: places the ship cannot get through although the picture's path does; whether the joins between two ship sections (4 open blocks) feel fair.
+
+## RAIZHELL t1 playtest checklist (developer)
+
+1. **File:** `gd-maker\artifacts\generated\raizhell_t1_s0\raizhell_t1.gdlvl` (terrain mode; song ID 1600001, the RAIZHELL file you already installed). `preview.png` in the same folder shows the level. The other four are next to it (`werq_t1_s0`, `volatile_reaction_t1_s0`, `pixelland_t1_s0`, `synthetic_128_t1_s0`), same song IDs as before. f1 (single pieces on flat ground) and the rejected g1 are still there for comparison.
+2. **Import:** My Levels → Import. It appears as "gdmaker RAIZHELL t1".
+3. **Look for:**
+   - the built platforms: stepping up onto them, spikes on top, dropping off the end. Does any step or drop kill you or feel unfair? (Stair steps and drops are new and unchecked in the game.)
+   - any object that still has no reason to be there;
+   - long flat platform tops: do they feel empty?
+4. **Report:** completed (attempts)? Where did you die most (rough time)? Does it read as a built level now, and what is the first thing you would still change?
+
+**g1 review (developer, 2026-11-26):** rejected for its look: too many unconventional structures and arbitrary floating blocks. Whether it was played to the end was not stated. Logged in `playtests/2026-11-26_m5a_patterns.md`.
+
+## Previous: next three tasks (closing M4, opening M5)
 
 1. **Developer decisions:**
    - **Conditioning plan (D-013 update):** music enters through the plan and the placement step (as in M3); the learned model only chooses and chains obstacle patterns. Yes or no?
@@ -263,6 +418,10 @@ Change nothing in `%LOCALAPPDATA%\GeometryDash` except the backup copy in step 5
 | R5 | No paired music–level data | Certain | Medium | Pilot done (289 songs). Pairs exist but carry almost no readable sync (R18), so music enters through the plan instead (D-013 update, awaiting the developer) | Open (changed approach) |
 | R17 | Too little clean training data: only ~1% of rated levels are fully static (obstacles moved by triggers) | Confirmed | High | Dataset v1 adds 7 of 66 `2024_300k` shards: 12,171 static levels, about 4,500 of useful length. The other 59 shards (39 GB, ask first) would add roughly 38,000 | Mitigated |
 | R18 | Real levels follow their songs too weakly at object level for a model to learn music sync from level↔song pairs | Confirmed (pilot: median lift 0.007 rated, 0.000 older; bar 0.10) | High for the original M5/M6 idea | Keep sync in the planner and placement step, where it is exact and was confirmed in-game; the model learns obstacle patterns only. Possible later: measure presses from simulator replays instead of object positions | Open (plan changed, awaiting the developer) |
+| R20 | Levels from the pattern library are more varied but not more built: object density equals the baseline's and is far below real levels | Confirmed (p1; again with f1: 20 objects per 100 blocks against 382) | High (it is what the developer judges by) | Terrain from real sequences of chunks; more object classes. Not: scenery or invented shapes (rejected in the review of g1) | Open |
+| R23 | Reusing longer stretches of real levels comes close to rebuilding other players' levels | Open (needs the developer's decision on how long a stretch may be) | Medium | Keep a cap per real level; never redistribute the library; publishing stays the developer's act | Open |
+| R21 | Most real-level chunks are one creator's design; placing them would surface other players' work | Confirmed (5,121 of 5,750 distinct chunks) | Medium | Only chunks built by 3+ creators are placed (D-014); rarer ones are training material only | Mitigated |
+| R22 | No-press patterns and the newly used objects (slab, half and small spikes, pink pad, ceiling squeezes) have no in-game parity check yet | Open | Medium | Safety margin for no-press chunks; developer playtest of a p1 level; fall back to `min_creators` higher or scenery off | Open |
 | R19 | Most static levels are unrated (only about 1 in 28 has stars) and many are tiny or unfinished | Confirmed | Medium | Quality filter (length, object count); difficulty from our own metrics (M2) rather than stars | Open |
 | R6 | The user's song cannot play in-game without overwriting a song file or using a mod | Medium | Low | Research options; don't block gameplay work on it | Open |
 | R7 | Dataset licence unclear | Certain | Medium | Research/training use only; never redistribute | Open |

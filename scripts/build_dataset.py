@@ -59,7 +59,11 @@ def process(task: dict) -> dict:
     from gdmaker.ir import LevelIR
     meta = task["meta"]
     try:
-        level = LevelIR.from_text(task["level_string"])
+        # The level text is read here, in the worker, from its place in the shard file: holding every level
+        # string in the parent process needed more memory than the dev PC has once all 39 rated shards were used.
+        with open(task["path"], "rb") as fh:
+            fh.seek(task["offset"])
+            level = LevelIR.from_text(json.loads(fh.readline())["level_string"])
         rec = gameplay_record(level)
         flags = level_flags(level)
         segs = metrics.segments(level)
@@ -92,10 +96,13 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--dev-size", type=int, default=200)
     ap.add_argument("--subsets", nargs="+", default=["2026_50k_rated", "2024_300k"])
+    ap.add_argument("--min-stars", type=int, default=0, help="1 = rated levels only")
+    ap.add_argument("--only-shards", nargs="+", default=None, help="file names to use (default: all on disk)")
     args = ap.parse_args()
     from gdmaker.manifest import write_manifest
     raw = ROOT / "data" / "raw" / "yusp48"
-    shards = [p for sub in args.subsets for p in sorted((raw / sub).glob("levels-*.jsonl"))]
+    shards = [p for sub in args.subsets for p in sorted((raw / sub).glob("levels-*.jsonl"))
+              if not args.only_shards or p.name in args.only_shards]
     out = ROOT / "data" / "processed" / args.name
     out.mkdir(parents=True, exist_ok=True)
 
@@ -104,8 +111,12 @@ def main() -> int:
     seen_ids: set[int] = set()
     for path in shards:
         subset = path.parent.name
-        with open(path, encoding="utf-8") as f:
-            for line in f:
+        with open(path, "rb") as f:
+            while True:
+                offset = f.tell()
+                line = f.readline()
+                if not line:
+                    break
                 r = json.loads(line)
                 stars, length = int(r.get("stars") or 0), int(r.get("length") or 0)
                 if length == 5:
@@ -113,6 +124,9 @@ def main() -> int:
                     continue
                 if stars not in BANDS:
                     skipped["bad_stars"] += 1
+                    continue
+                if stars < args.min_stars:
+                    skipped["unrated"] += 1
                     continue
                 if int(r["level_id"]) in seen_ids:
                     skipped["duplicate_level_id"] += 1
@@ -122,9 +136,12 @@ def main() -> int:
                         "game_version": int(r.get("game_version") or 0), "length": length,
                         "creator": str(r.get("player_id") or ""), "copied_id": int(r.get("copied_id") or 0),
                         "custom_song_id": int(r.get("custom_song_id") or 0),
-                        "official_song": int(r.get("official_song") or 0), "shard": path.name, "subset": subset}
+                        "official_song": int(r.get("official_song") or 0), "shard": path.name, "subset": subset,
+                        # popularity, for "rated and popular levels only" (developer, 2026-11-26)
+                        "downloads": int(r.get("downloads") or 0), "likes": int(r.get("likes") or 0),
+                        "featured": int(r.get("feature_score") or 0) > 0, "epic": int(r.get("epic") or 0)}
                 creator_of[meta["level_id"]] = meta["creator"]
-                tasks.append({"meta": meta, "level_string": r["level_string"]})
+                tasks.append({"meta": meta, "path": str(path), "offset": offset})
                 if args.limit and len(tasks) >= args.limit:
                     break
         if args.limit and len(tasks) >= args.limit:

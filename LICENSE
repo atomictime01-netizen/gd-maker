@@ -1,0 +1,43 @@
+gd-maker
+Copyright (c) 2026 the gd-maker author (GitHub: atomictime01-netizen)
+
+All rights reserved.
+
+This repository is private. No permission is granted to use, copy, modify,
+merge, publish, distribute, sublicense or sell this software or its
+documentation, in whole or in part, without the prior written permission of
+the copyright holder.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR OR COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------
+What this notice does not cover
+--------------------------------------------------------------------------
+
+1. Third-party code in this repository keeps its own licence.
+
+   gdmaker/vendor/gdlevelgen/ is taken from gd-levelgen
+   (https://github.com/kholkink/gd-levelgen), Copyright (c) 2026 NoJokes
+   (kholkink), under the MIT License. The full text is in
+   gdmaker/vendor/gdlevelgen/LICENSE and applies to those files.
+
+   Every other reused component, dataset, model, audio track and service,
+   with its licence, is listed in THIRD_PARTY.md.
+
+2. Nothing here grants rights in other people's work.
+
+   - Geometry Dash, its levels, sprites and object data belong to RobTop
+     Games. This project is not affiliated with or endorsed by RobTop Games.
+   - Levels in the training dataset, and any level section copied from them
+     into a generated level, belong to their creators. They are not part of
+     this repository and must not be redistributed.
+   - Songs belong to their authors. No audio is part of this repository.
+
+3. Results that depend on sonora's Essentia models (CC BY-NC-SA 4.0) are for
+   non-commercial use unless those models are replaced. See THIRD_PARTY.md.

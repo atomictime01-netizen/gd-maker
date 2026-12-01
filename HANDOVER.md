@@ -20,6 +20,7 @@ The long history, day by day, with every decision and every failed attempt, is i
 |---|---|
 | This repository | GitHub, **private**, branch `master`. It must stay private (§7) |
 | The sonora repository (music analysis, web site, the level tab) | sibling folder `..\sonora`, GitHub, private, branch `main`. Pushing `main` redeploys the public site |
+| What it is and how to set it up, in short | `README.md` |
 | Working rules, every command, every known trap | `CLAUDE.md` (read it first; it is long because the traps are real) |
 | Requirements | `SPEC.md` |
 | Plan, status, open checklists, playtest log | `docs/ROADMAP.md` |

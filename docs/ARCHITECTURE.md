@@ -249,6 +249,27 @@ gd-maker: generate_level.py prints "PROGRESS a/b text" lines; the backend turns 
 - **Decorating again** (`scripts/redecorate.py <folder> --tag <t> [--look <kit>] [--rules] [--brief <file>]`): reads the bare level, the validated presses (`report.json`) and the cached analysis of an output folder and writes `<slug>_<t>.gdlvl`, `look_<t>.png`, `decoration_<t>.json`. Seconds instead of the minutes a generation takes.
 - **Seen in the game so far:** d1's fills, edge lines and glow, in the editor (developer's screenshot). **d2 in play (developer, 2026-11-30): all black** instead of the designed colours; cause unknown, not investigated yet (`playtests/2026-11-30_decoration.md` has the tests to run first). So the picture is no evidence for the game: colour triggers, pulses and the background and ground pictures set by `kA6`/`kA7` are all unconfirmed in play.
 
+### Trajectory generator (slice 0 built 2026-12-15, D-022; branch `trajectory`)
+
+A separate generator family; copy mode is not touched. Plan, slices and bars: `docs/TRAJECTORY_PLAN.md`.
+
+```text
+gdmaker/timemap.py  TimeMap: song time <-> level x (constant speed now; piecewise for speed portals later)
+gdmaker/generate/trajectory/
+    terrain.py    Floor(x0, x1, row) and Course -> objects: blocks filled to the ground (full 30x30 blocks, flush at
+                  both ends, the last column overlapping), a spike bed in every gap, spikes standing on floors
+    motifs.py     Motif(gap, dh, top): one press between two standing places; VOCABULARY (slice 0: 14 motifs)
+    calibrate.py  calibrate(name, low_in, low_out, speed) -> Calibration (press_dx, early/late_dx, window_ms,
+                  late_land_dx): the motif alone, spawned standing (built.spawn_y), every press tick tried; cached
+    compose.py    compose(hits, timemap, x_start, x_end, cfg, rng) -> Composition(course, placed, dropped):
+                  anchor = x(hit) - press_dx, kept only if the player stands again before the window opens
+scripts/traj_slice0.py   20 s synthetic stretch -> artifacts/trajectory/slice0_s<seed>/ (bars S0-1..S0-5)
+configs/generate_trajectory_v1.json
+```
+
+- **Contract:** every placed motif's window centre is at x(hit) exactly; the composed terrain passes `Course.check` (no overlaps, no floor or gap under its minimum width); only `playtest-ok` objects (block 1, spike 8 in slice 0).
+- **Not wired into `generate_level.py` yet** (slice 1). Existing configs dispatch exactly as before.
+
 ### Planned (not built)
 
 - `MusicTimeline`: beats (s), downbeats (s), accents/onsets (s, with strength), sections (start, end, label), intensity/energy curves (time, value), drops/peaks (s), tempo. See `docs/MUSIC_INTEGRATION.md`.

@@ -805,6 +805,18 @@ Format: context · options · evidence · decision · revisit if.
 - **Unproven:** the look in the game; whether a free model's choices are better than the rules'; every option's effect on how a level plays (first values). "World class" is the goal the developer set, not something this version can claim.
 - **Revisit if:** the in-game check shows layer, colour or trigger behaviour that differs from the picture; the developer wants the site live; or the options need to steer more than section choice.
 
+### D-022 A trajectory generator, beside copy mode (2026-12-15)
+
+- **Context:** a design review by another model (`gemini_advice.md`, this repo) proposed building original levels "trajectory first". Checked against the code and turned into `docs/TRAJECTORY_PLAN.md`; the developer asked for it as **a new venture that keeps copy mode as the fallback**.
+- **Options considered:** (a) keep improving copy mode only (it still waits for its in-game calibration; its levels are other creators' work and cannot be served publicly); (b) another learned generator (run R's lesson: no); (c) the M3 baseline's calibrated placement scaled up from single obstacles to calibrated terrain motifs (chosen).
+- **Decisions (developer, 2026-12-15):**
+  - **A.** The trajectory generator may build original shapes from allow-listed, in-game-checked objects. The fidelity rule of 2026-11-26 ("no invented shapes by default") keeps applying to copy mode.
+  - **B (option 2).** A terrace is filled down to the ground and the fill counts as part of it (the walls and floor of a pit are what the player sees and dies on). Nothing is added for looks only; ceilings and overhead blocks wait until the developer has played this.
+  - **C.** One speed (1x) until the cube part works.
+- **Isolation:** copy mode's code, configs and indexes are not changed; the work is on the branch `trajectory`; the tag `copy-c1` marks the last commit before it. New code lives in `gdmaker/generate/trajectory/` and `gdmaker/timemap.py`.
+- **Developer's notes for building (2026-12-15):** floors start at any x, joined with overlapping full blocks, never gaps or thin slivers; get density from elevation (climb to rows 2-5 early, the ground mainly for the spike beds of pits); presses on consecutive beats (under about 0.65 s apart) get multi-press chains simulated per song in slice 1, not rest spots or a fixed-BPM table.
+- **Revisit if:** the developer finds trajectory levels unreadable or dull in the game (then: back to copy mode, which is unchanged), or the in-game calibration of copy mode passes and the developer prefers its look.
+
 ### D-021 The site puts copied decoration first (2026-11-30)
 
 - **Context:** the developer played decoration d2 and it was all black; d1 had been rejected for having no colour. Their words: "carry on building the site, prioritising the 'copied decorations' option over the bare and bare with new decorations options. We can modify the latter later."

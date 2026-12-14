@@ -1,0 +1,26 @@
+{
+  "schema": "gdmaker.generate/1",
+  "about": "Trajectory generator v1 (docs/TRAJECTORY_PLAN.md): original terrain of plain blocks and spikes, every required press calibrated so its window centre falls on a musical hit. Slice 0: cube only, one speed. Copy mode (generate_copy_c1.json) is untouched and stays the fallback.",
+  "band": "sm",
+  "speed": "1x",
+  "lead_in_s": 2.0,
+  "song": {"custom_song_id": 1600001},
+  "cube": {"placement": "trajectory"},
+  "trajectory": {
+    "max_row": 6,
+    "rows_band": [2, 5],
+    "why_rows_band": "Developer note 2026-12-15: get density from elevation (terraces filled to the ground, decision B option 2), climb onto rows 2-5 early, and use the ground mainly for the spike beds of pits.",
+    "min_floor_blocks": 2,
+    "rest_margin_units": 15.0,
+    "window_ms": [100, 400],
+    "why_window_ms": "Lower end: the sm band asks 70 ms; 100 leaves room for the gap between calibration and the composed level. Upper end: [ASSUMPTION] a press that works over more than about 400 ms (Stereo Madness's median is 392 ms) is no longer felt as a beat; tune after a playtest.",
+    "height": {"climb": 3.0, "stay_low": 0.4, "to_ground": 0.05, "leave_band": 0.25},
+    "repeat_factor": 0.4,
+    "motif_weights": {
+      "s1": 1.0, "s2": 0.8,
+      "p2": 1.0, "p3": 1.0, "p4": 0.6,
+      "u1": 1.0, "u2": 0.8, "p2u1": 1.0, "p3u1": 0.6,
+      "p2d1": 1.0, "p3d1": 1.0, "p4d1": 0.6, "p3d2": 0.8, "p4d2": 0.8
+    }
+  }
+}

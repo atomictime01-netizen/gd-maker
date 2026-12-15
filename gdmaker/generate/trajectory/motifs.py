@@ -88,6 +88,12 @@ VOCABULARY: tuple[Motif, ...] = (
     Motif("p4d1", gap=4, dh=-1),
     Motif("p3d2", gap=3, dh=-2),
     Motif("p4d2", gap=4, dh=-2),
+    # slice 1b (2026-12-15): calibrated at 1x before use (TRAJECTORY_PLAN §12); used only where a config weights them
+    Motif("p2u2", gap=2, dh=2),
+    Motif("p3u2", gap=3, dh=2),
+    Motif("p4u1", gap=4, dh=1),
+    Motif("p5d1", gap=5, dh=-1),
+    Motif("p5d2", gap=5, dh=-2),
 )
 
 # Slice 1: pads on the last block of a floor, launching across a pit and up (no press). Calibration keeps only the

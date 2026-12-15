@@ -129,6 +129,7 @@ traj-0:     .venv\Scripts\python.exe scripts\traj_slice0.py [--seed 0] [--second
 generate-j: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_trajectory_s1.json --name "<Song> s1" --song-id <id>   # trajectory generator slice 1 (D-022, branch trajectory): whole song, original terrain on the beat
             bash scripts/run_traj_songs.sh configs/generate_trajectory_s1.json s1      # the five test songs, then bars T1-T7 -> runs\traj_eval\s1.json
             .venv\Scripts\python.exe -I scripts\traj_eval.py artifacts\generated\<name>_s1_s0 ...   # bars T1-T7 on finished levels
+            .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_trajectory_s1b.json --name "<Song> s1b" --song-id <id>   # slice 1b: denser cube, half-beat orb pairs, more pads (TRAJECTORY_PLAN §12)
 calibrate:  .venv\Scripts\python.exe scripts\make_copy_calibration.py      # stretched blocks + ground spikes, for an in-game check -> artifacts\copy_calibration\
 generate-t: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_terrain_r1.json --name "<Song> r1" --song-id <id>   # terrain mode from rated levels, Stereo Madness limits (before copy mode)
             (configs\generate_terrain_t1.json = t1: same from the unrated v1 library with the easy limits; superseded)
@@ -315,6 +316,13 @@ train:      TBD
   tap can be "off the beat" on a level that a player pressing every hit clears (Pixelland s1, 2026-12-15). Before
   calling a trajectory level off-beat, look at `traj_eval.py`'s on-hit replay, which is bar T2 for the trajectory
   generator since D-023 (developer, 2026-12-15); other generators keep `sync.measure`. `[VERIFIED 2026-12-15]`
+- **Jump-to-orb pairs fit a half-beat, never a beat, and only over pits no single press crosses** (slice 1b,
+  2026-12-15): a jump is over after ~0.43 s at 1x, and the validator's search skips an orb it can jump past (it then
+  judges a frame-perfect jump). `calibrate.plain_jump_crosses` is the check; pads follow the same rule. `[VERIFIED 2026-12-15]`
+- **`traj_eval.py` counted pads as presses until 2026-12-15,** and its old `chains` field is chained presses, not
+  chains. Slice 1's numbers in `runs/traj_eval/s1.json` still carry the old count (90 "presses" = 89 presses + 1 pad).
+- **Calibration rejects windows under 70 ms** (`calibrate.MIN_WINDOW_MS`, slice 1b); before that a 25-42 ms case
+  calibrated "ok" and only the composer's 100 ms floor kept it out.
 - **RAIZHELL's audio moved** to `C:\Users\atomi\Downloads\Music\Songs\` (2026-12-15); `run_copy_songs.sh` still names the old place, `run_traj_songs.sh` the new one (override with `RAIZHELL=...`).
 - **A cube jump at 1x (one-tick press, flat ground):** apex 63.8 units above the floor after 51 ticks, lands 133.7 units (103 ticks, 0.43 s) after the press. `[VERIFIED 2026-12-15 simulator replay]`
 - sonora wall time is 21–69 s per song, mostly process start-up (the 228 MB ffmpeg build takes ~7 s to start, Python imports ~12 s). `[VERIFIED 2026-11-22]`

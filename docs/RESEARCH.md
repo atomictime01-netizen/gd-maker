@@ -656,6 +656,33 @@ Branch `trajectory`; copy mode untouched (tag `copy-c1`). Plan and bars: `docs/T
   100 blocks; 0 pads jumped over; 90-485 s per song).
 
 
+**Slice 1b findings (2026-12-15, TRAJECTORY_PLAN §12)** `[VERIFIED 2026-12-15 simulator, 1x]`:
+
+- **A jump-to-orb pair fits a half-beat, not a beat.** A cube jump is over after about 0.43 s; with the orb one beat
+  later at 114.8 BPM (0.522 s) no pit, rise or orb height works, at 0.45 s the best window is 96 ms, at 0.261 s
+  (a half-beat) windows are 217-229 ms.
+- **An orb pair over a pit one jump can cross is an orb the search skips.** The validator crossed a 5-block pit one row
+  up with a single 4 ms jump and judged that jump. Pits no single press crosses at 1x: 6-7 blocks (any rise -2..2), or
+  5 blocks climbing 2 rows (`calibrate.plain_jump_crosses`). The same rule as pads (§2.28).
+- **Pink pads add nothing here:** all 21 shapes tried (2-4 block pits, 0-2 rows up) are crossed by a plain jump.
+  Only tall yellow pads (3-4 rows up) calibrate.
+- **A press one beat after a jump chains only if the jump lands in time:** pressed at the late edge of its window, a
+  3-4 block pit, a pit and climb or spikes land at most 0.552 s after the hit and every motif chained one beat later;
+  a 2-block pit, a down-step or a one-row climb land 0.565-0.619 s after it and nothing chained (the window edge, not
+  the centre, decides, because chains must hold wherever the earlier press falls in its window).
+- **New one-press shapes:** `p2u2` 125-221 ms, `p3u2` 121 ms (25 ms from the ground), `p4u1` 100 ms, `p5d1` 100 ms,
+  `p5d2` 138 ms (42 ms onto the ground); a straight 3-row step has no working press.
+
+**Rated cube sections against s1b (2026-12-15, CREATIVE_PLAN §2)** `[VERIFIED 2026-12-15 section dataset s1:
+26,174 cube sections at 1x, normal size, simulator pass, at least 1.5 s, from 10,968 rated levels]`: required presses
+per second (median) 0.88 (normal), 0.81 (hard), 0.85 (harder); s1b 0.98. Press gaps under 0.35 s are 24-25% in every
+band, s1b 3%; gaps of 1 s or more 15-21%, s1b 38%. Median height span of a section 10-12 blocks; s1b's path uses 5-6
+rows. So the press count was not what made s1 "too simple"; the rhythm mix and the use of height are.
+
+**D-024 (approved by the developer 2026-12-15):** creative generator from mined rated-level design knowledge, a
+phrase composer and an airy clean-grid builder; replaces decision B (filled terraces) and the T4 bar. Context, options
+and evidence: docs/CREATIVE_PLAN.md; design: docs/CREATIVE_ARCHITECTURE.md, docs/BLUEPRINT_MINING_SPEC.md.
+
 ## 3. Reuse / fork / rebuild
 
 | Component | Decision | Source and licence | Why | Risks and mitigations |

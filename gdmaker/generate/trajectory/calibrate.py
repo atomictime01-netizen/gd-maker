@@ -39,6 +39,7 @@ EXIT_FLOOR = GRID * 14
 REF_ROW = 3                 # entry row when the motif is not next to the ground
 LEVEL_Y_OFFSET = 90.0       # simulator world y = level y + 90 [VERIFIED gd-levelgen sim/level.py:35, gdmaker.sim]
 STAND_TOL = 1.0
+MIN_WINDOW_MS = 70.0      # band sm's tap limit: a narrower window is never a usable motif (slice 1b; none of slice 1's were)
 
 
 @dataclass(frozen=True)
@@ -168,6 +169,9 @@ def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x") -> Cali
         else:
             cur = []
     lo, hi = best[0], best[-1]
+    if (hi - lo + 1) * TICK_MS < MIN_WINDOW_MS:
+        return Calibration(name, speed, row_in, row_out, ok=False, note="window under the sm tap limit",
+                           window_ms=(hi - lo + 1) * TICK_MS)
     centre = (lo + hi) // 2
     xs = lambda t: eng.info(states[t])[0] - ANCHOR  # noqa: E731
     _, land_c = run(centre)
@@ -176,6 +180,18 @@ def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x") -> Cali
         press_dx=(xs(lo) + xs(hi)) / 2.0, early_dx=xs(lo), late_dx=xs(hi),
         window_ms=(hi - lo + 1) * TICK_MS, land_dx=land_c - ANCHOR, late_land_dx=works[hi] - ANCHOR,
         capped=lo == first)
+
+
+def plain_jump_crosses(gap: int, dh: int, low_in: bool, low_out: bool, speed: str = "1x") -> bool:
+    """True when one press, at any moment, crosses a pit of ``gap`` blocks with a row change ``dh`` (slice 1b).
+
+    A jump-to-orb pair over such a pit has an orb the path can skip: Pixelland s1b's first 90 s test (2026-12-15)
+    had the validator's search cross a 5-block pit one row up with a single 4 ms jump instead of using the orb, and
+    judge that jump. Only pits no single press crosses may carry an orb pair (the same rule as for pads)."""
+    name = f"bare{gap}{'u' if dh >= 0 else 'd'}{abs(dh)}"
+    if name not in BY_NAME:
+        BY_NAME[name] = Motif(name, gap=gap, dh=dh)
+    return calibrate(name, low_in, low_out, speed).note != "no single press works"
 
 
 def calibrate_for(m: Motif, row_in: int, speed: str = "1x") -> Calibration:

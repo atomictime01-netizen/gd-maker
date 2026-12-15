@@ -79,8 +79,10 @@ def test_every_usable_calibration_needs_its_press_and_lands_after_it(ready):
             c = calibrate(m.name, low_in, low_out)
             if c.note == "case does not exist":
                 continue
+            if low_in and not m.fits_row(0, 6):
+                continue        # the composer never places it from the ground (p3u2 there: 25 ms, slice 1b)
             if not c.ok:
-                assert c.note in ("survives without a press", "no single press works")
+                assert c.note in ("survives without a press", "no single press works", "window under the sm tap limit")
                 continue
             usable += 1
             assert c.early_dx <= c.press_dx <= c.late_dx

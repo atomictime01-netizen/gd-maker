@@ -7,6 +7,9 @@ It wraps the baseline generator (``baseline.Generator``) and changes only the cu
 - **Hits:** the musically strongest beats and half-beats of each cube stretch, as dense as the music is busy (the
   baseline's accent scoring and density target), at least ``min_hit_gap_s`` apart; the first downbeat of a drop
   is marked for a pad; gaps longer than ``max_empty_s`` between kept presses get a beat near their middle.
+  Slice 1b (``trajectory.groove``, TRAJECTORY_PLAN §12): where the music is at least ``min_intensity`` loud, on-beats
+  without a strong onset are added up to the same density target (downbeats first, then by onset strength), so a
+  lively part keeps a steady pulse of presses instead of waiting for onset peaks.
 - **Terrain:** ``stretch.compose_stretch`` (rest-to-rest motifs, measured chains, pads), from the ground to the
   ground, laid as plain blocks and spikes (``terrain.Course``).
 - **Ship stretches:** the baseline's corridor with pillars on beats (copy mode's real ship sections are not used).
@@ -56,13 +59,73 @@ class TrajectoryGenerator(Generator):
             near = sum(1 for h in kept if abs(h.t - t) < a["window_s"] / 2)
             if near >= self._target_taps_per_s(t) * a["window_s"]:
                 continue
-            kept.append(Hit(t, "accent", round(score, 3)))
+            kept.append(Hit(t, "accent", round(score, 3), down=round(t, 4) in downbeats))
+        groove = tc.get("groove")
+        if groove:
+            kept += self._groove_fill(kept, t_start, t_end, downbeats, groove, gap, a["window_s"])
+        if tc.get("pairs"):
+            kept = self._half_beat_pairs(kept, t_start, t_end, tc["pairs"])
         if seg.plan.drop_at_start and self.cfg["cube"].get("pad_on_drops"):
             first_down = next((float(t) for t, _, off in self._grid
                                if not off and t_start <= t <= t_end and round(t, 4) in downbeats), None)
             if first_down is not None:
-                kept = [h for h in kept if abs(h.t - first_down) >= gap] + [Hit(first_down, "drop", 1.0)]
+                kept = [h for h in kept if abs(h.t - first_down) >= gap] + [Hit(first_down, "drop", 1.0, down=True)]
         return sorted(kept, key=lambda h: h.t)
+
+    def _half_beat_pairs(self, kept: list[Hit], t_start: float, t_end: float, pc: dict) -> list[Hit]:
+        """Beat + half-beat pairs for a jump and a yellow orb (slice 1b).
+
+        A jump lasts about 0.43 s at 1x, so an orb one beat after a jump is out of reach at ordinary tempos (no
+        shape works 0.522 s apart on Pixelland; 0.261 s gives windows over 200 ms, TRAJECTORY_PLAN §12). Where the
+        music is at least ``min_intensity`` loud, the strongest on-beat hits get the half-beat after them as a
+        ``pair`` hit, at most one pair every ``every_s``; other hits within ``clear_before_s`` before the beat and
+        ``clear_after_s`` after it are taken out, so the jump starts from a standing player and lands clear. A
+        ``pair`` hit is only ever an orb press: if no orb shape fits, it stays free (``stretch.compose_stretch``)."""
+        halves = {i: float(t) for t, i, off in self._grid if off}
+        beat_of = {round(float(t), 4): i for t, i, off in self._grid if not off}
+        cands = []
+        for h in kept:
+            i = beat_of.get(round(h.t, 4))
+            if i is None or h.kind == "drop" or i not in halves or halves[i] > t_end:
+                continue
+            if self.tl.intensity(h.t) < pc["min_intensity"] or h.t - pc["clear_before_s"] < t_start:
+                continue
+            cands.append((-h.strength, h.t, h, halves[i]))
+        out = list(kept)
+        pairs: list[float] = []
+        for _, _, h, half in sorted(cands):
+            if h not in out or any(abs(h.t - p) < pc["every_s"] for p in pairs):
+                continue
+            near = [q for q in out if q is not h and h.t - pc["clear_before_s"] < q.t < h.t + pc["clear_after_s"]]
+            if any(q.kind in ("drop", "pair") for q in near):
+                continue
+            out = [q for q in out if q not in near] + [Hit(half, "pair", h.strength, down=False)]
+            pairs.append(h.t)
+        return out
+
+    def _groove_fill(self, kept: list[Hit], t_start: float, t_end: float, downbeats: set, g: dict, gap: float,
+                     window_s: float) -> list[Hit]:
+        """On-beats added where the music is loud enough and the presses are sparser than the density target.
+
+        Candidates are beats (not half-beats) with intensity >= ``min_intensity``; downbeats come first, then the
+        stronger onsets. Each is taken while the presses within ``window_s / 2`` stay under the target."""
+        cands = []
+        for t, _, off in self._grid:
+            if off or not t_start <= t <= t_end or self.tl.intensity(t) < g["min_intensity"]:
+                continue
+            down = round(t, 4) in downbeats
+            strength = self.tl.accent(t) + self.cfg["cube"]["accents"]["kick_weight"] * self.tl.accent_low(t)
+            cands.append((0 if down else 1, -strength, float(t), down, strength))
+        added: list[Hit] = []
+        for _, _, t, down, strength in sorted(cands):
+            have = kept + added
+            if any(abs(h.t - t) < gap for h in have):
+                continue
+            near = sum(1 for h in have if abs(h.t - t) < window_s / 2)
+            if near >= self._target_taps_per_s(t) * window_s:
+                continue
+            added.append(Hit(t, "groove", round(strength, 3), down=down))
+        return added
 
     def _fill_hits(self, hits: list[Hit], placed_t: list[float], t_start: float, t_end: float) -> list[Hit]:
         """One more hit (a beat near the middle) in every gap between kept presses longer than max_empty_s."""
@@ -80,7 +143,7 @@ class TrajectoryGenerator(Generator):
             mid = (a + b) / 2.0
             for t in sorted((t for t in beats if a + 0.5 < t < b - 0.5), key=lambda t: abs(t - mid)):
                 if round(t, 4) not in have:
-                    out.append(Hit(t, "fill", 0.0))
+                    out.append(Hit(t, "fill", 0.0, down=round(t, 4) in {round(float(d), 4) for d in self.tl.downbeats}))
                     have.add(round(t, 4))
                     break
         return sorted(out, key=lambda h: h.t)

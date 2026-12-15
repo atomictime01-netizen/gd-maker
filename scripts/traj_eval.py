@@ -167,8 +167,14 @@ def evaluate(folder: Path, ok_ids: set[int]) -> dict:
         "T5_copied": 0, "T5_ids_not_playtest_ok": bad_ids, "T5_scaled_objects": scaled,
         "T6_seconds": rep["seconds"],
         "T7_pads": len(pads), "T7_pads_jumped_over": over, "T7_pads_hazard_above": above, "T7_grid_triples": triples,
-        "presses": sum(len(log["pieces"]) for log in traj),
-        "chains": sum(log["chains"] for log in traj),
+        # pads need no press (slice 1b fix: they were counted here, 2026-12-15); a chained press is one measured
+        # together with the press before it, so this counts presses in chains minus their first press
+        "presses": sum(1 for log in traj for q in log["pieces"] if q["how"] != "pad"),
+        "chained_presses": sum(log["chains"] for log in traj),
+        "orb_pairs": sum(1 for log in traj for q in log["pieces"] if q["how"] == "orb"),
+        "cube_seconds": round(sum(log["t1"] - log["t0"] for log in traj), 1),
+        "presses_per_cube_s": round(sum(1 for log in traj for q in log["pieces"] if q["how"] != "pad")
+                                    / max(1e-9, sum(log["t1"] - log["t0"] for log in traj)), 2),
         "hits_left_free": sum(len(log["dropped"]) for log in traj),
         "repairs": sum(len(log["repairs"]) for log in traj),
     }
@@ -195,7 +201,8 @@ def main() -> int:
               f"stretches on hit (sync.measure {r['taps_on_beat']}, med {r['median_offset_ms']} ms)  T3 {r['T3_longest_without_press_s']} s  "
               f"T4 {r['T4_objects_per_100_blocks']}  T5 {r['T5_ids_not_playtest_ok']}/{r['T5_scaled_objects']}  "
               f"T6 {r['T6_seconds']:.0f} s  T7 {r['T7_pads_jumped_over']}/{r['T7_pads_hazard_above']}/"
-              f"{r['T7_grid_triples']}  ({r['presses']} presses, {r['chains']} in chains, "
+              f"{r['T7_grid_triples']}  ({r['presses']} presses = {r['presses_per_cube_s']}/s of cube, "
+              f"{r['chained_presses']} chained, {r['orb_pairs']} orb pairs, {r['T7_pads']} pads, "
               f"{r['hits_left_free']} hits free, {r['repairs']} repairs)")
     print("passed:", passed)
     if args.out:

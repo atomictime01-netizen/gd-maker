@@ -7,14 +7,18 @@
 
 ---
 
-## Snapshot: What Is Proven as of 2026-12-15
+## Snapshot: What Is Proven & The Creative Architecture Pivot (2026-12-15)
 
-`docs/TRAJECTORY_PLAN.md §9–11` and `playtests/2026-12-15_trajectory_s1.md` confirmed the trajectory-first direction works:
-- **Bars T1–T7 all passed** across all 5 benchmark songs on branch `trajectory` (copy mode safely untouched at tag `copy-c1`).
-- **100% first-build pass rate** (`23/23` stretches across 5 songs), `269–317` gameplay objects per 100 blocks using only `playtest-ok` full-grid blocks, zero copied geometry, zero T7 traps.
-- **First in-game playtest (`pixelland_s1.gdlvl`):** *"not bad, just too simple"* — nothing unfair, no invisible floors, nothing off-beat.
+`docs/TRAJECTORY_PLAN.md §9–11` and `playtests/2026-12-15_trajectory_s1.md` confirmed the trajectory engine works cleanly:
+- **Bars T1–T7 all passed** across all 5 benchmark songs on branch `trajectory` (copy mode safely untouched at tag `copy-c1`), with **100% first-build pass rate** (`23/23` stretches) and zero T7 traps.
+- **First in-game playtest (`pixelland_s1.gdlvl`):** *"not bad, just too simple"* — zero unfair deaths, no invisible floors, nothing off-beat.
+- **Visual review of `pixelland slice 1b` caught a critical trap:** Filling terraces solidly down to `y = 0` to clear `T4 ≥ 150 objects/100 blocks` produced chunky 5-row solid brick monoliths with overlapping `ID 1` seams and repetitive per-beat coin-flip pits.
 
-**Jump directly to [Part 5](#part-5-slice-1b--fixing-too-simple-2026-12-15) for the active next steps.**
+**READ THESE TWO NEW SPECS FIRST before writing further Slice 1b/Slice 2 code:**
+1. **[`docs/CREATIVE_ARCHITECTURE.md`](docs/CREATIVE_ARCHITECTURE.md)** — **Primary Blueprint:** Moves from solid brick walls and 13 hand-coded motifs to **3-Layer Dataset-Driven Set-Piece Synthesis** (airy floating decks / 1-block pillars / supported bridges / slabs / ceiling tunnels on a clean **30-unit grid** with zero overlapping seams, 4–16 beat musical phrase composition, and a full **2★ Easy → 10★ Demon Difficulty Ladder**).
+2. **[`docs/BLUEPRINT_MINING_SPEC.md`](docs/BLUEPRINT_MINING_SPEC.md)** — **Dataset Mining Spec:** How to mine all **45,647 rated levels** in `data/sections/s1/` (train split only, pure Python/NumPy on CPU, zero raw geometry/IDs) into `configs/blueprints_s1.json` so the generator learns true creative variety and difficulty scaling from the entire GD dataset—not just Stereo Madness / Back On Track.
+
+Parts 5–6 below remain useful for the exact groove-reference hit picker, orb/pad unlocking, and Slice 2 mode builders, executed inside the cleaner Phase A–D architecture of `docs/CREATIVE_ARCHITECTURE.md`.
 
 ---
 
@@ -505,10 +509,22 @@ All mode stretches enter via the proven 3-block entry ceiling guard and exit via
 
 ---
 
-## Current Checklist for Claude (Updated 2026-12-15)
+## Current Checklist for Claude (Updated 2026-12-15 — Creative Set-Piece Architecture)
 
-1. Commit the Pixelland s1 playtest log and doc updates on branch `trajectory`.
-2. Implement **Slice 1b** (Part 5 above): groove-reference hit picker (`taps_per_s` raised, flatter curve, groove-fill beats + close pairs), unlock orbs (`gap_s` `[0.28, 0.52]`), unlock non-drop pads (with cooldown + T7 checks), raise `max_chain` to 6, and add richer landing-spike / 2-row motifs.
-3. Re-run Pixelland (and RAIZHELL) with Slice 1b config and send for quick developer playtest to confirm cube pacing now feels fun and lively.
-4. Once Slice 1b feels good in-game, proceed to **Slice 2** (Part 6 above: shaped Ship, Wave, UFO, Ball, and multi-speed `0.5x / 1x / 2x`), keeping `copy.py`, `plan.py`, `baseline.py`, and `sonora` untouched.
-5. After Slice 2 passes T1–T7 and in-game playtests, mine aggregate transition counts from `data/sections/s1/` (**Slice 3**) and—with developer approval—wire `"trajectory"` into `sonora`'s web tab (unlocking public hosting).
+Read [`docs/CREATIVE_ARCHITECTURE.md`](docs/CREATIVE_ARCHITECTURE.md) and [`docs/BLUEPRINT_MINING_SPEC.md`](docs/BLUEPRINT_MINING_SPEC.md) first, then proceed in order:
+
+1. **Get developer sign-off on Decision D-024** (`docs/CREATIVE_ARCHITECTURE.md §3`):
+   - Replace solid-fill-to-ground brick monoliths with airy topologies (`floating_deck`, `narrow_pillars`, `bridged_deck`, `slab_run`, sparing `terrace_mass`) + structured **ceiling tunnels** tied to the safe trajectory envelope.
+   - Replace the raw `T4 ≥ 150 objects/100 blocks` brick-count metric with structural variety / topology / vertical-range metrics so we never optimize for brick walls again.
+2. **Phase A (Airy 30-Unit Grid + Groove Pacing + Orbs/Pads):**
+   - Snap structural platforms/pillars cleanly to the **30-unit grid** (eliminating overlapping white `ID 1` seams).
+   - Apply Part 5's groove-reference hit picker, unlocked `orb_pairs` (`gap_s` `[0.28, 0.52]`), and unlocked non-drop pads.
+   - Re-render Pixelland blocks 40–80 to visually confirm the jump from solid walls to airy, varied GD architecture.
+3. **Phase B (Mine All 45,647 Rated Levels in `data/sections/s1/`):**
+   - Implement `scripts/mine_blueprints.py` per `docs/BLUEPRINT_MINING_SPEC.md` → `configs/blueprints_s1.json` (pure aggregated phrase blueprints, support topologies, flying profiles, and transition tables across **all star bands `Easy 2★ → Demon 10★`**, zero raw geometry/IDs, CPU-only).
+4. **Phase C (Phrase Composer + Slice 2 Modes, Multi-Speed & Calibration):**
+   - Build `phrases.py` (4–16 beat set-pieces with contrast + `section.cluster` repetition/escalation) + `modes.py` (shaped Ship with floating islands, Wave, UFO, Ball) + multi-speed `0.5x / 1x / 2x`.
+   - Build one 30-second in-game calibration level to verify `slab 40`, `half_spike 39`, `small_spike 103`, `pink_orb 141`, and a single `899` BG/Ground section color trigger.
+5. **Phase D (True Difficulty Ladder `Easy → Demon`):**
+   - Wire `configs/difficulty_{easy,normal,hard,harder,insane,demon}.json` to sample matching star-tier blueprints from `configs/blueprints_s1.json`, unlocking higher speeds (`3x/4x`), `mini`, gravity flips, and multi-orb chains as each mechanic clears calibration.
+   - Keep `copy.py`, `plan.py`, `baseline.py`, and `sonora` untouched until developer approval.

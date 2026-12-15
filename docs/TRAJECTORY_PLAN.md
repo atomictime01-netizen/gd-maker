@@ -2,7 +2,8 @@
 
 Status: **slice 1 passed bars T1-T7 in the simulator on 2026-12-15 (§11), with T2 measured by the on-hit replay
 (developer's decision the same day, D-023). The developer played Pixelland s1 the same day: "not bad, just too simple", nothing unfair
-(playtests/2026-12-15_trajectory_s1.md).** Slice 0 passed the same day (§9); decisions
+(playtests/2026-12-15_trajectory_s1.md). Slice 1b (§12, livelier cube stretches) passes B1 and B3 on Pixelland and
+RAIZHELL and misses B2 by a hair (0.98 presses per second of cube, bar 1.0); waiting for the developer's playtest (B4).** Slice 0 passed the same day (§9); decisions
 A, B (option 2) and C were taken by the developer the same day (§5, D-022). Work is on the branch `trajectory`; the tag `copy-c1` marks the last commit before
 it. Written after reviewing `gemini_advice.md` (this repo, the workspace root and
 `..\sonora`) against the code. Every Gemini claim used here was checked in the code or docs; where it was wrong
@@ -275,3 +276,84 @@ Pixelland had 85/89 and would fail; item 4 below says why that measure was repla
 **In the game (2026-12-15):** Pixelland s1 played, "not bad, just too simple", nothing unfair reported
 (playtests/2026-12-15_trajectory_s1.md). **Not shown yet:** the other four levels in the game, flying modes beyond the
 baseline ship corridor, speeds other than 1x, decoration.
+
+## 12. Slice 1b: livelier cube stretches (planned 2026-12-15, before any run)
+
+**Why:** the developer played Pixelland s1 (§11): "not bad, just too simple". Their direction the same day: denser,
+more engaging cube gameplay; keep band `sm` (70 ms); use the music as a reference for groove and energy, not only for
+isolated onset peaks; unlock orbs, more pads and harder shapes; then slice 2. Advice in `gemini_advice.md` Part 5.
+
+**What held Pixelland s1 back** `[VERIFIED 2026-12-15 code read + a dry run of the hit picker on Pixelland]`:
+
+- The hit picker gives 0.62 hits per second of cube (97 hits in 157 s): it keeps only beats with an onset of at least
+  `min_accent`, and its density target is the easy-level one (0.1-0.9 taps/s, curve 2.0).
+- Orb pairs need two hits `orb_pairs.gap_s` = 0.30-0.46 s apart. Pixelland is 114.8 BPM: consecutive beats are
+  0.522 s apart and a beat plus a half-beat 0.261 s (under `min_hit_gap_s` 0.30). No pair can ever qualify; 0 did.
+- Pads are only tried on a drop's first downbeat (`stretch.py`, `hit.kind != "drop"`).
+- **Pink pads cannot help:** calibration rejects all 21 pink-pad shapes tried (2-4 block pits, 0-2 rows up), because a
+  plain jump crosses each of them without the pad, so the path would jump over it (Werq s1's fault, §11).
+- **New one-press shapes that calibrate** (1x): `p2u2` (125 ms from the ground, 221 ms higher), `p3u2` (121 ms),
+  `p4u1` (100 ms, on the limit), `p5d1` and `p5d2` from high terraces (100, 138 ms). A straight 3-row step (`u3`)
+  has no working press.
+
+**Changes** (`configs/generate_trajectory_s1b.json`; slice 1's config and levels stay as they are). The first plan,
+then what four 90 s Pixelland tests changed before the bar runs (each test, simulator only, 2026-12-15):
+
+1. Density target 0.55-1.8 taps/s with curve 1.15; offbeat penalty 0.05. **After test 3:** floor 0.8 (quiet parts kept
+   too few presses: 0.87 per second).
+2. **Groove fill:** after the accents, where the music's intensity is at least `groove.min_intensity` (0.4), on-beats
+   (downbeats first, then by onset strength, also below `min_accent`) are added up to the density target. Marked
+   `groove`; their presses are measured on the beat exactly like the accents'.
+3. Orb pairs. **Planned:** `gap_s` 0.28-0.62 s (one beat). **Test 1** placed none, and a direct test showed why: a
+   jump is over after about 0.43 s at 1x, so no jump-to-orb shape works one beat (0.522 s) apart, and at 0.45 s the
+   best window is 96 ms. A half-beat (0.261 s) gives 217-229 ms. **Now:** the hit picker adds a beat + half-beat
+   `pair` in parts at least 0.6 loud (at most one every 5 s, hits 0.9 s before and 1.1 s after cleared), `gap_s`
+   0.18-0.40 s; a half-beat whose orb does not fit stays free, never a ground jump. **Test 2:** the validator crossed
+   a 5-block orb pit with one 4 ms jump and skipped the orb; orb pits are now only those no single press crosses
+   (`calibrate.plain_jump_crosses`: 6-7 blocks, or 5 climbing 2 rows), the rule pads already follow.
+4. Pads off drops: entered from rows 0-3, at least 8 s apart. **After test 1** (0 pads: weight 0.1 drew a pad first
+   on about 3% of eligible downbeats; only tall pads, 3-4 rows up, calibrate): weight 1.5, on any hit.
+5. `max_chain` 6; the five new shapes above in the vocabulary. **After test 1** (811 s for 90 s of music, 663 chain
+   measurements in one stretch): at most 4 motifs tried as a chain per hit (`chain_tries`).
+6. **Lookahead (after test 3):** 17 of 22 dropped hits came one beat after a jump that lands too late for a chained
+   press (latest landing more than 0.03 s after the next hit). Such motifs get 0.05 of their weight when the next hit
+   is under 0.8 s away. Test 4: 1.09 presses per second of cube, 10 hits free, T1-T7 pass, 139 s.
+
+Calibration now also rejects any window under 70 ms (`MIN_WINDOW_MS`): `p5d2` landing on the ground (42 ms) and
+`p3u2` from the ground (25 ms) calibrated "ok" before; no slice 1 motif was affected.
+
+**Bars, fixed before the runs** (Pixelland and RAIZHELL, seed 0):
+
+| # | Bar |
+|---|---|
+| B1 | T1-T7 (§7) pass on both songs |
+| B2 | Pixelland: 1.0-1.6 required cube presses per second of cube stretch (s1: 0.57) |
+| B3 | each song: at least 3 jump-to-orb pairs and at least 3 pads |
+| B4 | the developer plays one slice 1b level and finds the cube parts lively and fair |
+
+If B2 or B3 fails, report and look at the level before changing anything; do not loosen a bar.
+
+### 12.1 Slice 1b result (2026-12-15)
+
+`[VERIFIED 2026-12-15 runs/traj_eval/s1b.json, artifacts/generated/{pixelland,raizhell}_s1b_s0/report.json]`. Seed 0,
+`configs/generate_trajectory_s1b.json` as in §12, simulator only.
+
+| | Pixelland s1b | RAIZHELL s1b | Pixelland s1 (§11) |
+|---|---|---|---|
+| T1-T7 (B1) | all pass; first-build share 1.0, 0 repairs | all pass; 1.0, 0 repairs | all pass |
+| T2 on-hit replay | 7/7 stretches (sync.measure 134/151, median 3.5 ms) | 4/4 (58/58, 3.0 ms) | 7/7 |
+| Required presses / s of cube (B2: 1.0-1.6) | **154 / 157.2 s = 0.98: misses** | 64 / 80.2 s = 0.80 (no bar) | 89 / 157.2 s = 0.57 |
+| Chained presses | 69 | 13 | 11 |
+| Orb pairs (B3: >= 3) | 5 | 7 | 0 |
+| Pads (B3: >= 3) | 7 | 5 | 1 |
+| Tap windows | median 200 ms, min 100 | median 198, min 100 | median 242, min 142 |
+| Hits left free | 31 | 16 | 12 |
+| T4 objects / 100 blocks | 345.5 | 307.6 | 316.5 |
+| T6 time | 273 s | 144 s | 385 s |
+
+- **B1 and B3 pass; B2 misses by 0.02.** As pre-registered, the bar is not loosened and nothing was tuned after the
+  full-song runs; the level goes to the developer as it is. The 90 s tests gave 1.09 on the first 90 s of the song.
+- **Pads count as no press** (`traj_eval.py` counted them as presses until this run; slice 1's "90 presses" were
+  89 presses and 1 pad, and its "chains" were chained presses, not chains).
+- **Not shown:** whether it feels livelier and stays fair in the game (B4); orbs have never been played in a
+  generated level; the three other test songs were not run with s1b.

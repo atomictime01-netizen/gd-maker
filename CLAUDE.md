@@ -126,6 +126,9 @@ generate-c: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --confi
             .venv\Scripts\python.exe scripts\render_stretches.py artifacts\generated\<name>_s0     # close-ups of the cube stretches, piece starts marked -> <folder>\stretches\
             .venv\Scripts\python.exe scripts\render_game_look.py artifacts\generated\<name>_s0     # picture with the game's own sprites and colours -> <folder>\game_look.png
 traj-0:     .venv\Scripts\python.exe scripts\traj_slice0.py [--seed 0] [--seconds 20]   # trajectory generator slice 0 (D-022, branch trajectory): 20 s synthetic cube stretch, built once and judged -> artifacts\trajectory\slice0_s<seed>\ (~30 s)
+generate-j: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_trajectory_s1.json --name "<Song> s1" --song-id <id>   # trajectory generator slice 1 (D-022, branch trajectory): whole song, original terrain on the beat
+            bash scripts/run_traj_songs.sh configs/generate_trajectory_s1.json s1      # the five test songs, then bars T1-T7 -> runs\traj_eval\s1.json
+            .venv\Scripts\python.exe -I scripts\traj_eval.py artifacts\generated\<name>_s1_s0 ...   # bars T1-T7 on finished levels
 calibrate:  .venv\Scripts\python.exe scripts\make_copy_calibration.py      # stretched blocks + ground spikes, for an in-game check -> artifacts\copy_calibration\
 generate-t: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_terrain_r1.json --name "<Song> r1" --song-id <id>   # terrain mode from rated levels, Stereo Madness limits (before copy mode)
             (configs\generate_terrain_t1.json = t1: same from the unrated v1 library with the easy limits; superseded)
@@ -306,6 +309,13 @@ train:      TBD
 - **sonora's own scipy can be refused by Smart App Control too** (2026-11-30: uvicorn died at import on `scipy.optimize._moduleTNC`). Importing once more with sonora's interpreter (`backend\.venv\Scripts\python.exe -c "import scipy.signal, scipy.optimize, librosa, sonora.main"`) and starting the server again worked.
 - **The trajectory generator (D-022) lives beside copy mode, never inside it.** Work on the branch `trajectory`; do not edit `copy.py`, its configs or indexes, `plan.py` or `baseline.py` for it (wrap them instead). The tag `copy-c1` is the last commit before the venture.
 - **A cube walking off a terrace crosses a 2-block pit one row lower, and a 2- or 3-block pit two rows lower, by falling, with no press** (calibration at 1x, 2026-12-15). A drop over a pit is only a press when the pit is wider; `trajectory.calibrate` rejects any motif that survives without a press, so never add one on the strength of its shape. `[VERIFIED 2026-12-15 gdmaker.generate.trajectory.calibrate]`
+- **A pad that a plain jump could replace is a pad the path will jump over** (Werq s1, 2026-12-15: a yellow pad before a 2-block pit with a 1-row rise; the validator jumped over it and the next press became an off-beat 54 ms window). `trajectory.calibrate` keeps a pad motif only if no single press crosses its pit with the pad taken away. An orb alone above a pit is never touched by the press that clears it: orbs only come in jump-to-orb pairs. `[VERIFIED 2026-12-15]`
+- **`sync.measure` (bar T2, D-012) times taps on the search's raw path, not the comfortable one.** In a chain, the
+  second press's window then depends on where the search pressed the first time (up to ~190 ms off the hit), so a
+  tap can be "off the beat" on a level that a player pressing every hit clears (Pixelland s1, 2026-12-15). Before
+  calling a trajectory level off-beat, look at `traj_eval.py`'s on-hit replay, which is bar T2 for the trajectory
+  generator since D-023 (developer, 2026-12-15); other generators keep `sync.measure`. `[VERIFIED 2026-12-15]`
+- **RAIZHELL's audio moved** to `C:\Users\atomi\Downloads\Music\Songs\` (2026-12-15); `run_copy_songs.sh` still names the old place, `run_traj_songs.sh` the new one (override with `RAIZHELL=...`).
 - **A cube jump at 1x (one-tick press, flat ground):** apex 63.8 units above the floor after 51 ticks, lands 133.7 units (103 ticks, 0.43 s) after the press. `[VERIFIED 2026-12-15 simulator replay]`
 - sonora wall time is 21–69 s per song, mostly process start-up (the 228 MB ffmpeg build takes ~7 s to start, Python imports ~12 s). `[VERIFIED 2026-11-22]`
 - **A page in the hidden browser pane stands still** (sonora's analysis page stayed on "Loading analysis…" for a minute while every request had answered). Taking a screenshot wakes it. Do not read that as a fault of the site. `[VERIFIED 2026-11-30]`

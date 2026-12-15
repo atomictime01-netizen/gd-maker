@@ -53,6 +53,7 @@ class Course:
     """Floors (sorted, not overlapping), spikes standing on floors, and the x where the course ends."""
     floors: list[Floor] = field(default_factory=list)
     top_spikes: list[tuple[float, int]] = field(default_factory=list)    # (centre x, row of the floor they sit on)
+    extras: list[tuple[str, float, int]] = field(default_factory=list)   # (allow-list name, centre x, cell row): orbs, pads
 
     @property
     def x0(self) -> float:
@@ -98,4 +99,5 @@ class Course:
         for g0, g1 in self.gaps():
             objs += [obj("spike", cx, 0) for cx in column_centres(g0, g1)]
         objs += [obj("spike", cx, row) for cx, row in self.top_spikes]
+        objs += [obj(name, cx, row) for name, cx, row in self.extras]
         return sorted(objs, key=lambda o: (o.x, o.y))

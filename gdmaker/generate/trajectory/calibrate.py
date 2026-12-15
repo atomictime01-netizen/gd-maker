@@ -64,7 +64,19 @@ def course_for(m: Motif, row_in: int, anchor: float, start: float, exit_len: flo
         c = Course([Floor(start, anchor + m.exit_dx + exit_len, row_in)])
         c.top_spikes = [(anchor + GRID / 2 + GRID * k, row_in) for k in range(m.top)]
         return c
-    return Course([Floor(start, anchor, row_in), Floor(anchor + m.exit_dx, anchor + m.exit_dx + exit_len, row_in + m.dh)])
+    c = Course([Floor(start, anchor, row_in), Floor(anchor + m.exit_dx, anchor + m.exit_dx + exit_len, row_in + m.dh)])
+    c.extras = motif_extras(m, row_in, anchor)
+    return c
+
+
+def motif_extras(m: Motif, row_in: int, anchor: float) -> list[tuple[str, float, int]]:
+    """The orb or pad of a motif, as Course extras (centre x, cell row)."""
+    out = []
+    if m.orb is not None:
+        out.append(("yellow_orb", anchor + GRID * m.orb[0], row_in + m.orb[1]))
+    if m.pad is not None:
+        out.append((m.pad_name, anchor + GRID * m.pad, row_in))
+    return out
 
 
 def calibration_rows(m: Motif, low_in: bool, low_out: bool) -> tuple[int, int] | None:
@@ -112,6 +124,11 @@ def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x") -> Cali
         if x >= goal:
             break
         states.append(eng.step(states[-1], False))
+    if m.presses == 0:
+        if _jump_does_it(m, row_in, row_out, speed):
+            return Calibration(name, speed, row_in, row_out, ok=False,
+                               note="a jump crosses without the pad (the path would jump over it)")
+        return _calibrate_pad(m, eng, states, died, goal, stand_y, speed, row_in, row_out)
     if not died:
         return Calibration(name, speed, row_in, row_out, ok=False, note="survives without a press")
 
@@ -164,3 +181,68 @@ def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x") -> Cali
 def calibrate_for(m: Motif, row_in: int, speed: str = "1x") -> Calibration:
     """The calibration that applies to ``m`` entered at ``row_in``."""
     return calibrate(m.name, row_in == 0, row_in + m.dh == 0, speed)
+
+
+def _calibrate_pad(m: Motif, eng, states, died: bool, goal: float, stand_y: float, speed: str, row_in: int,
+                   row_out: int) -> Calibration:
+    """A pad needs no press: the no-input run must land standing on the exit floor. Its musical moment is the
+    launch (where the player starts rising off the pad), put on the hit the way the baseline's ``pad_over`` is.
+    ``early_dx`` / ``late_dx`` both hold the launch; ``window_ms`` is 0."""
+    if died:
+        return Calibration(m.name, speed, row_in, row_out, ok=False, note="dies without a press")
+    end = states[-1]
+    if not eng.on_ground(end) or abs(_y(eng, end) - stand_y) > STAND_TOL:
+        return Calibration(m.name, speed, row_in, row_out, ok=False, note="does not land on the exit floor")
+    y0 = GRID * row_in + GRID / 2
+    launch = land = None
+    left = False
+    for s in states:
+        x = eng.info(s)[0]
+        if launch is None and x >= ANCHOR - SEARCH_BEFORE and _y(eng, s) > y0 + 0.5:
+            launch = x
+        if launch is not None:
+            if not eng.on_ground(s):
+                left = True
+            elif left:
+                land = x
+                break
+    if launch is None or land is None:
+        return Calibration(m.name, speed, row_in, row_out, ok=False, note="the pad does not launch")
+    dx = launch - ANCHOR
+    return Calibration(m.name, speed, row_in, row_out, ok=True, press_dx=dx, early_dx=dx, late_dx=dx,
+                       window_ms=0.0, land_dx=land - ANCHOR, late_land_dx=land - ANCHOR)
+
+
+def _jump_does_it(m: Motif, row_in: int, row_out: int, speed: str) -> bool:
+    """True when one press, at any tick, crosses the pad motif's pit with the pad taken away. Such a pad is optional:
+    a validator path (and a player) may jump over it, which the readability rule forbids (CLAUDE.md, RAIZHELL c7)."""
+    from gdmaker import playability, sim
+
+    course = course_for(m, row_in, ANCHOR, -GRID, EXIT_FLOOR)
+    course.extras = []
+    level = LevelIR(settings=new_level_settings(start_speed=speed), objects=course.objects(),
+                    header_extra=default_header_extra())
+    built = sim._build(level)
+    built.spawn_y = GRID * row_in + GRID / 2 + LEVEL_Y_OFFSET
+    eng = playability._Engine(level, "auto", built=built)
+    goal, stand_y = ANCHOR + m.exit_dx + EXIT_RUN, GRID * row_out + GRID / 2
+    states = [eng.initial()]
+    while len(states) < 2400:
+        x, dead, _ = eng.info(states[-1])
+        if dead or x >= goal:
+            break
+        states.append(eng.step(states[-1], False))
+    for st in states[:-1]:
+        if eng.info(st)[0] < ANCHOR - SEARCH_BEFORE:
+            continue
+        s = eng.step(st, True)
+        for _ in range(1200):
+            x, dead, mode = eng.info(s)
+            if dead or mode != "cube":
+                break
+            if x >= goal:
+                if eng.on_ground(s) and abs(_y(eng, s) - stand_y) <= STAND_TOL:
+                    return True
+                break
+            s = eng.step(s, False)
+    return False

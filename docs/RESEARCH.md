@@ -608,6 +608,54 @@ Before writing a decorator, the objects were looked up in data instead of taken 
 - **Result:** the model's design 'Voltage Mirage' adds 11,035 objects to RAIZHELL's bare level, the rule-based neon, sky and forge looks 10,996, 11,099 and 11,068; the validated presses play out the same on all four; about 13 s each including the picture. The pictures were looked at as whole levels and as one close-up at about the game's size, at the place of the developer's screenshot. **Nobody has seen d2 in the game.**
 - **Found while building:** a scene in one hue reads as one colour even when it is saturated (first d2 picture: pink blocks on a pink-lit background), so the blocks are turned 25 to 50 degrees away from the background's hue (kit `block_turn`); additive light on a vivid background goes nearly white at the ground and weakens the white edge of the default hazards, so the horizon is weaker there; a dark-blocks design needs a background luminance of at least about 0.1 (below that not even black reaches a contrast of 3), so `repair_scene` brightens such a background instead of flipping the scheme.
 
+### 2.28 Trajectory generator: calibrated motifs, measured chains, pads and orbs (2026-12-15, D-022)
+
+Branch `trajectory`; copy mode untouched (tag `copy-c1`). Plan and bars: `docs/TRAJECTORY_PLAN.md`.
+
+- **A motif measured alone behaves the same anywhere the player stands before it.** Slice 0 composed 18 motifs per
+  20 s stretch from their stand-alone calibrations; the whole-stretch validator measured every window within 4.7 ms
+  of the calibration (one 240 Hz tick plus rounding), seeds 0-4. `[VERIFIED 2026-12-15 scripts/traj_slice0.py]`
+- **Single-motif facts at 1x** `[VERIFIED 2026-12-15 gdmaker.generate.trajectory.calibrate]`:
+  - windows: 1 spike 238 ms, 2 spikes 142 ms, 2/3/4-block pits 350/250/154 ms, a 1-row step 392 ms, a 2-row step
+    242 ms;
+  - a cube walking off a terrace crosses a 2-block pit one row down, and a 2- or 3-block pit two rows down, by
+    falling: those need no press and are rejected;
+  - a yellow pad on the last block of a floor launches 40.6 units before the anchor. A pad a plain jump could
+    replace (any pit with a 1- or 2-row rise up to 3 blocks wide) is **optional**: Werq s1's validator path jumped
+    over one and its next press became a 54 ms window off the beat. Only pads no single press can replace are kept
+    (`calibrate._jump_does_it`): rises of 3-4 rows, and two ground-level cases;
+  - an orb above a pit is never touched by a single press that clears the motif: that press's window equals the
+    plain jump's. An orb alone would be an object without a purpose.
+- **Chains measured as they stand match calibration exactly.** `chain.measure_chain` on a motif alone gives the
+  calibrated window to the tick (p3, u1, s1). In a chain, press k is measured with presses 1..k-1 at their centres and
+  the later presses on their hits; an anchor moved by the centre's offset converges to within 2 units in 1-4 steps.
+  Werq's first stretch got two presses one beat apart (0.48 s) with 242 and 225 ms windows.
+  `[VERIFIED 2026-12-15 tests/test_trajectory.py]`
+- **A jump to an orb serves two hits 0.3-0.46 s apart:** a 5-6 block pit, the orb moved until its press window is on
+  the second hit; both windows 158-192 ms, centres within 2 units of the hits on three seeds.
+  `[VERIFIED 2026-12-15 orb-pair probe]`
+- **The whole-level validator times a chain press from where *its* path pressed before,** not from the window
+  centres: Werq s1's chain presses showed 146-171 ms windows centred 50 ms off the beat (the beat still inside the
+  window). D-012's median rule absorbs this; a chain press is not "off" because of it.
+- **...but not always: a chain's second window can open after its beat on the validator's raw path.** `sync.measure`
+  times taps with `playability.timing_windows` on the search's own path, whose presses lie up to ~190 ms from the
+  hits. Pixelland s1: four second presses of two-press chains got 83-138 ms windows starting 15-31 ms after their
+  beats, while the first presses were centred on theirs. The same level measured on the comfortable path
+  (`sync.tap_windows`) has all 89 targets inside their windows, and every cube stretch of all five songs is survived
+  with each required tap moved onto its hit (`scripts/traj_eval.py`, on-hit replay; bar T2 since D-023).
+  `[VERIFIED 2026-12-15]`
+- **A chain is only robust if its later press holds its hit wherever the earlier press lands in its window.** Checking
+  the window edges and the validator's comfortable placement (`stretch._holds_with_jitter`) took RAIZHELL from one
+  58 ms tap off its beat to 37/37 (max offset 36 -> 5 ms). It did not change Pixelland's four taps (previous item).
+  `[VERIFIED 2026-12-15 runs/traj_eval/s1_third_run.json, s1.json]`
+- **Composing cost:** chain trials are O(ticks^2) simulator steps (every press tick, each run to the goal).
+  Stopping a trial once the player stands on the exit floor with no press left halved composing (Volatile Reaction:
+  210 -> 112 s); caching chain and orb trials across the re-compositions of a stretch took the song from 717 to
+  485 s. Validation (sub-levels, then the whole level) is the rest. `[VERIFIED 2026-12-15 cProfile]`
+- **Slice 1 on five songs:** TRAJECTORY_PLAN §11 (all playable (sm) in the simulator; density 269-317 objects per
+  100 blocks; 0 pads jumped over; 90-485 s per song).
+
+
 ## 3. Reuse / fork / rebuild
 
 | Component | Decision | Source and licence | Why | Risks and mitigations |
@@ -804,6 +852,14 @@ Format: context · options · evidence · decision · revisit if.
 - **Hosted site:** not deployed. It would need gd-maker, the simulator core and the section library on the server, minutes of CPU per level, and may offer only bare and new decoration: copied decoration is other creators' blocks and art (CLAUDE.md: never redistribute dataset levels). Bare and new-decoration levels are still made of other creators' section layouts, which D-018 already keeps on the developer's PC, so going live needs the developer's explicit decision on that point too.
 - **Unproven:** the look in the game; whether a free model's choices are better than the rules'; every option's effect on how a level plays (first values). "World class" is the goal the developer set, not something this version can claim.
 - **Revisit if:** the in-game check shows layer, colour or trigger behaviour that differs from the picture; the developer wants the site live; or the options need to steer more than section choice.
+
+### D-023 Trajectory bar T2 is the on-hit replay (2026-12-15)
+
+- **Context:** slice 1's Pixelland level had 85 of 89 taps "on the beat" by `sync.measure` (D-012), which times taps on the search's raw path. All four misses were the second press of a two-press chain, measured with the first press where the search happened to put it (up to ~190 ms from its hit). Every cube stretch of all five songs survives with each required tap moved exactly onto its hit (RESEARCH §2.28, TRAJECTORY_PLAN §11).
+- **Options considered:** (a) keep T2 on `sync.measure` and make chains survive any first-press position the search may pick (costly: a full window scan per position); (b) measure on the comfortable path (`sync.tap_windows`, what copy mode's aimed sync uses; all 89 inside); (c) the on-hit replay: D-012's "a player pressing exactly on the hit survives" taken literally (chosen).
+- **Decision (developer, 2026-12-15):** T2 for the trajectory generator is the on-hit replay in `scripts/traj_eval.py`: every cube stretch survived to its end with each of its required taps (one press of the search's own length) moved onto its musical hit. `sync.measure`'s numbers stay in every report. Other generators keep D-012 as it was.
+- **Limits:** the replay keeps the search's own press lengths and its ship inputs, so it is judged stretch by stretch; it says a press exactly on each hit works, not how wide the window around each hit is (T1's timing check covers that).
+- **Revisit if:** a level passes the replay and the developer finds a press off the beat in the game.
 
 ### D-022 A trajectory generator, beside copy mode (2026-12-15)
 

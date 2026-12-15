@@ -1,0 +1,164 @@
+{
+ "schema": "gdmaker.generate/1",
+ "about": "Trajectory generator, slice 1 (docs/TRAJECTORY_PLAN.md section 10, D-022): whole songs. Cube stretches are original terrain of plain blocks, spikes and pads, every required press measured in the simulator so its window centre falls on a musical hit; close hits get measured chains. Plan, accent scoring and ship corridors are the baseline's. Copy mode (generate_copy_c1.json) is untouched and stays the fallback.",
+ "band": "sm",
+ "speed": "1x",
+ "min_section_s": 8.0,
+ "lead_in_s": 2.0,
+ "after_portal_s": 1.5,
+ "before_portal_s": 1.2,
+ "cube": {
+  "stride_by_intensity": [
+   [
+    0.0,
+    4
+   ],
+   [
+    0.45,
+    2
+   ]
+  ],
+  "why_stride": "Required taps on every 4th beat (downbeats) in quiet parts, every 2nd beat in louder parts. At 120-130 BPM and 1x, 2 beats is about 10 blocks: room for one obstacle and a landing. Easy levels have 0.3-0.7 taps/s (RESEARCH section 2.10). (Used when placement = 'stride'; v1 levels of 2026-11-23.)",
+  "min_gap_blocks": 2.0,
+  "weights": {
+   "spike": 5,
+   "double": 2,
+   "step": 1,
+   "orb_up": 1
+  },
+  "double_min_intensity": 0.75,
+  "strong_accent": 0.5,
+  "pad_on_drops": true,
+  "placement": "trajectory",
+  "accents": {
+   "min_accent": 0.12,
+   "kick_weight": 0.6,
+   "downbeat_bonus": 0.25,
+   "offbeat_penalty": 0.15,
+   "window_s": 4.0,
+   "taps_per_s": [
+    0.1,
+    0.9
+   ],
+   "busy_onsets_per_s": 6.0,
+   "big_move_quantile": 0.85,
+   "reuse_patterns": true,
+   "why": "Musicality v2 (2026-11-25), after the developer found fixed-stride levels 'random'. Candidates are beats and half-beats with a real hit (onset strength >= min_accent, full band or kick). Score = onset strength + kick_weight * kick strength + downbeat bonus - offbeat penalty. The strongest are taken first, as long as the local tap density (per window_s) stays under a target that grows from 0.1 to 0.9 taps/s with w ** density_curve, where w = mean of loudness intensity and busyness (onsets per second relative to busy_onsets_per_s); the square makes quiet parts clearly sparser than loud ones. Easy rated levels: median 0.35, 90th percentile ~0.7 taps/s (RESEARCH 2.10). The top (1 - big_move_quantile) hits on downbeats get a step or an orb; strong kicks in loud parts can get a double; offbeats only get single spikes. Sections that sonora marks as repeats (same cluster) reuse the first occurrence's pattern.",
+   "density_curve": 2.0,
+   "max_empty_s": 3.0,
+   "why_max_empty": "Backlog B-1 (developer, Werq v3 playtest 2026-11-25): 'some parts there are no obstacles for an extended period'. Werq v3 had two 20.4 s gaps where no hit passed the accent threshold. Gaps longer than 4 s get a single spike on a beat near the middle (downbeat preferred), repeated until all gaps are <= 4 s. 4 s is about 2 bars at 120 BPM [ASSUMPTION: tune by playtest]. At the two ends of a section only half of it is allowed (counted from the section boundary, never closer than 3 beats), because the neighbouring section has its own quiet run: the first Werq v4 build had 5.6 s across a cube/cube join (2026-11-26).",
+   "why_max_empty_trajectory": "Trajectory slice 1: 3.0 s (copy mode keeps 4.0) so the longest stretch without a press stays under bar T3 (3.5 s); RAIZHELL and Volatile Reaction had 3.9 and 3.7 s with 4.0 (2026-12-15)."
+  }
+ },
+ "ship": {
+  "pillar_stride_beats": 2,
+  "corridor_ceiling_row": 9,
+  "pillar_rows": 3,
+  "first_pillar_after_s": 2.0,
+  "last_pillar_before_s": 2.0,
+  "why": "Ship corridor rows 0-8 (9 blocks open); pillars 3 blocks tall from the floor or the ceiling leave a 3-block gap (easy limit 2.0). Pillars sit on beats so the ship passes them in time with the music."
+ },
+ "repair": {
+  "max_rounds": 6
+ },
+ "song": {
+  "custom_song_id": 1600001,
+  "why": "k45 custom song ID for linking the user's audio (D-008). 1600001 is reported unused (Newgrounds 404) by gd-video-level-creator [REPORTED; unverified]. scripts/install_song.py copies the audio there only when the developer runs it."
+ },
+ "drop_refine": {
+  "build_margin": 0.15,
+  "plateau_margin": 0.05,
+  "loudness_window_s": 3.0,
+  "why": "Playtest 2026-11-25: on RAIZHELL the first ship started at the start of a build-up (sonora's section boundary, 0:16), not at the drop. If a ship segment opens clearly quieter than its plateau (75th percentile of loudness minus build_margin), the ship starts where loudness first reaches the plateau (minus plateau_margin), minus half the loudness window (sonora's curve is a 3 s window timed at its end), snapped to a downbeat. The build-up stays cube."
+ },
+ "trajectory": {
+  "max_row": 6,
+  "rows_band": [
+   2,
+   5
+  ],
+  "why_rows_band": "Developer note 2026-12-15: get density from elevation (terraces filled to the ground, decision B option 2), climb onto rows 2-5 early, and use the ground mainly for the spike beds of pits.",
+  "min_floor_blocks": 2,
+  "rest_margin_units": 15.0,
+  "window_ms": [
+   100,
+   400
+  ],
+  "why_window_ms": "Lower end: the sm band asks 70 ms; 100 leaves room for the gap between calibration and the composed level. Upper end: [ASSUMPTION] a press that works over more than about 400 ms (Stereo Madness's median is 392 ms) is no longer felt as a beat; tune after a playtest.",
+  "height": {
+   "climb": 3.0,
+   "stay_low": 0.4,
+   "to_ground": 0.05,
+   "leave_band": 0.25
+  },
+  "repeat_factor": 0.4,
+  "motif_weights": {
+   "s1": 1.0,
+   "s2": 0.8,
+   "p2": 1.0,
+   "p3": 1.0,
+   "p4": 0.6,
+   "u1": 1.0,
+   "u2": 0.8,
+   "p2u1": 1.0,
+   "p3u1": 0.6,
+   "p2d1": 1.0,
+   "p3d1": 1.0,
+   "p4d1": 0.6,
+   "p3d2": 0.8,
+   "p4d2": 0.8,
+   "y2u1": 1.0,
+   "y2u2": 1.0,
+   "y2u3": 1.0,
+   "y2u4": 1.0,
+   "y3u1": 1.0,
+   "y3u2": 1.0,
+   "y3u3": 1.0,
+   "y3u4": 1.0,
+   "y4u1": 1.0,
+   "y4u2": 1.0,
+   "y4u3": 1.0,
+   "y4u4": 1.0,
+   "y5u1": 1.0,
+   "y5u2": 1.0,
+   "y5u3": 1.0,
+   "y5u4": 1.0
+  },
+  "min_hit_gap_s": 0.3,
+  "why_min_hit_gap_s": "[ASSUMPTION] Two required presses closer than 0.3 s (a cube jump lasts 0.43 s at 1x) can only be a press in the air on an orb; orbs come later. Tune after the first songs.",
+  "chain_min_floor_blocks": 1,
+  "chain_window_ms": 100,
+  "chain_tolerance_units": 6.0,
+  "why_chain_tolerance_units": "6 units = 19 ms at 1x: a chain press whose window centre cannot be moved within this of its hit is not placed. Slice 0's rest-to-rest presses landed within 5.5 ms.",
+  "chain_iterations": 4,
+  "max_chain": 4,
+  "descent_blocks": 6,
+  "why_pads": "Pads only on a drop's first downbeat, and only shapes no plain jump can cross without the pad (calibrate._jump_does_it): an optional pad is one the path may jump over (Werq s1, 2026-12-15).",
+  "orb_pairs": {
+   "gap_s": [
+    0.3,
+    0.46
+   ],
+   "share": 0.6,
+   "gaps": [
+    4,
+    5,
+    6
+   ],
+   "rises": [
+    0,
+    1,
+    -1
+   ],
+   "window_ms": 100,
+   "tries": 6,
+   "iterations": 5,
+   "high_orb_below_s": 0.32,
+   "why": "Developer note 3 (2026-12-15): two hits too close for two ground jumps become a jump across a pit and a yellow orb pressed in the air on the second hit. [ASSUMPTION] share 0.6 keeps some of these pairs as single presses for variety; tune by playtest."
+  },
+  "chain_jitter_floor_ms": 70.0,
+  "why_chain_jitter": "A chain or orb press must keep its hit inside a window of at least 70 ms (the sm limit) wherever the press before it falls inside that press's window (both edges tried, 1.5 units inside). +/-35 ms was not enough: RAIZHELL s1 (2026-12-15).",
+  "chain_edges": true,
+  "chain_edge_units": 1.5
+ }
+}

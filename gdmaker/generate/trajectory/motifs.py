@@ -11,8 +11,9 @@ puts spikes on a floor that does not end (the anchor is the left edge of the fir
     g    +d  0     pit, then a terrace d rows up                 jump across and up (tighter window)
     g    -d  0     pit, then a terrace d rows down               jump across and down
 
-Only objects the game has confirmed are used (block 1, spike 8; allow-list ``playtest-ok``). Orbs, pads and stairs
-come in slice 1 (docs/TRAJECTORY_PLAN.md §7). Whether a motif is used at all, and where its window is, is decided
+Only objects the game has confirmed are used (allow-list ``playtest-ok``: block 1, spike 8, yellow and pink pads).
+Pads (slice 1) need no press: the player is launched across a pit, and the launch is put on a drop's first
+downbeat. Stairs are chains of ``u1`` measured for the song's hit times (``chain.py``), not motifs of their own. Whether a motif is used at all, and where its window is, is decided
 by calibration (``calibrate.py``), never assumed from these shapes.
 """
 from __future__ import annotations
@@ -28,7 +29,14 @@ class Motif:
     gap: int = 0          # blocks of spike bed after the anchor
     dh: int = 0           # row change from the entry floor to the exit floor
     top: int = 0          # spikes standing on the floor (only with gap 0 and dh 0)
-    presses: int = 1
+    orb: tuple[float, int] | None = None   # yellow orb at (blocks from the anchor, rows above the entry floor)
+    pad: float | None = None               # yellow pad on the entry floor, its centre this many blocks from the anchor
+    pad_name: str = "yellow_pad"
+
+    @property
+    def presses(self) -> int:
+        """Required presses: none for a pad (it launches the player), two for a jump to an orb, one otherwise."""
+        return 0 if self.pad is not None else (2 if self.orb is not None else 1)
 
     def __post_init__(self):
         if self.top and (self.gap or self.dh):
@@ -37,6 +45,8 @@ class Motif:
             raise ValueError(f"{self.name}: needs a gap, a step up or spikes")
         if self.gap == 1:
             raise ValueError(f"{self.name}: a gap of one block is a slot, not a pit (terrain.MIN_GAP)")
+        if self.pad is not None and (self.orb is not None or self.top or not self.gap):
+            raise ValueError(f"{self.name}: a pad launches across a pit, alone")
 
     @property
     def ends_floor(self) -> bool:
@@ -54,6 +64,8 @@ class Motif:
             return False
         if self.gap and self.dh == 0 and row == 0:
             return False          # a pit at ground level is a spike bed: use the top-spike motifs for that
+        if row == 0 and self.gap >= 3:
+            return False          # three spikes in a row on the player's own floor: the grid triple (bar T7)
         return True
 
 
@@ -78,4 +90,13 @@ VOCABULARY: tuple[Motif, ...] = (
     Motif("p4d2", gap=4, dh=-2),
 )
 
-BY_NAME = {m.name: m for m in VOCABULARY}
+# Slice 1: pads on the last block of a floor, launching across a pit and up (no press). Calibration keeps only the
+# ones a plain jump cannot do without the pad (a validator path jumped over an optional pad in Werq s1, 2026-12-15);
+# the launch is 40.6 units before the anchor at 1x.
+# Orbs on their own are not motifs: a single press that clears an orb motif turned out to be a plain jump from the
+# floor that never touches the orb (its window equals the jump's), so the orb would be an object without a purpose.
+PADS: tuple[Motif, ...] = tuple(
+    Motif(f"y{g}u{dh}", gap=g, dh=dh, pad=-0.5) for g in (2, 3, 4, 5) for dh in (1, 2, 3, 4)
+)
+
+BY_NAME = {m.name: m for m in VOCABULARY + PADS}

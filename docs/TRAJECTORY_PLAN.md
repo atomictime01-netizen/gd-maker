@@ -1,7 +1,9 @@
 # Trajectory generator — plan for a new venture (2026-12-15)
 
-Status: **slice 0 built and passed in the simulator (2026-12-15, §9); decisions A, B (option 2) and C taken by the
-developer the same day (§5, D-022).** Work is on the branch `trajectory`; the tag `copy-c1` marks the last commit before
+Status: **slice 1 passed bars T1-T7 in the simulator on 2026-12-15 (§11), with T2 measured by the on-hit replay
+(developer's decision the same day, D-023). Nobody has played a slice 1 level yet; an in-game check of one level comes
+before slice 2.** Slice 0 passed the same day (§9); decisions
+A, B (option 2) and C were taken by the developer the same day (§5, D-022). Work is on the branch `trajectory`; the tag `copy-c1` marks the last commit before
 it. Written after reviewing `gemini_advice.md` (this repo, the workspace root and
 `..\sonora`) against the code. Every Gemini claim used here was checked in the code or docs; where it was wrong
 or untested, this plan says so. Labels follow `CLAUDE.md`.
@@ -164,7 +166,7 @@ Pixelland, synthetic 128 BPM).
 | # | Bar (slices 1–2) |
 |---|---|
 | T1 | 5/5 songs playable (sm), whole level with timing on, ≥ 90% of stretches pass on the first build |
-| T2 | 5/5 synced by D-012 (every tap on the beat, median \|offset\| ≤ 50 ms) |
+| T2 | 5/5 on the beat: every cube stretch survived with each required tap moved onto its hit (on-hit replay; D-023, 2026-12-15). Was: synced by D-012 on `sync.measure` (every tap on the beat, median \|offset\| ≤ 50 ms), still reported |
 | T3 | longest empty stretch ≤ 3.5 s on every song (`metrics.empty_stretches`) |
 | T4 | cube stretches ≥ 150 gameplay objects per 100 blocks under decision B (baseline 31.9, terrain t1 87.7, real 382) |
 | T5 | 0 copied pieces; only `playtest-ok` object classes; no block scaled past one block |
@@ -230,3 +232,45 @@ simulator tick (4.17 ms) plus rounding: it is where the 240 Hz ticks fall, as ca
    `generate_level.py` with one `elif`; a cube stretch ends back on the ground before a portal; flying stretches use
    the baseline's ship corridor for now.
 5. **Then** bars T1-T7 on the five songs (`scripts/traj_eval.py`), and an in-game check of one level before slice 2.
+
+## 11. Slice 1 result (2026-12-15)
+
+Command: `bash scripts/run_traj_songs.sh configs/generate_trajectory_s1.json s1`, then `scripts/traj_eval.py`
+(`runs/traj_eval/s1.json`; the earlier runs are kept beside it as `s1_first_attempt.json`, `s1_third_run.json`,
+`s1_fourth_run.json`). Simulator only, seed 0, one run per song. `[VERIFIED 2026-12-15]`
+
+| Song | T1 playable (sm), first build | `sync.measure` taps on beat, median | T3 longest without press | T4 objects/100 blocks | T5 | T6 s | T7 over/above/triples | presses (in chains) | T2 on-hit replay |
+|---|---|---|---|---|---|---|---|---|---|
+| RAIZHELL | yes, 4/4 | 37/37, 3.4 ms | 3.35 s | 278.5 | clean | 255 | 0/0/0 | 38 (0) | 4/4 stretches |
+| Werq | yes, 5/5 | 56/56, 3.2 ms | 2.89 s | 303.1 | clean | 293 | 0/0/0 | 57 (3) | 5/5 |
+| Volatile Reaction | yes, 5/5 | 46/46, 2.5 ms | 3.13 s | 269.4 | clean | 485 | 0/0/0 | 48 (1) | 5/5 |
+| Pixelland | yes, 7/7 | **85/89**, 3.3 ms | 2.90 s | 316.5 | clean | 385 | 0/0/0 | 90 (11) | 7/7 |
+| Synthetic 128 | yes, 2/2 | 14/14, 3.1 ms | 2.38 s | 279.5 | clean | 90 | 0/0/0 | 15 (2) | 2/2 |
+
+**Bars: T1-T7 all pass**, with T2 as the on-hit replay (D-023). On the original T2 measure (`sync.measure`)
+Pixelland had 85/89 and would fail; item 4 below says why that measure was replaced. Copy mode is untouched (`copy.py`, `plan.py`,
+`baseline.py` unchanged; full fast suite and the slow trajectory test pass).
+
+**What the four runs taught** (each fix is in the code and RESEARCH §2.28):
+
+1. *First run:* a pad a plain jump could replace was jumped over (T7) and pushed the next press off its beat; the
+   longest stretch without a press was 3.9 s (T3). Fixes: bypassable pads rejected at calibration; the scoring's
+   `max_empty_s` 4.0 -> 3.0 for this config; the T7 "jumped over" check now asks whether the path stood at the pad's
+   height just before it (the first version flagged every pad, because the launch starts ~25 units before the pad).
+2. *Second and third runs:* the second press of a two-press chain lost its beat when the press before it moved inside
+   its window (RAIZHELL: a 58 ms window). Fix: a chain or orb press is kept only if its hit stays inside a window of
+   at least 70 ms with the press before it at either edge of its own window, and where the validator's
+   comfortable pass would put it (`stretch._holds_with_jitter`, `chain.greedy_middle`). RAIZHELL went to 37/37.
+3. *Time:* those checks pushed two songs over 600 s (717 and 686 s). Chain trials now stop as soon as the player
+   stands on the exit floor with no press left, and chain/orb trials are cached across the several compositions of a
+   stretch (filling gaps, repairs): composing Volatile Reaction went from 210 to 112 s and the song from 717 to 485 s.
+4. *Pixelland's four taps:* all four are the second press of a two-press chain whose first press is on its beat.
+   `sync.measure` uses `playability.timing_windows` on the search's raw path, where the second window depends on
+   where the search happened to press the first time (up to ~190 ms from the hit). Measured on the comfortable path
+   (`sync.tap_windows`, what copy mode's aimed sync uses) all 89 targets are inside their windows; replayed with
+   every required cube tap moved onto its hit, every cube stretch of all five songs is survived (**on-hit replay**,
+   computed by `traj_eval.py`). So the terrain is on the beat. The developer decided the same day that T2 is the
+   on-hit replay (D-023); `sync.measure`'s numbers stay in the report beside it.
+
+**Not shown yet:** how any of this plays in the game (no slice 1 level has been played), flying modes beyond the
+baseline ship corridor, speeds other than 1x, decoration.

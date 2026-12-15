@@ -249,7 +249,7 @@ gd-maker: generate_level.py prints "PROGRESS a/b text" lines; the backend turns 
 - **Decorating again** (`scripts/redecorate.py <folder> --tag <t> [--look <kit>] [--rules] [--brief <file>]`): reads the bare level, the validated presses (`report.json`) and the cached analysis of an output folder and writes `<slug>_<t>.gdlvl`, `look_<t>.png`, `decoration_<t>.json`. Seconds instead of the minutes a generation takes.
 - **Seen in the game so far:** d1's fills, edge lines and glow, in the editor (developer's screenshot). **d2 in play (developer, 2026-11-30): all black** instead of the designed colours; cause unknown, not investigated yet (`playtests/2026-11-30_decoration.md` has the tests to run first). So the picture is no evidence for the game: colour triggers, pulses and the background and ground pictures set by `kA6`/`kA7` are all unconfirmed in play.
 
-### Trajectory generator (slice 0 built 2026-12-15, D-022; branch `trajectory`)
+### Trajectory generator (slices 0 and 1 built 2026-12-15, D-022; branch `trajectory`)
 
 A separate generator family; copy mode is not touched. Plan, slices and bars: `docs/TRAJECTORY_PLAN.md`.
 
@@ -262,13 +262,26 @@ gdmaker/generate/trajectory/
     calibrate.py  calibrate(name, low_in, low_out, speed) -> Calibration (press_dx, early/late_dx, window_ms,
                   late_land_dx): the motif alone, spawned standing (built.spawn_y), every press tick tried; cached
     compose.py    compose(hits, timemap, x_start, x_end, cfg, rng) -> Composition(course, placed, dropped):
-                  anchor = x(hit) - press_dx, kept only if the player stands again before the window opens
+                  anchor = x(hit) - press_dx, kept only if the player stands again before the window opens (slice 0)
+    chain.py      ChainSim / measure_chain: the windows of a chain of presses measured as it stands, from where the
+                  player last stood, earlier presses at their centres and later ones on their hits; greedy_middle:
+                  where the validator's comfortable pass would put a press (slice 1)
+    stretch.py    compose_stretch(hits, timemap, x_start, x_end, cfg, rng) -> Stretch(course, pieces, dropped):
+                  rest-to-rest motif, else a measured chain, a pad on a drop, a jump-to-orb pair; ground to ground.
+                  A chain/orb press must hold its hit wherever the press before it lands (_holds_with_jitter);
+                  chain and orb trials are cached across re-compositions of a stretch (_MEMO) (slice 1)
+    generator.py  TrajectoryGenerator(baseline.Generator): baseline plan and ship corridors, pick_hits (accent
+                  scoring, density target, min_hit_gap_s, fills), cube stretches validated alone and recomposed
+                  without the hit nearest a failure (slice 1)
 scripts/traj_slice0.py   20 s synthetic stretch -> artifacts/trajectory/slice0_s<seed>/ (bars S0-1..S0-5)
-configs/generate_trajectory_v1.json
+scripts/traj_eval.py     bars T1-T7 from what generate_level.py wrote, plus the on-hit replay (reported, not a bar)
+scripts/run_traj_songs.sh  the five test songs, then traj_eval
+configs/generate_trajectory_v1.json   slice 0
+configs/generate_trajectory_s1.json   slice 1: whole songs (cube.placement = "trajectory")
 ```
 
-- **Contract:** every placed motif's window centre is at x(hit) exactly; the composed terrain passes `Course.check` (no overlaps, no floor or gap under its minimum width); only `playtest-ok` objects (block 1, spike 8 in slice 0).
-- **Not wired into `generate_level.py` yet** (slice 1). Existing configs dispatch exactly as before.
+- **Contract:** every rest-to-rest motif's window centre is at x(hit) exactly, every chain press within `chain_tolerance_units`; the composed terrain passes `Course.check` (no overlaps, no floor or gap under its minimum width); only `playtest-ok` objects (block 1, spike 8, yellow pad 35); every cube stretch starts and ends on the ground.
+- **`generate_level.py`:** `cube.placement == "trajectory"` builds a `TrajectoryGenerator` and validates the whole level with `validate_quick` (narrow search first); the report gains `trajectory` (per cube stretch: pieces, chains, free hits, repairs). Every other config dispatches and validates exactly as before.
 
 ### Planned (not built)
 

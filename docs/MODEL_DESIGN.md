@@ -321,6 +321,17 @@ After run R the developer chose to copy real stretches instead of generating the
 - **d1 rejected, d2 (2026-11-30, D-020):** the developer saw d1 in the game: "no colour", "not pleasing". The model had done what its task said (very dark fill, dark background). Changed for d2: the task asks for colour and names the two ways to get it (vivid blocks on dark, or dark blocks on a vivid background); `design.repair_scene` enforces a block/background contrast of 3 and at least one vivid colour on the model's answer and on the rules alike; the rule-based designer turns the blocks 25 to 50 degrees away from the background's hue per kit. The model's first d2 answer for RAIZHELL ("Voltage Mirage": lavender, magenta, cyan blocks on deep blue) passed the checks without a repair to blocks or background `[VERIFIED 2026-11-30, one answer]`. One answer is not an evaluation.
 - **Known limits:** one structure style for every kit (gradient fill, seams, bright edge, glow); hazards keep the game's default look; no moving decoration, no alpha or move triggers, no particles; the eight kits are hand-made lists of background shapes, so "world class" decoration, as experienced creators build it block by block, is far beyond this version.
 
+### Trajectory generator: original terrain on the beat (2026-12-15, D-022)
+
+A rule-based generator family beside copy mode (copy mode is untouched and stays the fallback). No learned part.
+
+- **What is generated:** cube stretches of original terrain: terraces of plain blocks filled to the ground (decision B, option 2), spike beds in the pits, spikes on floors, yellow pads on drops, yellow orbs in jump-to-orb pairs. Ship stretches use the baseline corridor (slice 2 will shape them).
+- **Conditioning:** the baseline planner (sections, modes, drops) and accent scoring (sonora beats, onset strength, kick, downbeats, local density target).
+- **Representation:** motifs (`Motif(gap, dh, top, pad, orb)`): one press (or a pad launch, or a jump and an orb) between two places where the player stands. Whether a motif exists at all, and where its window is, is measured in the simulator (`calibrate.py`, `chain.py`), never assumed from its shape.
+- **Placement:** every press's window centre on its hit: rest-to-rest motifs from their calibration, close hits as chains measured for the song's own hit times, two hits 0.3-0.46 s apart as a jump to an orb (developer note 3). Code: `gdmaker/generate/trajectory/`; plan, slices and bars: `docs/TRAJECTORY_PLAN.md`.
+- **Evaluation:** slice 0 bars S0-1..S0-5 (passed, seeds 0-4); slice 1 bars T1-T7 on the five test songs (`scripts/traj_eval.py`). **Missing:** any in-game play.
+- **Known limits:** one speed (1x); flying parts are the baseline corridor; hits closer than 0.3 s are not served; the motif vocabulary is small (pits up to 4 blocks, rises up to 2 rows by jump); no decoration.
+
 ## Failure analysis
 
 ### Why M5a does not look like a designed level yet (2026-11-26)

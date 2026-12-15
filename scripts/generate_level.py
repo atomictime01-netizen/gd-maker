@@ -35,6 +35,7 @@ from gdmaker.generate.assemble import PatternGenerator  # noqa: E402
 from gdmaker.generate.baseline import Generator  # noqa: E402
 from gdmaker.generate.copy import CopyGenerator  # noqa: E402
 from gdmaker.generate.terrain import TerrainGenerator  # noqa: E402
+from gdmaker.generate.trajectory.generator import TrajectoryGenerator  # noqa: E402
 from gdmaker.manifest import sha256_file, write_manifest  # noqa: E402
 from gdmaker.music import build_timeline  # noqa: E402
 from gdmaker.music.runner import sonora_analysis  # noqa: E402
@@ -96,6 +97,8 @@ def main() -> int:
         gen = TerrainGenerator(tl, cfg, seed=args.seed, root=ROOT)
     elif placement == "patterns":
         gen = PatternGenerator(tl, cfg, seed=args.seed, root=ROOT)
+    elif placement == "trajectory":       # D-022, docs/TRAJECTORY_PLAN.md: original terrain, presses on the hits
+        gen = TrajectoryGenerator(tl, cfg, seed=args.seed)
     else:
         gen = Generator(tl, cfg, seed=args.seed)
     level, segs = gen.build(plan)
@@ -126,7 +129,9 @@ def main() -> int:
               f" -> {'PLAYABLE' if playable else 'NOT PLAYABLE'} ({cfg['band']}, simulator)", flush=True)
         sync = gen.aimed_report() if report.verdict == "pass" else None
     else:
-        report = validate(level, band=cfg["band"], expected_route=route, time_limit=900, **extra)
+        # the trajectory generator tries the narrow search first (ship corridors are where the full one is slow)
+        check = validate_quick if placement == "trajectory" else validate
+        report = check(level, band=cfg["band"], expected_route=route, time_limit=900, **extra)
         playable = report.playable
         print("validation:", report.summary(), flush=True)
         targets = [t for s in segs for q in s.placed for t in q.press_targets()]
@@ -226,6 +231,7 @@ def main() -> int:
         "copy": getattr(gen, "copy_log", None),
         "ship_copy": getattr(gen, "ship_log", None),
         "copy_index": getattr(gen, "index_path", None),
+        "trajectory": getattr(gen, "trajectory_log", None),
         "export": None if export_check is None else dict(getattr(gen, "export_log", {}), check=export_check),
         "decoration": decoration,
         "look": look,

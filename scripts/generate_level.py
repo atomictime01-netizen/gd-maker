@@ -35,6 +35,7 @@ from gdmaker.generate.assemble import PatternGenerator  # noqa: E402
 from gdmaker.generate.baseline import Generator  # noqa: E402
 from gdmaker.generate.copy import CopyGenerator  # noqa: E402
 from gdmaker.generate.terrain import TerrainGenerator  # noqa: E402
+from gdmaker.generate.design.generator import DesignGenerator  # noqa: E402
 from gdmaker.generate.trajectory.generator import TrajectoryGenerator  # noqa: E402
 from gdmaker.manifest import sha256_file, write_manifest  # noqa: E402
 from gdmaker.music import build_timeline  # noqa: E402
@@ -99,6 +100,8 @@ def main() -> int:
         gen = PatternGenerator(tl, cfg, seed=args.seed, root=ROOT)
     elif placement == "trajectory":       # D-022, docs/TRAJECTORY_PLAN.md: original terrain, presses on the hits
         gen = TrajectoryGenerator(tl, cfg, seed=args.seed)
+    elif placement == "design":           # D-025, docs/CREATIVE_PLAN.md §10: patterns and layers first, beats a guide
+        gen = DesignGenerator(tl, cfg, seed=args.seed)
     else:
         gen = Generator(tl, cfg, seed=args.seed)
     level, segs = gen.build(plan)
@@ -130,7 +133,7 @@ def main() -> int:
         sync = gen.aimed_report() if report.verdict == "pass" else None
     else:
         # the trajectory generator tries the narrow search first (ship corridors are where the full one is slow)
-        check = validate_quick if placement == "trajectory" else validate
+        check = validate_quick if placement in ("trajectory", "design") else validate
         report = check(level, band=cfg["band"], expected_route=route, time_limit=900, **extra)
         playable = report.playable
         print("validation:", report.summary(), flush=True)
@@ -232,6 +235,8 @@ def main() -> int:
         "ship_copy": getattr(gen, "ship_log", None),
         "copy_index": getattr(gen, "index_path", None),
         "trajectory": getattr(gen, "trajectory_log", None),
+        "trajectory_whole_level_repairs": getattr(gen, "whole_level_repairs", None),
+        "design": ({str(k): v for k, v in sorted(gen.design_log.items())} if hasattr(gen, "design_log") else None),
         "export": None if export_check is None else dict(getattr(gen, "export_log", {}), check=export_check),
         "decoration": decoration,
         "look": look,

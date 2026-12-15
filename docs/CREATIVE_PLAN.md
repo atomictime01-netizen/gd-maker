@@ -157,3 +157,111 @@ Defined here differently from BLUEPRINT_MINING_SPEC §2.2: no reach filter is ne
 path, not from all geometry); landing kinds add slab, thick floating, into-orb and onto-pad; "pillar" covers narrow
 stair steps; height change is from standing height to standing height. Mini and upside-down sections, and the phrase
 signatures, come in B2.
+
+## 9. Phase A result (2026-12-15): bars met; rejected by the developer ("still blocks and blocks", playtests/2026-12-15_trajectory_a1.md)
+
+`[VERIFIED 2026-12-15 configs/generate_trajectory_a1.json on Pixelland and RAIZHELL -> artifacts/generated/*_a1_s0/;
+scripts/traj_eval.py -> runs/traj_eval/a1.json; scripts/measure_structure.py -> runs/structure/a1.json; pictures
+runs/phase_a/pixelland_40_80.png, _80_160.png, _160_240.png; tests/test_phase_a.py]`
+
+**What changed (composer unchanged, slice 1b's hits and motifs):**
+
+- **Clean grid.** Every floor edge is a multiple of 30 units and every block and spike sits at the centre of its own
+  cell; no cell holds two objects (`Course.check` refuses a stretch otherwise). A piece's anchor goes to the nearer of
+  the two grid places around it; the hit must stay at least 25 ms inside both edges of its window there, else the
+  farther place is tried, else the motif does not fit this hit. Chains and orb pairs are measured again at the grid
+  place.
+- **Floor kinds from B1's mix** (normal + hard weights): filled 49%, floating deck 40% (1 block thick), thick 7%
+  (2 blocks), bridged 4% (a support column under the first block); a spike bed lies under anything floating. A floating
+  floor entered straight from the ground is always bridged (otherwise its spike bed reads as a triple spike next to the
+  ground floor). Floor kinds do not change any calibration window: every vocabulary motif measured the same on
+  deck→deck, filled→deck, filled→thick, filled→bridged and deck→filled.
+- **Ceilings and hanging spikes** (`ceiling.py`, about 30% of the room where they fit): the stretch is replayed three
+  times (every press on its hit, 25 ms early, 25 ms late); a ceiling goes 4-6 rows above the floor where every run
+  passes 12 units below it, hanging spikes (at most 3 together) only where every run is on the floor within 45 units
+  and never within 7 blocks after a pad. The runs are played again afterwards; if one dies, the hanging spikes go first,
+  then the ceilings.
+- **Two fixes found on the way** (RAIZHELL's first build was not playable: one press had 33 ms): an orb pair that one
+  held press can clear is not used (`chain.held_press_crosses`); and the whole level is validated inside the generator,
+  and a cube stretch with a whole-level failure loses the hit nearest it and is composed again (`repair.whole_level_rounds`
+  3; RAIZHELL needed one round, Pixelland none).
+
+**Bars:**
+
+| | Pixelland a1 | RAIZHELL a1 | Pixelland s1b |
+|---|---|---|---|
+| T1 playable (sm), first build share | yes, 1.0 | yes, 1.0 | yes, 1.0 |
+| T2 stretches on hit (on-hit replay) | 7/7 | 4/4 | 7/7 |
+| T3 longest without a press | 3.42 s | 2.90 s | 3.42 s |
+| T5 ids / scaled objects | none / 0 | none / 0 | none / 0 |
+| T6 generation time | 376 s | 253 s | 273 s |
+| T7 pads jumped over / hazard above pad / grid triples | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Cells with two objects / blocks off the grid (cube stretches) | **0 / 0** | **0 / 0** | 285 / 5,346 |
+| Presses per second of cube; orb pairs; pads | 1.04; 13; 7 | 0.87; 6; 4 | 0.98; 5; 7 |
+| Ceiling blocks; hanging spikes | 272; 24 | 212; 13 | 0; 0 |
+
+**Decision point: the measurable bars are met** (T1-T3, T5-T7 on both songs; no overlapping blocks). The look at
+blocks 40-80 is the developer's to judge: in the pictures the stretches have floating decks over spike beds, ceilings
+and hanging spikes; the hits and most of the shapes are the same as s1b's, because the composer did not change.
+
+**Closer to rated levels, and where it is not** (cube stretches labelled like B1's sections; rated = normal + hard, val
+split, 1x):
+
+| | rated | Pixelland a1 | RAIZHELL a1 | Pixelland s1b |
+|---|---|---|---|---|
+| Landing: filled / deck / pillar / thick floating / bridged | 11 / 11 / 31 / 4 / 2% | 46 / 33 / 6 / 6 / 2% | 36 / 44 / 9 / 3 / 0% | 89 / 0 / 8 / 0 / 0% |
+| Landing on the ground / a slab | 17 / 11% | 0 / 0% | 0 / 0% | 0 / 0% |
+| Jumps with a ceiling within 3 blocks | 20% | 25% | 30% | 0% |
+| Jumps with a hazard hanging above | 15% | **0%** | **0%** | 0% |
+| Height change of a jump: up 1 / level / down | 40 / 27 / 14% | 17 / 50 / 27% | 23 / 39 / 31% | 18 / 50 / 18% |
+| Hazards passed over per jump (mean) | 2.3 | 0.92 | 0.88 | 0.48 |
+| Press uses an orb | 13% | 8% | 9% | 3% |
+| Gap: under 0.30 s / 0.30-0.46 s | 18 / 21% | 8 / 0% | 9 / 0% | 3 / 0% |
+
+- **Better:** landings are no longer nearly all filled terraces, ceilings now sit over a quarter of the jumps (rated:
+  a fifth), and twice as many hazards lie under a jump.
+- **Not yet:** the hanging spikes sit only where the player runs, so none hangs over a jump (rated: 15% of jumps); a
+  hanging spike over the top of a jump needs the jump's own arc, which is phrase work for C1. Ground and slab landings,
+  climbing jumps and the short gaps also need the composer (C1); the builder only offers shapes.
+- **Cost of the grid:** a hit is no longer the centre of its window. The median hit is 88 ms (Pixelland) and 78 ms
+  (RAIZHELL) inside its nearer window edge (s1b: 98 ms); the closest is 28 ms and 27 ms (s1b: 50 ms); 11 of Pixelland's
+  163 presses and 5 of RAIZHELL's 70 are under 40 ms from an edge. A player pressing early or late by 30 ms on those
+  can die. `sync.measure` (the old T2) shows the same thing: median 27-30 ms off the hit on the search's path, against
+  3.5 ms for s1b. The playtest will say whether that is felt; `trajectory.grid.margin_ms` is the knob.
+
+## 10. Design first, beats as a guide (D-025, 2026-12-15)
+
+**Why:** the developer rejected phase A next to Stereo Madness and set the order of priorities: gameplay design and
+creativity first, the beats a reference point. Measuring jump by jump (window margins, presses on hits) stops being
+what decides a level; the simulator still decides whether it is fair (band `sm`).
+
+**What changed:** a new generator, `gdmaker/generate/design/` (`cube.placement = "design"`,
+`configs/generate_design_d1.json`), beside the trajectory generator. It keeps the plan, the sections, the ship
+portals and the whole-level checks, and replaces how stretches are made:
+
+- **Cube** (`design/cube.py`): phrases of thin pieces (one or two spikes, a one-block tower, a pillar from the ground,
+  a one-tile floating platform, a slab 2-4 wide, a hanging block with spikes under it, a ceiling slab), each phrase one
+  pattern repeated three to five times with one thing changing (pillars one block taller each, spike groups 1-1-2,
+  hanging spikes 3-3-1-1, platforms stepping up). A pattern that comes back later in a stretch comes back with a twist.
+  Ground layer when the music is quiet, a climb into the sky (rows 2-6) when it gets loud, platforms and ceilings up
+  there, then down by steps or by walking off a ledge. Spikes lie on the ground only where the player would fall.
+  Beats set the run-in of a phrase (its first press near a beat) and the spacing of repeats where the jump allows it.
+  Every phrase is checked in the simulator from where the phrase before it leaves the player standing; one that fails
+  is tried simpler, then replaced by a plain run. The stretch is validated whole; where it fails, that phrase is
+  banned and the stretch composed again.
+- **Ship** (`design/ship.py`): a flight line that holds a height for one to two beats and climbs or dives two to four
+  rows at different slopes (not up-down-up-down); an open band of 4-6 rows around it; each hold or climb one kind of
+  obstacle, never the same twice in a row: posts with a spike on top, drips from the top with a spike at the bottom,
+  spike-lined bars above and below the band, thin terrain lines that follow the line, or open floor with a few spikes.
+  The baseline's corridor ceiling and stubs are gone; a wall two blocks thick brings the ship down to the cube portal.
+
+**First sample (Pixelland, first 90 s, `artifacts/generated/pixelland_d0_s0/`, 2026-12-15):** playable (sm) in the
+simulator, 685 objects, made in 110 s. Cube: 47 phrases of ten patterns (spikes 12, blocks 8, runs 7, descents 6,
+tiles 5, pillars 3, slabs 3, drop, chandeliers, ceiling), standing rows 0-4, 89 presses, tightest required tap 142 ms
+(median of each phrase's tightest 283 ms); one phrase was banned and recomposed. Ship: 21 phrases (bars 6, drips 5,
+walls 4, posts 2, open 4) on line heights 1-7, no repair needed. `sync.measure`: 53 of 102 taps on their hit (median
+63 ms off), reported and not a bar under D-025. Pictures next to Stereo Madness: `runs/design/sample_d0/`
+(`cube_0_15.png`, `cube_15_30.png`, `ship.png`).
+
+**Not done yet:** whole songs; a playtest; orbs, pads and the mined blueprints (B1) in the design composer. The
+developer judges the look on the samples first.

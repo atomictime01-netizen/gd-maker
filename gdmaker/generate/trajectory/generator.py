@@ -16,6 +16,11 @@ It wraps the baseline generator (``baseline.Generator``) and changes only the cu
 - **Checks:** each cube stretch is validated alone (band ``sm``). A stretch that fails loses the hit nearest the
   problem and is composed again (at most ``repair.max_rounds`` times). Ship stretches are validated with the
   narrow search first (``validate_quick``).
+- **Whole-level repair** (phase A, ``repair.whole_level_rounds``): the whole level is validated as
+  ``generate_level.py`` will validate it; if a failure lies in a cube stretch, that stretch loses the hit nearest
+  the failure and is composed again, up to that many rounds. The whole-level search can take a path no stretch
+  alone shows (RAIZHELL a1, 2026-12-15: a press 260 ms early, then a held press into an orb, left the next press
+  33 ms).
 """
 from __future__ import annotations
 
@@ -35,6 +40,9 @@ class TrajectoryGenerator(Generator):
         self.seed = seed
         self.tmap = TimeMap.constant(cfg["speed"])
         self.trajectory_log: list[dict] = []
+        self.excluded: dict[int, set[float]] = {}       # per plan index: hit times taken out by whole-level repair
+        self.whole_level_repairs: list[str] = []
+        self._log_at: dict[int, int] = {}
 
     # ---- hits ---------------------------------------------------------------------------------------------
 
@@ -167,10 +175,12 @@ class TrajectoryGenerator(Generator):
         t_end = p.t1 - (0.5 if last else self.cfg["before_portal_s"])
         x_start = self.x(p.t0) + (0.0 if first else GRID * 2)      # past the cube portal of the ship before
         x_end = self.x(t_end) if last else self.x(p.t1) - GRID * 5  # the ship's entry ceiling starts 4 blocks before
-        hits = self.pick_hits(seg, t_start, t_end)
+        out = self.excluded.get(k, set())
+        hits = [h for h in self.pick_hits(seg, t_start, t_end) if round(h.t, 4) not in out]
         st = self._compose(seg, hits, x_start, x_end, k)
         for _ in range(2):
-            more = self._fill_hits(hits, sorted(q.hit.t for q in st.pieces), t_start, t_end)
+            more = [h for h in self._fill_hits(hits, sorted(q.hit.t for q in st.pieces), t_start, t_end)
+                    if round(h.t, 4) not in out]
             if len(more) == len(hits):
                 break
             hits = more
@@ -182,7 +192,7 @@ class TrajectoryGenerator(Generator):
             sub, shift = self._sub_level(seg)
             rep = validate(sub, band=self.cfg["band"], expected_route=[("cube", False, self.speed)], time_limit=600)
             seg.report = rep
-            if rnd == 0:
+            if rnd == 0 and k not in self._log_at:
                 self.first_pass.append(rep.playable)
             if rep.playable or not st.pieces or rnd == max_rounds:
                 break
@@ -205,9 +215,17 @@ class TrajectoryGenerator(Generator):
                         "offset_ms": round((q.press_x - q.hit_x) / self.v * 1000.0, 1)} for q in st.pieces],
             "dropped": [round(h.t, 3) for h in st.dropped],
             "chains": sum(1 for q in st.pieces if q.how == "chain"),
+            **({"phase_a": st.notes} if st.notes else {}),
             "playable": seg.report.playable if seg.report else None,
         })
-        self.trajectory_log.append(log)
+        if out:
+            log["whole_level_dropped"] = sorted(out)
+        if k in self._log_at:
+            self.trajectory_log[self._log_at[k]] = log
+        else:
+            self._log_at[k] = len(self.trajectory_log)
+            self.trajectory_log.append(log)
+        self._last_pieces = {**getattr(self, "_last_pieces", {}), k: st.pieces}
 
     def ship_stretch(self, seg: Segment) -> None:
         self.ship_segment(seg)
@@ -229,9 +247,39 @@ class TrajectoryGenerator(Generator):
             else:
                 self.cube_stretch(seg, first=k == 0, last=k == len(plan) - 1, k=k)
             segs.append(seg)
-        objects = sorted((o for s in segs for o in s.objects()), key=lambda o: (o.x, o.y))
-        level = LevelIR(settings=new_level_settings(start_speed=self.speed), objects=objects,
-                        header_extra=default_header_extra())
+
+        def assemble():
+            objects = sorted((o for s in segs for o in s.objects()), key=lambda o: (o.x, o.y))
+            return LevelIR(settings=new_level_settings(start_speed=self.speed), objects=objects,
+                           header_extra=default_header_extra())
+
+        level = assemble()
+        for _ in range(self.cfg["repair"].get("whole_level_rounds", 0)):
+            rep = validate_quick(level, band=self.cfg["band"], expected_route=self.expected_route(plan), time_limit=900)
+            if rep.playable:
+                break
+            bad_x = rep.death.x if rep.death else None
+            for v in rep.violations:
+                if " at x=" in v:
+                    bad_x = float(v.split(" at x=")[1].split()[0])
+                    break
+            k = next((i for i, p in enumerate(plan) if p.mode != "ship" and self.x(p.t0) <= (bad_x or -1.0) < self.x(p.t1)),
+                     None)
+            pieces = getattr(self, "_last_pieces", {}).get(k) if k is not None else None
+            if not pieces:
+                self.whole_level_repairs.append(f"not repairable here: {rep.summary()[:120]}")
+                break
+            victim = min(pieces, key=lambda q: abs(q.press_x - bad_x))
+            self.excluded.setdefault(k, set()).add(round(victim.hit.t, 4))
+            if victim.how in ("orb", "orb-jump"):           # a pair goes as a whole: its other hit would be a lone jump
+                self.excluded[k] |= {round(q.hit.t, 4) for q in pieces
+                                     if q.how in ("orb", "orb-jump") and q.anchor == victim.anchor}
+            self.whole_level_repairs.append(f"dropped hit t={victim.hit.t:.2f}s ({victim.motif.name}, {victim.how}): "
+                                            f"{rep.reasons[0][:80] if rep.reasons else rep.summary()[:80]}")
+            p = plan[k]
+            segs[k] = Segment(p, self.x(p.t0), self.x(p.t1))
+            self.cube_stretch(segs[k], first=k == 0, last=k == len(plan) - 1, k=k)
+            level = assemble()
         return level, segs
 
 

@@ -215,3 +215,31 @@ def greedy_middle(objects: list[LevelObject], x_stand: float, row: int, before: 
         if len(cur) > len(best):
             best = list(cur)
     return (states[best[0]][2] + states[best[-1]][2]) / 2.0 + x_stand
+
+
+def held_press_crosses(objects: list[LevelObject], x_stand: float, row: int, goal_x: float, goal_row: int,
+                       from_x: float, to_x: float, speed: str = "1x", safe_x: float | None = None,
+                       holds: tuple[int, ...] = tuple(range(4, 125, 8)), every: int = 2) -> bool:
+    """True when one press, started anywhere between ``from_x`` and ``to_x`` and held for any of ``holds`` ticks,
+    reaches the goal standing (start tried every ``every`` ticks; phase A, 2026-12-15): a jump-to-orb pair one held press clears is a pair the path
+    may take with one press. RAIZHELL a1's whole-level validator held a press 233 ms from the jump into the orb,
+    which left the next press a 33 ms window."""
+    cs = ChainSim(objects, x_stand, row, goal_x, goal_row, speed, safe_x)
+    eng = cs.eng
+    s = eng.initial()
+    starts = []
+    for _ in range(MAX_TICKS):
+        x, _, dead, mode, _ = cs._peek(s)
+        if dead or mode != "cube" or x - cs.shift > to_x:
+            break
+        if x - cs.shift >= from_x:
+            starts.append(s)
+        s = eng.step(s, False)
+    for st in starts[::every]:
+        for h in holds:
+            r = st
+            for _ in range(h):
+                r = eng.step(r, True)
+            if cs._finish(r, [])[0]:
+                return True
+    return False

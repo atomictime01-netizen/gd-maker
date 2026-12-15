@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
-import statistics
 import sys
 import time
 from collections import Counter, defaultdict
@@ -29,15 +28,6 @@ SECTIONS = ROOT / "data" / "sections" / "s1"
 OUT = ROOT / "data" / "blueprints" / "s1_steps.jsonl.gz"
 REPORT = ROOT / "runs" / "blueprints" / "b1_report.json"
 BANDS = ["easy", "normal", "hard", "harder", "insane", "demon"]
-# gaps between presses, seconds (BLUEPRINT_MINING_SPEC §2.2)
-GAP_BUCKETS = [("burst", 0.30), ("tight", 0.46), ("beat", 0.75), ("space", 1.30), ("long", float("inf"))]
-
-
-def gap_bucket(g: float) -> str:
-    for name, hi in GAP_BUCKETS:
-        if g < hi:
-            return name
-    return "long"
 
 
 def mine_part(part: str) -> list[dict]:
@@ -85,75 +75,21 @@ def cmd_steps(args) -> int:
     return 0
 
 
-def share(counter: Counter) -> dict:
-    tot = sum(counter.values())
-    return {k: round(v / tot, 3) for k, v in counter.most_common()} if tot else {}
-
-
 def cmd_report(args) -> int:
-    per = defaultdict(lambda: defaultdict(Counter))
-    nums = defaultdict(lambda: defaultdict(list))
+    from gdmaker.data.steps import summarise
+
+    rows = defaultdict(list)
     outcomes = Counter()
     for line in gzip.open(OUT, "rt", encoding="utf-8"):
         r = json.loads(line)
         outcomes[(r.get("split"), r.get("error", "ok"))] += 1
         if r.get("split") != "train" or "error" in r:
             continue
-        band = r["band"]
-        for key in (band, "all"):
-            if key not in BANDS and key != "all":
-                continue
-            c, v = per[key], nums[key]
-            steps = r["steps"]
-            clean = all(s["support"] != "object" for s in steps)
-            c["sections"]["clean" if clean else "unclean"] += 1
-            c["speed"][r["speed"] + (" mini" if r["mini"] else "")] += 1
-            v["presses_per_s"].append(len(steps) / r["seconds"])
-            for s in steps:
-                c["action"][s["action"].split(":")[0]] += 1
-                if s["action"].startswith("orb"):
-                    c["orb_colour"][s["action"][4:]] += 1
-                if s["gap_s"] is not None:
-                    c["gap"][gap_bucket(s["gap_s"])] += 1
-                if s["dh"] is not None:
-                    c["dh"][str(max(-4, min(4, s["dh"])))] += 1
-                if s["support"] not in ("none",):
-                    c["support"][s["support"]] += 1
-                if s.get("flipped"):
-                    c["gravity"]["flipped"] += 1
-                    continue
-                c["gravity"]["normal"] += 1
-                room = s.get("ceiling")
-                c["ceiling"]["none" if room is None else "<=1" if room <= 1 else "1-3" if room <= 3 else "3-6"] += 1
-                c["hang_hazard"][str(bool(s.get("hang_hazard")))] += 1
-                if s["action"] == "jump":
-                    c["pit"][str(bool(s.get("pit")))] += 1
-                    v["hazards_below"].append(s.get("hazards_below") or 0)
-            ups = [s for s in steps if s["dh"] is not None]
-            if ups:
-                hs = [s["from"] for s in steps] + [s["to"] for s in steps if s["to"] is not None]
-                v["height_span"].append(max(hs) - min(hs))
-            for p in r.get("pads") or []:
-                c["pad"][p["pad"]] += 1
-            v["pads_per_min"].append(60.0 * len(r.get("pads") or []) / r["seconds"])
-            v["orb_presses_per_min"].append(60.0 * sum(s["action"].startswith("orb") for s in steps) / r["seconds"])
-    rep = {"outcomes": {f"{a}/{b}": n for (a, b), n in sorted(outcomes.items(), key=lambda kv: -kv[1])}, "bands": {}}
-    for key in BANDS + ["all"]:
-        if key not in per:
-            continue
-        c, v = per[key], nums[key]
-        q = lambda xs: {"p25": round(statistics.quantiles(xs, n=4)[0], 2), "p50": round(statistics.median(xs), 2),
-                        "p75": round(statistics.quantiles(xs, n=4)[2], 2)} if len(xs) > 3 else None
-        rep["bands"][key] = {
-            "sections": dict(c["sections"]), "speed": share(c["speed"]),
-            "presses_per_s": q(v["presses_per_s"]), "height_span_blocks": q(v["height_span"]),
-            "action": share(c["action"]), "orb_colour": share(c["orb_colour"]), "gap": share(c["gap"]),
-            "dh": share(c["dh"]), "support": share(c["support"]), "ceiling": share(c["ceiling"]),
-            "hang_hazard": share(c["hang_hazard"]), "pit_under_jump": share(c["pit"]),
-            "hazards_below_jump_mean": round(statistics.mean(v["hazards_below"]), 2) if v["hazards_below"] else None,
-            "pad": share(c["pad"]), "pads_per_min": q(v["pads_per_min"]),
-            "orb_presses_per_min": q(v["orb_presses_per_min"]), "gravity": share(c["gravity"]),
-        }
+        rows["all"].append(r)
+        if r["band"] in BANDS:
+            rows[r["band"]].append(r)
+    rep = {"outcomes": {f"{a}/{b}": n for (a, b), n in sorted(outcomes.items(), key=lambda kv: -kv[1])},
+           "bands": {key: summarise(rows[key]) for key in BANDS + ["all"] if rows[key]}}
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps(rep, indent=1), encoding="utf-8")
     print(json.dumps(rep, indent=1))

@@ -59,13 +59,15 @@ class Calibration:
     capped: bool = False         # the window reached the first press tried (it may be wider)
 
 
-def course_for(m: Motif, row_in: int, anchor: float, start: float, exit_len: float) -> Course:
+def course_for(m: Motif, row_in: int, anchor: float, start: float, exit_len: float, kind_in: str = "filled",
+               kind_out: str = "filled") -> Course:
     """The motif's terrain: entry floor [start, anchor) (or to the end, for top spikes), exit floor after it."""
     if m.top:
-        c = Course([Floor(start, anchor + m.exit_dx + exit_len, row_in)])
+        c = Course([Floor(start, anchor + m.exit_dx + exit_len, row_in, kind_in)])
         c.top_spikes = [(anchor + GRID / 2 + GRID * k, row_in) for k in range(m.top)]
         return c
-    c = Course([Floor(start, anchor, row_in), Floor(anchor + m.exit_dx, anchor + m.exit_dx + exit_len, row_in + m.dh)])
+    c = Course([Floor(start, anchor, row_in, kind_in),
+                Floor(anchor + m.exit_dx, anchor + m.exit_dx + exit_len, row_in + m.dh, kind_out)])
     c.extras = motif_extras(m, row_in, anchor)
     return c
 
@@ -97,8 +99,9 @@ def _y(eng, state) -> float:
     return (view(state)["y"] if view is not None else state.y) - LEVEL_Y_OFFSET
 
 
-@lru_cache(maxsize=256)
-def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x") -> Calibration:
+@lru_cache(maxsize=1024)
+def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x", kind_in: str = "filled",
+              kind_out: str = "filled") -> Calibration:
     from gdmaker import playability, sim
 
     m = BY_NAME[name]
@@ -106,7 +109,7 @@ def calibrate(name: str, low_in: bool, low_out: bool, speed: str = "1x") -> Cali
     if rows is None:
         return Calibration(name, speed, -1, -1, ok=False, note="case does not exist")
     row_in, row_out = rows
-    course = course_for(m, row_in, ANCHOR, -GRID, EXIT_FLOOR)
+    course = course_for(m, row_in, ANCHOR, -GRID, EXIT_FLOOR, kind_in, kind_out)
     level = LevelIR(settings=new_level_settings(start_speed=speed), objects=course.objects(),
                     header_extra=default_header_extra())
     built = sim._build(level)
@@ -194,9 +197,18 @@ def plain_jump_crosses(gap: int, dh: int, low_in: bool, low_out: bool, speed: st
     return calibrate(name, low_in, low_out, speed).note != "no single press works"
 
 
-def calibrate_for(m: Motif, row_in: int, speed: str = "1x") -> Calibration:
-    """The calibration that applies to ``m`` entered at ``row_in``."""
-    return calibrate(m.name, row_in == 0, row_in + m.dh == 0, speed)
+def calibrate_for(m: Motif, row_in: int, speed: str = "1x", kind_in: str = "filled",
+                  kind_out: str = "filled") -> Calibration:
+    """The calibration that applies to ``m`` entered at ``row_in``, from a floor of ``kind_in`` to one of
+    ``kind_out`` (phase A; only kinds that change the drawing at the calibration rows are told apart)."""
+    rows = calibration_rows(m, row_in == 0, row_in + m.dh == 0)
+    if rows is None:
+        return calibrate(m.name, row_in == 0, row_in + m.dh == 0, speed)
+    k_in = Floor(0.0, 4 * GRID, rows[0], kind_in).drawn_kind if not m.top else "filled"
+    k_out = Floor(0.0, 4 * GRID, rows[1], kind_out).drawn_kind
+    k_in = "filled" if k_in == "ground" else k_in
+    k_out = "filled" if k_out == "ground" else k_out
+    return calibrate(m.name, row_in == 0, row_in + m.dh == 0, speed, k_in, k_out)
 
 
 def _calibrate_pad(m: Motif, eng, states, died: bool, goal: float, stand_y: float, speed: str, row_in: int,

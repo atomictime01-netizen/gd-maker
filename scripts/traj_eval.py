@@ -147,6 +147,23 @@ def evaluate(folder: Path, ok_ids: set[int]) -> dict:
         above += bool(arc)
     triples = _triples(level.objects)
 
+    # phase A (D-024): blocks or spikes sharing a grid cell, or a block off the grid, in the cube stretches the
+    # trajectory composer built (from 2 blocks past a cube portal to 5 blocks before a ship's entry: the ship
+    # corridor's own walls in between are the baseline's)
+    plan = rep["plan"]
+    built = []
+    for log in traj:
+        k = next(i for i, p in enumerate(plan) if abs(p["t0"] - log["t0"]) < 1e-6)
+        built.append((V * log["t0"] + (0.0 if k == 0 else 60.0), V * log["t1"] - (0.0 if k == len(plan) - 1 else 150.0)))
+    cells, overlapping, off_grid = {}, 0, 0
+    for o in level.objects:
+        if o.id not in (1, 8) or not any(a <= o.x < b for a, b in built):
+            continue
+        cell = (int(o.x // 30), int(o.y // 30))
+        overlapping += cell in cells
+        cells[cell] = o.id
+        off_grid += abs(o.x % 30 - 15) > 0.01
+
     on_hit = _on_hit(level, inputs, traj)
 
     first = rep.get("segments_playable_before_repair") or []
@@ -167,6 +184,7 @@ def evaluate(folder: Path, ok_ids: set[int]) -> dict:
         "T5_copied": 0, "T5_ids_not_playtest_ok": bad_ids, "T5_scaled_objects": scaled,
         "T6_seconds": rep["seconds"],
         "T7_pads": len(pads), "T7_pads_jumped_over": over, "T7_pads_hazard_above": above, "T7_grid_triples": triples,
+        "A_overlapping_cells": overlapping, "A_blocks_off_grid": off_grid,
         # pads need no press (slice 1b fix: they were counted here, 2026-12-15); a chained press is one measured
         # together with the press before it, so this counts presses in chains minus their first press
         "presses": sum(1 for log in traj for q in log["pieces"] if q["how"] != "pad"),
@@ -195,6 +213,8 @@ def main() -> int:
         "T5": all(not r["T5_ids_not_playtest_ok"] and not r["T5_scaled_objects"] for r in rows),
         "T6": all(r["T6_seconds"] <= 600 for r in rows),
         "T7": all(not (r["T7_pads_jumped_over"] or r["T7_pads_hazard_above"] or r["T7_grid_triples"]) for r in rows),
+        # phase A (D-024; T4 retired as a bar there, still reported)
+        "A_clean_grid": all(not r["A_overlapping_cells"] and not r["A_blocks_off_grid"] for r in rows),
     }
     for r in rows:
         print(f"{r['name']:<28} T1 {r['T1_playable']!s:<5} ({r['T1_first_build_share']}) T2 {r['T2_stretches_on_hit']} "

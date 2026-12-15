@@ -140,7 +140,8 @@ learned-grid: .venv\Scripts\python.exe -I scripts\learned_l1_grid.py offsets ; .
             .venv\Scripts\python.exe -I scripts\learned_l1_grid.py vocab                 # canonical pin vocabulary from parts 31-39 -> runs\learned\pin_vocab_s7.json (~3 min)
             .venv\Scripts\python.exe -I scripts\learned_l1_grid.py canonical-check --workers 4   # canonical s7 on 300 held-out cube + 100 ship sections, contact sheet -> .agent-workflow\deliverables\TASK-002\ (§10)
 pathgrid:   .venv\Scripts\python.exe -I scripts\export_pathgrid_data.py --max-levels 200 --workers 4 --out data\learned\s7_smoke   # two-stage s7 examples, smoke (~2.5 min; LEARNED_DESIGN_PLAN §11); full export: no --max-levels, --out data\learned\s7_full
-            (options: --cap-per-level N picks N sections evenly over each level; --keep-zero-press-cube keeps cube sections that need no press, dropped by default)
+            (options: --cap-per-level N picks N sections evenly over each level; --zero-press-cube-keep-rate R keeps that share of no-press cube sections, 0.15 by default, same ones every run; --keep-zero-press-cube keeps all; --max-levels-per-band N)
+            .venv\Scripts\python.exe -I scripts\export_pathgrid_data.py --modes cube ship --max-levels-per-band 800 --cap-per-level 6 --zero-press-cube-keep-rate 0.15 --workers 4 --shard-size 2000 --out data\learned\s7_v1   # v1 training set (35 min, 5,252 examples; LEARNED_DESIGN_PLAN §11)
             .venv\Scripts\python.exe -I scripts\pathgrid_roundtrip.py --data data\learned\s7_smoke --workers 4   # each example rebuilt from its labels and played, + stage2_view.png (~2 min)
             .venv\Scripts\python.exe -I scripts\pathgrid_cpu_bench.py      # NumPy inference timing with random weights -> cpu_bench.json
             kaggle\train_pathgrid_v1.py: NOT RUN. Uploading the export and any GPU run need the developer's OK in chat; the repository keeps NO_GPU = "smoke"

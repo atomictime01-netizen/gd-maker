@@ -413,6 +413,21 @@ trained weights.
   about half of the played cube sections (35 of 61 candidates on 40 levels; 138 of 279 cube examples of the TASK-003
   smoke set had no press-start step).
 
+**v1 training set (TASK-005, 2026-12-15)** `[VERIFIED export_summary.json]`: `export_pathgrid_data.py --modes cube ship
+--max-levels-per-band 800 --cap-per-level 6 --zero-press-cube-keep-rate 0.15 --workers 4 --shard-size 2000 --out
+data\learned\s7_v1` read all 39 rated parts in 35 min. Levels passed: 800 each of normal to demon and **603 easy (all
+the rated easy levels the section dataset has)**; 4,603 levels gave **5,252 examples** (train 4,811, val 441; cube
+3,757, ship 1,495), 1,224 creators, none on both sides, no ID, name or creator written, OOV 0. Bands: demon 1,289,
+harder 993, hard 961, insane 836, normal 644, easy 529; speeds 0.5x 1,343, 1x 2,151, 2x 847, 3x 695, 4x 216; TR
+steady 1,596 (30%), drop 2,086, break 1,037, build 533. Size: 1.4 MB compressed, 203 MB packed in memory
+(`load_split`); 379k steps, 758k columns, ~8,900 chunks of 128. Dropped: 2,970 no-press cube sections (518 kept by
+the 15% rule), 1,377 over the per-level cap, 305 not played, 131 OOV. **That is a small set for 10 M parameters**
+(on average 1.1 examples a level). New options: `--zero-press-cube-keep-rate` (share kept, chosen by a hash of level
+and section: the same sections every run and worker; `--keep-zero-press-cube` = 1.0) and `--max-levels-per-band N`
+(read from each line's `band` before parsing; other bands, such as "auto", are skipped; stops when every band is full).
+Quiet-PC CPU timing (after the reboot): stage 1 128 steps 0.11 s, one 40x128 chunk with 8 steps and the final pass
+**1.56 s**.
+
 **Known gaps:** the hitbox core is 2 rows for every size and
 mode; act pins are conditioning only (stage 2 is not forced to put an orb where stage 1 pressed one: the simulator
 check catches a mismatch).

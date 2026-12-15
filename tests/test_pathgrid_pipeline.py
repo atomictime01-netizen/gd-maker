@@ -357,3 +357,44 @@ def test_tr_compares_with_the_previous_section_even_when_it_was_not_exported(pin
     lvl["sections"] = [_sec(1, objects=[SPIKE])]                                # no section i-1 at all
     ex, why = D.level_examples(lvl, vocab, pins)
     assert why["tr: no neighbour"] == 1 and C.TRS[dict(zip(C.COND_FIELDS, ex[0]["cond"]))["tr"]] == "steady"
+
+
+# ---------------------------------------------------------------- TASK-005: zero-press keep rate, levels per band
+def test_zero_press_keep_rate_is_deterministic_and_close_to_the_rate(pins):
+    keys = [f"{lv}:c{lv % 7}:{i}" for lv in range(400) for i in range(5)]
+    for rate in (0.0, 0.15, 1.0):
+        first = [D.keep_by_hash(k, rate) for k in keys]
+        assert first == [D.keep_by_hash(k, rate) for k in keys]           # same answer every time
+        assert abs(sum(first) / len(keys) - rate) < 0.03
+    vocab = pg.Vocab.build(_sections(), C.CELL)
+    lvl = {"level_id": 1, "band": "hard", "creator": "z", "sections": [_sec(0), _sec(1, objects=[SPIKE])]}
+    for rate, want in ((0.0, [1]), (1.0, [0, 1])):
+        ex, why = D.level_examples(lvl, vocab, pins, zero_press_cube_keep_rate=rate)
+        assert [e["i"] for e in ex] == want
+    kept = D.keep_by_hash("1:z:0", 0.15)
+    ex, why = D.level_examples(lvl, vocab, pins, zero_press_cube_keep_rate=0.15)
+    assert ([e["i"] for e in ex] == [0, 1]) == kept and why["cube: zero presses kept"] == int(kept)
+    ex, _ = D.level_examples(lvl, vocab, pins, keep_zero_press_cube=True, zero_press_cube_keep_rate=0.0)
+    assert [e["i"] for e in ex] == [0, 1]                                 # the flag means "keep all"
+
+
+def test_levels_per_band_stops_each_band_at_its_cap(tmp_path):
+    import gzip
+    import importlib.util
+    from collections import Counter
+    spec = importlib.util.spec_from_file_location("export_pathgrid_data", ROOT / "scripts" / "export_pathgrid_data.py")
+    ex = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ex)
+    bands = ["easy"] * 2 + ["hard"] * 5 + ["auto"] * 3 + ["demon"] * 4 + ["hard"] * 3
+    part = tmp_path / "part.jsonl.gz"
+    with gzip.open(part, "wt", encoding="utf-8") as f:
+        for k, b in enumerate(bands):
+            f.write('{"level_id":%d,"stars":4,"band":"%s","sections":[{"band":"x"}]}\n' % (k, b))
+    seen = Counter()
+    got = [ex.band_of(line) for line in ex._lines([part], None, 3, C.BANDS, seen)]
+    assert Counter(got) == {"easy": 2, "hard": 3, "demon": 3} and seen == Counter(got)
+    assert ex.band_of('{"level_id":1, "band": "insane", "x":1}') == "insane"
+    # stops reading once every band is full
+    seen = Counter()
+    assert len(list(ex._lines([part], None, 1, ("easy", "hard"), seen))) == 2
+    assert len(list(ex._lines([part], None, None))) == len(bands)       # no cap: every level

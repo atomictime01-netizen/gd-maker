@@ -260,6 +260,16 @@ def static_activity(sec: dict) -> float:
     return hz / max(seconds, 0.1)
 
 
+def keep_by_hash(key: str, rate: float) -> bool:
+    """Deterministic keep/drop with probability ``rate``: the key's SHA-1 as a number in [0, 1). The same key always
+    gives the same answer, in any process (no random generator shared between workers)."""
+    if rate >= 1.0:
+        return True
+    if rate <= 0.0:
+        return False
+    return int(hashlib.sha1(key.encode("utf-8")).hexdigest()[:8], 16) / 16 ** 8 < rate
+
+
 def spread(items: list, n: int | None) -> list:
     """At most n items picked evenly over the whole list (first and last kept), not the first n."""
     if n is None or len(items) <= n:
@@ -298,12 +308,16 @@ def tr_of(row: dict, prev_row: dict | None, prev_sec: dict | None) -> tuple[str,
 
 def level_examples(lvl: dict, vocab, pins: C.PinIndex, modes=("cube", "ship"), time_limit: float = 20.0,
                    max_sections: int | None = None, cap_per_level: int | None = None,
-                   keep_zero_press_cube: bool = False) -> tuple[list[dict], Counter]:
+                   keep_zero_press_cube: bool = False,
+                   zero_press_cube_keep_rate: float = 0.0) -> tuple[list[dict], Counter]:
     """All examples of one level, with INT and TR computed among them. Returns (examples, counts of what happened).
 
     max_sections: only the first n candidates (quick tests). cap_per_level: at most n candidates picked evenly over
     the level, so late drops and climaxes count as much as the opening. Cube sections whose comfortable run needs no
-    press are dropped unless keep_zero_press_cube (an empty stretch teaches nothing about play)."""
+    press are kept at zero_press_cube_keep_rate (0 drops them all, 1 keeps all; keep_zero_press_cube is the same as
+    1.0): a few teach which shapes need no press, all of them would flood the set with empty stretches. Which ones
+    are kept is decided by keep_by_hash, so every run and every worker keeps the same ones."""
+    zp_rate = 1.0 if keep_zero_press_cube else float(zero_press_cube_keep_rate)
     why = Counter()
     band = lvl.get("band")
     if band not in C.BANDS:
@@ -341,9 +355,11 @@ def level_examples(lvl: dict, vocab, pins: C.PinIndex, modes=("cube", "ship"), t
             why[f"{mode}: not played"] += 1
             continue
         st = steps_of(tr, sec["length"])
-        if mode == "cube" and st["presses"] == 0 and not keep_zero_press_cube:
-            why["cube: zero presses"] += 1
-            continue
+        if mode == "cube" and st["presses"] == 0:
+            if not keep_by_hash(f'{lvl.get("level_id")}:{lvl.get("creator")}:{sec["i"]}', zp_rate):
+                why["cube: zero presses"] += 1
+                continue
+            why["cube: zero presses kept"] += 1
         gr = grid_of(sec, lay, tr, st, vocab, pins)
         if gr is None:
             why[f"{mode}: pin outside the vocabulary"] += 1

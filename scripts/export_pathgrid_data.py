@@ -16,6 +16,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import sys
 import time
 from collections import Counter
@@ -33,33 +34,53 @@ FORBIDDEN = ("level_id", "level_name", "name", "creator", "player_id", "user", "
 _W: dict = {}
 
 
-def _init(vocab_json, modes, time_limit, cap_per_level=None, keep_zero_press_cube=False):
+def _init(vocab_json, modes, time_limit, cap_per_level=None, keep_zero_press_cube=False, zero_press_rate=0.0):
     from gdmaker.learned import contract_v2 as C
     from gdmaker.learned import pathgrid as pg
     v = pg.Vocab(vocab_json)
     _W.update(vocab=v, pins=C.PinIndex.from_vocab(v), modes=modes, time_limit=time_limit,
-              cap_per_level=cap_per_level, keep_zero_press_cube=keep_zero_press_cube)
+              cap_per_level=cap_per_level, keep_zero_press_cube=keep_zero_press_cube, zero_press_rate=zero_press_rate)
 
 
 def _work(line: str):
     from gdmaker.learned import dataset_v2 as D
     lvl = json.loads(line)
     ex, why = D.level_examples(lvl, _W["vocab"], _W["pins"], modes=_W["modes"], time_limit=_W["time_limit"],
-                               cap_per_level=_W["cap_per_level"], keep_zero_press_cube=_W["keep_zero_press_cube"])
+                               cap_per_level=_W["cap_per_level"], keep_zero_press_cube=_W["keep_zero_press_cube"],
+                               zero_press_cube_keep_rate=_W["zero_press_rate"])
     creator = str(lvl.get("creator") or "")
     # the creator leaves the worker only as a hash, for the overlap check; it is never written
     return D.creator_split(creator), hashlib.sha1(creator.encode()).hexdigest()[:16], ex, why
 
 
-def _lines(parts, max_levels):
+BAND_RE = re.compile(r'"band"\s*:\s*"([^"]*)"')
+
+
+def band_of(line: str) -> str | None:
+    """The level's band, read from the start of its JSON line without parsing the sections."""
+    m = BAND_RE.search(line, 0, 400) or BAND_RE.search(line)
+    return m.group(1) if m else None
+
+
+def _lines(parts, max_levels, per_band=None, bands=(), seen=None):
+    """Level lines in part order. With per_band, a level is passed on only while its band (one of bands) has fewer
+    than per_band levels, and reading stops once every band is full. seen (a Counter) gets the levels per band."""
     n = 0
+    seen = seen if seen is not None else Counter()
     for part in parts:
         with gzip.open(part, "rt", encoding="utf-8") as f:
             for line in f:
                 if max_levels is not None and n >= max_levels:
                     return
+                if per_band is not None:
+                    b = band_of(line)
+                    if b not in bands or seen[b] >= per_band:
+                        continue
+                    seen[b] += 1
                 n += 1
                 yield line
+                if per_band is not None and all(seen[b] >= per_band for b in bands):
+                    return
 
 
 def main() -> int:
@@ -73,7 +94,11 @@ def main() -> int:
     ap.add_argument("--cap-per-level", type=int, default=None,
                     help="at most this many candidate sections per level, picked evenly over the level")
     ap.add_argument("--keep-zero-press-cube", action="store_true",
-                    help="keep cube sections that need no press (dropped by default)")
+                    help="keep every cube section that needs no press (same as --zero-press-cube-keep-rate 1)")
+    ap.add_argument("--zero-press-cube-keep-rate", type=float, default=0.15,
+                    help="share of no-press cube sections kept, chosen by a hash of level and section (0 drops all)")
+    ap.add_argument("--max-levels-per-band", type=int, default=None,
+                    help="at most this many levels of each band (easy ... demon); other bands are skipped")
     ap.add_argument("--shard-size", type=int, default=5000)
     ap.add_argument("--out", default=str(ROOT / "data" / "learned" / "s7_full"))
     ap.add_argument("--summary", default=None, help="also copy the summary here")
@@ -105,10 +130,12 @@ def main() -> int:
             shard[split] += 1
             buf[split] = []
 
+    band_seen = Counter()
     t0 = time.time()
     with Pool(args.workers, initializer=_init, initargs=(vocab_json, tuple(args.modes), args.time_limit, args.cap_per_level,
-                                                       args.keep_zero_press_cube)) as pool:
-        for split, chash, ex, w in pool.imap(_work, _lines(parts, args.max_levels), chunksize=1):
+                                                       args.keep_zero_press_cube, args.zero_press_cube_keep_rate)) as pool:
+        for split, chash, ex, w in pool.imap(_work, _lines(parts, args.max_levels, args.max_levels_per_band, C.BANDS, band_seen),
+                                                   chunksize=1):
             why.update(w)
             levels[split] += 1
             if not ex:
@@ -152,7 +179,7 @@ def main() -> int:
     summary = {
         "schema": C.SCHEMA, "seconds": round(time.time() - t0), "args": {k: v for k, v in vars(args).items()},
         "parts_read": [p.name for p in parts][:3] + (["..."] if len(parts) > 3 else []),
-        "levels_read": dict(levels), "examples": dict(n_split),
+        "levels_read": dict(levels), "examples": dict(n_split), "levels_passed_per_band": dict(band_seen),
         "creators": {"train": len(creators["train"]), "val": len(creators["val"]),
                      "overlap": len(creators["train"] & creators["val"])},
         "what_happened": dict(sorted(why.items())),

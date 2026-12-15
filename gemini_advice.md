@@ -1,8 +1,20 @@
 # Gemini Architectural Advice & Prototype Blueprint — `gd-maker`
 
+> **Updated:** 2026-12-15 (post-Slice 1 in-game playtest of `pixelland_s1.gdlvl`; see **Part 5 & Part 6** for the active next-phase guidance).  
 > **Audience:** Claude Code and the developer.  
-> **Status:** Design review + detailed prototype specification. Nothing in `gdmaker/` has been edited yet; treat every new claim below about GD 2.2091 runtime behaviour as `[ASSUMPTION]` until verified by tests/playtests per `CLAUDE.md`.  
-> **Codebase verified against:** `gd-maker` as of handover `2026-12-01` (`HANDOVER.md`, `SPEC.md`, `docs/M5_REDESIGN.md`, `gdmaker/generate/{baseline,terrain,copy,section_tokens}.py`, `gdmaker/data/{sections,source}.py`, `gdmaker/decorate/place.py`, `kaggle/m5r_section_model.py`).
+> **Status:** Parts 1–4 are the original architectural post-mortem and v0 prototype spec (superseded in implementation details by Claude's refined `docs/TRAJECTORY_PLAN.md`, which succeeded on Slice 0 and Slice 1). **Parts 5 and 6** are the active, code-grounded blueprint for **Slice 1b (Cube Pacing & Orbs/Pads)** and **Slice 2 (Modes & Multi-Speed)**.  
+> **Rule respect:** Nothing in `gdmaker/` was modified by Gemini; treat all unmeasured claims as `[ASSUMPTION]` until verified per `CLAUDE.md`.
+
+---
+
+## Snapshot: What Is Proven as of 2026-12-15
+
+`docs/TRAJECTORY_PLAN.md §9–11` and `playtests/2026-12-15_trajectory_s1.md` confirmed the trajectory-first direction works:
+- **Bars T1–T7 all passed** across all 5 benchmark songs on branch `trajectory` (copy mode safely untouched at tag `copy-c1`).
+- **100% first-build pass rate** (`23/23` stretches across 5 songs), `269–317` gameplay objects per 100 blocks using only `playtest-ok` full-grid blocks, zero copied geometry, zero T7 traps.
+- **First in-game playtest (`pixelland_s1.gdlvl`):** *"not bad, just too simple"* — nothing unfair, no invisible floors, nothing off-beat.
+
+**Jump directly to [Part 5](#part-5-slice-1b--fixing-too-simple-2026-12-15) for the active next steps.**
 
 ---
 
@@ -411,13 +423,92 @@ Follow `CLAUDE.md`'s rule: **small vertical slices, pre-registered pass marks be
 
 ---
 
-## Quick Checklist for Claude When Starting Implementation
+## Part 5: Slice 1b — Fixing "Too Simple" (2026-12-15)
 
-1. Read `HANDOVER.md`, `CLAUDE.md`, and this file (`gemini_advice.md`).
-2. Confirm with the developer which track to run first:
-   - **Track A (Immediate polish):** Apply Part 2.1 (`copy.py` double-validation fix) + generate the 4 diagnostic `.gdlvl` files from Part 2.3 to kill the black d2 decoration bug once and for all.
-   - **Track B (Dynamic generation reboot):** Start **Slice 0** (`gdmaker/timemap.py` + minimal Cube `gdmaker/generate/trajectory.py` + `tests/test_trajectory.py`) and verify on Synthetic 128 + RAIZHELL before expanding.
-3. Remember Windows gotchas (`CLAUDE.md`):
-   - Always check `sim.engine_available("cpp")` — rebuild `%LOCALAPPDATA%\gdmaker\simcore` via `scripts\build_simcore.ps1` if Smart App Control blocks it.
-   - Never import `torch` locally; keep everything in pure Python + NumPy + `gdsim_*.dll`.
-   - Never touch `..\sonora` without explicit developer approval for the specific change.
+### 5.1 Root Cause of "Too Simple" in `pixelland_s1.gdlvl`
+`playtests/2026-12-15_trajectory_s1.md` confirmed the trajectory engine works cleanly in-game (zero unfair deaths, zero invisible floor holes, synced on the beat), with one clear design gap: **only 89 cube presses in 157 s (`0.57` clicks/s, median 1.56 s between clicks), 0 orbs, and 1 pad**.
+
+Reading `gdmaker/generate/trajectory/generator.py`, `stretch.py`, and `configs/generate_trajectory_s1.json` reveals the three exact bottlenecks:
+
+1. **Accent-only `pick_hits()` starved click density:**
+   - `cube.accents.taps_per_s` is still `[0.1, 0.9]` with `density_curve: 2.0` (`generate_trajectory_s1.json:39-47`). At moderate energy (`w = 0.5`), the target is `0.1 + 0.8 * 0.25 = 0.30` clicks/s (1 click every 3.3 s).
+   - `pick_hits()` (`generator.py:42-50`) refuses any beat without a sharp onset spike (`max(acc, low) < min_accent`) and penalizes offbeats (`offbeat_penalty: 0.15`).
+   - **Developer direction (2026-12-15):** Use the music analysis as a **reference for pacing, groove, and energy**, not a strict 1-to-1 filter on isolated librosa onset peaks. Fast/energetic sections should carry steady rhythmic click flow even when individual beats don't spike above `min_accent`.
+2. **`orb_pairs` got zero triggers across all 5 songs:**
+   - `stretch.py:183-185` only triggers `_orb_pair` when two consecutive hits are inside `orb_pairs.gap_s = [0.30, 0.46]` s. Because `pick_hits()` averaged `1.56 s` between hits, almost no consecutive hits fell inside `[0.30, 0.46]` s.
+3. **Pads were hard-locked to drops only:**
+   - `stretch.py:209` (`if is_pad and hit.kind != "drop": continue`) prevented any non-drop pad from ever being placed, leaving Pixelland (3:54) with **1 pad total**.
+
+### 5.2 Do NOT Tighten Below 70 ms Yet
+Pixelland s1 *already* has a tighter median tap window (`242 ms`) than Stereo Madness (`392 ms`). Lowering the `sm` band below `70 ms` creates frustrating, memorization-heavy levels rather than exciting ones. Real Hard/Harder GD gameplay feels lively because of **click density (`1.0–1.8` clicks/s), rhythmic chains, orbs/pads, vertical contrast, speed changes (`2x`), and mode variety**—keep `band = "sm"` (`70 ms`).
+
+### 5.3 Concrete Slice 1b Changes (Cube Pacing + Orbs/Pads + Richer Shapes)
+
+1. **Groove-Reference Hit Picker (`gdmaker/generate/trajectory/generator.py` + `configs/generate_trajectory_s1b.json`):**
+   - Raise `taps_per_s` to `[0.55, 1.8]` (or configurable per difficulty preset) and flatten `density_curve` from `2.0` to `1.1–1.2` so mid-energy verses stay lively instead of collapsing to `0.3` taps/s.
+   - Lower `offbeat_penalty` from `0.15` to `0.05`.
+   - **Add a `groove_fill` stage inside `pick_hits()`** (after picking strong accents, before `_fill_hits` emergency gaps):
+     - In stretches where local click density is below `_target_taps_per_s(t)` (especially when `intensity(t) >= 0.40`), promote regular grid **beats** (preferring downbeats, then beats 2/3/4) up to the target density **even if `max(acc, low) < min_accent`**, marked `Hit(t, "groove", score)`.
+     - In high-energy stretches (`intensity(t) >= 0.60`), also promote intentional **close pairs** on the beat/half-beat grid (`dt` inside `[0.30, 0.52]` s—which covers consecutive beats at 115–200 BPM and beat+half-beat syncopations) so `chain` and `_orb_pair` regularly fire!
+     - Keep all hits snapped to the song's beat/half-beat grid so every click still *feels* locked to the groove, while eliminating dead 1.6 s stretches.
+
+2. **Unlock Orbs (`gdmaker/generate/trajectory/stretch.py`):**
+   - Widen `orb_pairs.gap_s` slightly from `[0.30, 0.46]` to `[0.28, 0.52]` (still verified by `_orb_pair`'s simulator + jitter checks!) so consecutive beats on 115–130 BPM tracks (`0.46–0.52 s`) can become jump-to-orb pairs as well as faster tracks.
+   - Keep `yellow_orb` (`ID 36`, `playtest-ok`); ensure `_orb_pair` is attempted whenever a close pair occurs in a standing start, targeting at least ~3–8 orb pairs on a full song so orbs can finally be playtested in-game.
+   - Add a **multi-orb / orb-after-step** option only after basic `yellow_orb` pairs pass in-game playtesting.
+
+3. **Unlock Pads (`gdmaker/generate/trajectory/stretch.py` + `motifs.py`):**
+   - Remove the hard gate `if is_pad and hit.kind != "drop": continue` (`stretch.py:209`).
+   - Keep drops at high pad priority (`w *= 1000.0`), and allow non-bypassable calibrated pads (`yellow_pad 35`, `pink_pad 140` — both `playtest-ok`) on regular downbeats/climbs with a controlled weight (e.g. `pad_regular_weight: 0.25`, cooldown ≥ 6 s between pads, only when `row <= 3` so pads launch *up* onto high terraces).
+   - Keep all T7 readability invariants (`_jump_does_it` rejects bypassable pads; zero hazards on/above pad arc).
+
+4. **Richer Cube Shapes (all `playtest-ok`: `block 1`, `spike 8`, `yellow_orb 36`, `yellow_pad 35`, `pink_pad 140`):**
+   - Raise `max_chain` from `4` to `6` so energetic phrases flow through 3–5 consecutive beat jumps/stairs instead of resetting to flat walking every 2 clicks.
+   - Add **landing-spike / tight-terrace motifs** (`p2u1_s1` or `u1` followed immediately by `s1` via chain) and **2-row pit climbs** (`p2u2`, kept only if `calibrate.py` confirms window ≥ 100 ms and T7 clean).
+   - Keep `min_floor_blocks` tight (`1–2` blocks) so terraces feel architectural and purposeful rather than long flat runways.
+
+5. **Pre-Registered Slice 1b Gate (Quick Turnaround Before Slice 2):**
+   - Run on Pixelland + RAIZHELL first (optionally all 5 songs):
+     - **T1–T7 all still pass** (100% `playtest-ok`, 0 copied pieces, 0 T7 traps).
+     - Cube click rate on Pixelland rises from `0.57` clicks/s to **`1.0–1.6` clicks/s**.
+     - **Orbs ≥ 3** and **Pads ≥ 3** placed and validated on Pixelland/RAIZHELL.
+     - Developer playtests one Slice 1b level (or 60–90 s excerpt) to confirm cube pacing now feels fun and engaging.
+
+---
+
+## Part 6: Slice 2 Blueprint — Shaped Flying/Ball Modes & Multi-Speed
+
+Once the Slice 1b cube playtest feels fun, **Slice 2 is the biggest remaining lever for variety** (replacing the 5 plain baseline ship corridors and constant `1x` speed). Keep strictly to `playtest-ok` objects (`block 1`, `spike 8`, `blue_orb 84`, `yellow_orb 36`, `ship/ball/ufo/wave/cube` portals, `speed_0_5x / 1x / 2x`):
+
+### 6.1 Multi-Speed Inside `gdmaker/generate/trajectory/` (Do Not Edit `gdmaker/plan.py`)
+- Wrap `make_plan()` inside `gdmaker/generate/trajectory/plan.py` to assign per-segment speeds from `intensity` + `drop_at_start`:
+  - Quiet intro/bridge (`intensity < 0.32`): `"0.5x"` or `"1x"`
+  - Verse / build: `"1x"`
+  - High-energy drop (`intensity >= 0.70` or `drop_at_start`): `"2x"`
+- Place the speed portal (`speed_0_5x` 200 / `speed_1x` 201 / `speed_2x` 202) at segment start `x_of_t(t0)`, and calibrate the exact simulator trigger offset in `tests/test_timemap.py` so simulated `p.x` matches `TimeMap.x_of_t(tick / 240.0)` within ≤15 units across speed transitions!
+- `calibrate.py` already keys its cache by `speed` — verify `0.5x`, `1x`, and `2x` motifs calibrate cleanly (remember: 2 spikes at `0.5x` is `75 ms`, 1 spike is safer; 3 spikes only at `2x`).
+
+### 6.2 `playtest-ok` Non-Cube Mode Builders (Inside `gdmaker/generate/trajectory/modes.py`)
+All mode stretches enter via the proven 3-block entry ceiling guard and exit via the proven funnel + `gravity_normal` (10) + `cube_portal` (12), validated with `validate_quick` (narrow search `input_period=4` first) so runtime stays well under T6 (`≤ 10 min`):
+
+1. **Shaped Ship (`ship_portal` 13, 10-block corridor rows `0..9`):**
+   - Compute a smooth target altitude curve `y_target(t)` from SONORA's `intensity(t)` + slow musical phrase waves, clamped to ship climb/dive slope (`|dy/dx| <= 0.55`) inside `row in [2.5, 7.0]`.
+   - Build continuous stepped floor and ceiling terrain (full `ID 1` blocks filled to ground/row 9) leaving a **`3.0–3.5` block gap** (above `sm`'s `2.0` min), with beat-aligned 1-block spikes/teeth on strong downbeats where headroom ≥ `4.0` blocks.
+2. **Wave (`wave_portal` 660, 10-block corridor rows `0..9`):**
+   - Generate a piecewise ±45° zigzag centerline (`|dy/dx| = 1.0`) flipping direction on chosen beats/downbeats while staying inside `row in [2.5, 7.0]`.
+   - Carve stepped full-block floor and ceiling corridors leaving **`3.5–4.0` blocks vertical clearance** (above `sm`'s `3.0` min).
+3. **UFO (`ufo_portal` 111, 10-block corridor rows `0..9`):**
+   - Step `_Engine` forward with a nominal UFO tap script on beats so altitude oscillates cleanly inside `[2.0, 7.5]`; build stepped floor/ceiling + beat gates leaving ≥ `3.0` blocks clearance (above `sm`'s `2.5` min).
+4. **Ball (`ball_portal` 47, 8-block corridor rows `0..7`):**
+   - Alternate floor (`row 0..2`) and ceiling (`row 5..7`) runs where each chosen beat triggers a required gravity flip (spike/pit placed directly behind each flip point so skipping the flip dies). Reuses the exact `calibrate.py` / `chain.py` on-hit replay logic—**Ball is a tap mode, so T2 on-hit sync works on Ball too!**
+   - End with a normal-gravity reset before the cube portal (`CopyGenerator.modes_of` route check).
+
+---
+
+## Current Checklist for Claude (Updated 2026-12-15)
+
+1. Commit the Pixelland s1 playtest log and doc updates on branch `trajectory`.
+2. Implement **Slice 1b** (Part 5 above): groove-reference hit picker (`taps_per_s` raised, flatter curve, groove-fill beats + close pairs), unlock orbs (`gap_s` `[0.28, 0.52]`), unlock non-drop pads (with cooldown + T7 checks), raise `max_chain` to 6, and add richer landing-spike / 2-row motifs.
+3. Re-run Pixelland (and RAIZHELL) with Slice 1b config and send for quick developer playtest to confirm cube pacing now feels fun and lively.
+4. Once Slice 1b feels good in-game, proceed to **Slice 2** (Part 6 above: shaped Ship, Wave, UFO, Ball, and multi-speed `0.5x / 1x / 2x`), keeping `copy.py`, `plan.py`, `baseline.py`, and `sonora` untouched.
+5. After Slice 2 passes T1–T7 and in-game playtests, mine aggregate transition counts from `data/sections/s1/` (**Slice 3**) and—with developer approval—wire `"trajectory"` into `sonora`'s web tab (unlocking public hosting).

@@ -1,8 +1,8 @@
 # Trajectory generator — plan for a new venture (2026-12-15)
 
 Status: **slice 1 passed bars T1-T7 in the simulator on 2026-12-15 (§11), with T2 measured by the on-hit replay
-(developer's decision the same day, D-023). Nobody has played a slice 1 level yet; an in-game check of one level comes
-before slice 2.** Slice 0 passed the same day (§9); decisions
+(developer's decision the same day, D-023). The developer played Pixelland s1 the same day: "not bad, just too simple", nothing unfair
+(playtests/2026-12-15_trajectory_s1.md).** Slice 0 passed the same day (§9); decisions
 A, B (option 2) and C were taken by the developer the same day (§5, D-022). Work is on the branch `trajectory`; the tag `copy-c1` marks the last commit before
 it. Written after reviewing `gemini_advice.md` (this repo, the workspace root and
 `..\sonora`) against the code. Every Gemini claim used here was checked in the code or docs; where it was wrong
@@ -272,5 +272,6 @@ Pixelland had 85/89 and would fail; item 4 below says why that measure was repla
    computed by `traj_eval.py`). So the terrain is on the beat. The developer decided the same day that T2 is the
    on-hit replay (D-023); `sync.measure`'s numbers stay in the report beside it.
 
-**Not shown yet:** how any of this plays in the game (no slice 1 level has been played), flying modes beyond the
+**In the game (2026-12-15):** Pixelland s1 played, "not bad, just too simple", nothing unfair reported
+(playtests/2026-12-15_trajectory_s1.md). **Not shown yet:** the other four levels in the game, flying modes beyond the
 baseline ship corridor, speeds other than 1x, decoration.

@@ -130,6 +130,8 @@ generate-j: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --confi
             bash scripts/run_traj_songs.sh configs/generate_trajectory_s1.json s1      # the five test songs, then bars T1-T7 -> runs\traj_eval\s1.json
             .venv\Scripts\python.exe -I scripts\traj_eval.py artifacts\generated\<name>_s1_s0 ...   # bars T1-T7 on finished levels
             .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_trajectory_s1b.json --name "<Song> s1b" --song-id <id>   # slice 1b: denser cube, half-beat orb pairs, more pads (TRAJECTORY_PLAN §12)
+mine:       .venv\Scripts\python.exe -I scripts\mine_blueprints.py steps --workers 4   # D-024 step B1: every rated cube section labelled press by press -> data\blueprints\s1_steps.jsonl.gz (~3 min)
+            .venv\Scripts\python.exe -I scripts\mine_blueprints.py report              # per-band shares -> runs\blueprints\b1_report.json
 calibrate:  .venv\Scripts\python.exe scripts\make_copy_calibration.py      # stretched blocks + ground spikes, for an in-game check -> artifacts\copy_calibration\
 generate-t: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_terrain_r1.json --name "<Song> r1" --song-id <id>   # terrain mode from rated levels, Stereo Madness limits (before copy mode)
             (configs\generate_terrain_t1.json = t1: same from the unrated v1 library with the easy limits; superseded)
@@ -323,6 +325,15 @@ train:      TBD
   chains. Slice 1's numbers in `runs/traj_eval/s1.json` still carry the old count (90 "presses" = 89 presses + 1 pad).
 - **Calibration rejects windows under 70 ms** (`calibrate.MIN_WINDOW_MS`, slice 1b); before that a 25-42 ms case
   calibrated "ok" and only the composer's 100 ms floor kept it out.
+- **A section's geometry is not its path.** Rated sections carry scenery far from the player; compare heights,
+  ceilings and landings along the replayed path (`gdmaker.data.steps`), never over all of a section's rectangles. A
+  first comparison of "height span" made that mistake and was withdrawn (CREATIVE_PLAN §2). `[VERIFIED 2026-12-15]`
+- **The simulator says which orbs and pads a press used:** `FastSimulator.view(state)["activated"]` holds the indexes
+  into `built.objects` of activated orbs and pads (`touched_rings` only means the player is inside a ring).
+  `[VERIFIED 2026-12-15 gdmaker/data/steps.py]`
+- **27% of played rated cube sections die when their stored comfortable presses are replayed** (8,147 of 29,508
+  normal-size sections, all speeds), and 35% of played cube sections start mini or upside down. Mining from the
+  section dataset sees the rest only. `[VERIFIED 2026-12-15 scripts/mine_blueprints.py]`
 - **RAIZHELL's audio moved** to `C:\Users\atomi\Downloads\Music\Songs\` (2026-12-15); `run_copy_songs.sh` still names the old place, `run_traj_songs.sh` the new one (override with `RAIZHELL=...`).
 - **A cube jump at 1x (one-tick press, flat ground):** apex 63.8 units above the floor after 51 ticks, lands 133.7 units (103 ticks, 0.43 s) after the press. `[VERIFIED 2026-12-15 simulator replay]`
 - sonora wall time is 21–69 s per song, mostly process start-up (the 228 MB ffmpeg build takes ~7 s to start, Python imports ~12 s). `[VERIFIED 2026-11-22]`

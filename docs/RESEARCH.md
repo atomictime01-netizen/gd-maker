@@ -676,8 +676,16 @@ Branch `trajectory`; copy mode untouched (tag `copy-c1`). Plan and bars: `docs/T
 **Rated cube sections against s1b (2026-12-15, CREATIVE_PLAN §2)** `[VERIFIED 2026-12-15 section dataset s1:
 26,174 cube sections at 1x, normal size, simulator pass, at least 1.5 s, from 10,968 rated levels]`: required presses
 per second (median) 0.88 (normal), 0.81 (hard), 0.85 (harder); s1b 0.98. Press gaps under 0.35 s are 24-25% in every
-band, s1b 3%; gaps of 1 s or more 15-21%, s1b 38%. Median height span of a section 10-12 blocks; s1b's path uses 5-6
-rows. So the press count was not what made s1 "too simple"; the rhythm mix and the use of height are.
+band, s1b 3%; gaps of 1 s or more 15-21%, s1b 38%. So the press count was not what made s1 "too simple"; the rhythm
+mix is. (Withdrawn the same day: "median height span of a section 10-12 blocks; s1b's path uses 5-6 rows" compared all
+of a section's geometry, scenery included, with s1b's path. Step B1 below measures height along the path.)
+
+**Step B1: what rated cube gameplay is made of, press by press (2026-12-15, CREATIVE_PLAN §8)** `[VERIFIED
+scripts/mine_blueprints.py, 17,356 clean train sections of 45,053 tried]`: a quarter of presses use an orb (11% in
+normal, 26% in harder); half of the jumps climb 1-2 rows, a sixth go down; half go over a pit; 18-30% have a ceiling
+within 3 blocks and 13-30% a hazard hanging above; landings (easy-hard) are pillars or narrow steps 25%, ground 22%,
+floating decks 18%, slabs 14%, filled terraces 14%. Gaps: 21% under 0.30 s, 20% 0.30-0.46 s, 26% 0.46-0.75 s.
+27% of sections die when their stored presses are replayed and are left out.
 
 **D-024 (approved by the developer 2026-12-15):** creative generator from mined rated-level design knowledge, a
 phrase composer and an airy clean-grid builder; replaces decision B (filled terraces) and the T4 bar. Context, options

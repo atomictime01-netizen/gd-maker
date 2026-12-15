@@ -1,4 +1,4 @@
-# Creative generator: working plan (revised 2026-12-15; approved by the developer the same day)
+# Creative generator: working plan (revised 2026-12-15; approved by the developer the same day; B1 passed, §8)
 
 Labels as elsewhere: `[VERIFIED <date> <how>]`, `[REPORTED <source>]`, `[ASSUMPTION]` (with how it will be tested).
 Decision record: **D-024, approved 2026-12-15** ("Yes, start B1"): decision B and the T4 bar are replaced as in §7,
@@ -37,7 +37,9 @@ that draft are folded in below.
 
 What rated levels do that s1b does not `[VERIFIED 2026-12-15; RESEARCH "Rated cube sections against s1b"]`:
 presses per second are similar (rated 0.81-0.88, s1b 0.98), but rated levels mix quick doubles (24-25% of gaps under
-0.35 s; s1b 3%), beats and pauses, and use 10-12 blocks of height per section (s1b's path: 5-6 rows).
+0.35 s; s1b 3%), beats and pauses. (A first version of this line also compared height: "10-12 blocks per section
+against s1b's 5-6 rows". That compared the height of everything in a rated section, scenery included, with the height
+of s1b's path, and is withdrawn; B1 below measures height changes along the path instead.)
 
 ## 3. The design in one picture
 
@@ -99,3 +101,59 @@ the train split only and writes no level IDs, names or geometry.
 2. The order: **B1 (measure) before A (build)**, so the builder's topology weights come from rated levels.
    Gemini's order is A first; B1 is a few hours and keeps us from guessing.
 3. Commit slice 1b, the playtest log and these documents (including Gemini's two) on the branch `trajectory`.
+
+## 8. Step B1 result (2026-12-15): passed
+
+`[VERIFIED 2026-12-15 scripts/mine_blueprints.py steps + report -> data/blueprints/s1_steps.jsonl.gz,
+runs/blueprints/b1_report.json; gdmaker/data/steps.py; tests/test_steps.py; 12 random sections drawn and checked by eye
+in runs/blueprints/b1_check/]`
+
+**How:** every played cube section with presses in the rated levels (45,053, all speeds) was replayed with its stored
+comfortable presses; each press was labelled from the replay (`gdmaker/data/steps.py`): jump or orb (the simulator's own
+list of activated rings), standing height before and after, gap to the next press, what the player lands on, headroom,
+hanging hazards, pit and hazards below; pads apart. 2.5 minutes with 4 workers.
+
+| Outcome | Sections |
+|---|---:|
+| Labelled | 21,311 (train 19,160) |
+| Mini or upside down at the start (not labelled yet) | 15,545 |
+| Stored presses die on replay | 8,147 (27% of those tried; the copy index saw the same effect) |
+| Not every stored press used | 50 |
+
+**Decision point: met.** 17,356 train sections are clean (every landing found on a rectangle) against the bar of
+15,000; 9,163 of them at 1x. Thin spots: easy 240 and normal 846 clean sections, so easy-band numbers rest on few
+levels; sections that die on replay are left out, which may favour simpler sections `[ASSUMPTION: not measured]`.
+
+**What rated cube gameplay is made of** (train split, per press unless stated; "s1b" from Pixelland s1b's report):
+
+| | normal | hard | harder | all bands | s1b |
+|---|---|---|---|---|---|
+| Presses per second (median section) | 0.78 | 0.92 | 0.99 | 0.97 | 0.98 |
+| Gap < 0.30 s / 0.30-0.46 / 0.46-0.75 / 0.75-1.3 / > 1.3 | 16 / 18 / 20 / 29 / 17% | 18 / 18 / 26 / 27 / 12% | 22 / 20 / 28 / 23 / 8% | 21 / 20 / 26 / 24 / 9% | 3 / 0 / 45 / 33 / 18% |
+| Press uses an orb | 11% | 19% | 26% | 24% | 3% |
+| Height change of a jump: up 1-2 / level / down | 54 / 34 / 11% | 52 / 31 / 15% | 52 / 29 / 17% | 51 / 31 / 16% | 25 / 52 / 23% |
+| Jump over a pit (floor drops a block or more) | 44% | 46% | 50% | 48% | |
+| Hazards passed over per jump (mean) | 1.8 | 2.1 | 2.2 | 2.3 | |
+| Ceiling within 3 blocks of the jump's top | 18% | 23% | 30% | 29% | 0% |
+| Hazard hanging within 3 blocks above | 13% | 22% | 30% | 28% | 0% |
+| Gravity flipped (blue orb/pad, portal) | 2% | 4% | 8% | 8% | 0% |
+
+What the player lands on (easy to hard, 0.5x and 1x, landings on structures only, 17,740):
+pillar or narrow step 25%, ground 22%, deck (floating, up to 1.6 blocks thick) 18%, slab 14%, filled terrace 14%,
+thick floating block 6%, bridged deck 3%. Pads per section: the median section has none, the upper quarter 10-24 per
+minute; blue pads (gravity) are 30-45% of pads, yellow 33-55%.
+
+What this means for phase A (the builder):
+
+- **Filled terraces are 14% of landings, not the rule.** s1b lands almost only on filled terraces (decision B). Phase A
+  draws the landing kind from the mix above for the chosen band; "pillar" includes narrow stair steps.
+- **Ceilings and hanging hazards are a fifth of easy-to-hard jumps** and a third of harder ones; s1b has none.
+- **Climbing is done by presses, falling mostly is not:** half of all jumps go up 1-2 rows and a sixth go down
+  (rated players mostly drop by walking off ledges, which needs no press). s1b climbs on a quarter of its jumps.
+- **Rhythm:** a fifth of the gaps are under 0.30 s (mostly orb chains and quick doubles) and a fifth 0.30-0.46 s;
+  s1b has almost none of either. That is phrase work (C1), but the builder must offer shapes for it.
+
+Defined here differently from BLUEPRINT_MINING_SPEC §2.2: no reach filter is needed (labels come from the replayed
+path, not from all geometry); landing kinds add slab, thick floating, into-orb and onto-pad; "pillar" covers narrow
+stair steps; height change is from standing height to standing height. Mini and upside-down sections, and the phrase
+signatures, come in B2.

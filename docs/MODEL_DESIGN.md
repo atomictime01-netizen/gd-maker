@@ -345,3 +345,7 @@ A rule-based generator family beside copy mode (copy mode is untouched and stays
 
 _Earlier failure notes: none._
 
+**Learned two-stage s7 model (2026-12-15, TASK-003):** a path/action transformer and a path-conditioned MaskGIT U-Net;
+schema, sizes, conditioning and the trainer/inference weight contract are in LEARNED_DESIGN_PLAN §11. Built and
+tested locally; not trained (needs the developer's OK for the upload and GPU time).
+

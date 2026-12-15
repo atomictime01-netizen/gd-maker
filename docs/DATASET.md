@@ -287,6 +287,17 @@ The first ship index described below (670 sections, allowed hitbox twins only) w
 - **Record per section:** `key`, `level_id`, `source`, `creator`, `stars`, `band`, `fix`, `length`, `seconds`, `portal_y` (level y of the ship portal that opened the ship part), `starts_at_portal`, `bottom` (level y of the corridor's bottom in the source level), `rects` and `objects` clipped to the corridor (source coordinates, x from the section start), `gap_blocks` (tightest squeeze), `flown`, and for flown sections `entry_y`, `exit_y`, `holds`.
 - **First build** `[VERIFIED 2026-11-30]`: 734 candidates after the static filters, 61 tighter than 2 blocks, 3 undecided by the search, **670 kept from 486 levels** (517 flown and passed; 153 continuations of a ship part, not flown; 1.1 hours; by band: hard 249, harder 140, normal 104, insane 71, easy 59, demon 33, auto 14; median tightest squeeze 3.0 blocks). Filters and what they dropped: M5_REDESIGN §19 "Ship stretches copied too".
 
+## 15b. Two-stage s7 training examples (TASK-003, 2026-12-15)
+
+`scripts/export_pathgrid_data.py` -> `data/learned/<name>/` (git-ignored, local only): `model_config.json`,
+`train_NNN.npz` / `val_NNN.npz` (`gdmaker/learned/dataset_v2.pack`: `cond` [N,10], `yq0`, `fix` (level physics
+settings), `s1_off`/`dy`/`act` (steps), `s2_off` + `solid`/`pin`/`var`/`rot`/`fx`/`fy`/`size` [columns, 40] uint8),
+`export_summary.json`. Sources: cube sections the build played (`sim == "pass"`, own spawn height) and ship sections
+that start at their own portal (flown from its height). Dropped: band "auto", longer than 256 steps, not played, any pin
+outside `runs/learned/pin_vocab_s7.json`. Split by creator (`dataset_v2.creator_split`, one creator in ten to val). No
+level ID, name or creator is written. Uploading it anywhere needs the developer's OK first (CLAUDE.md). Schema and
+measured smoke numbers: LEARNED_DESIGN_PLAN §11.
+
 ## 16. Statistics still to compute (M4)
 
 Per-difficulty metrics on the filtered corpus; measured simulator pass rate on a sample of static levels; one early (2.2-heavy) and one late (≤2.0) 2026 shard to test the shard ↔ era mapping.

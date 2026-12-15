@@ -687,9 +687,54 @@ within 3 blocks and 13-30% a hazard hanging above; landings (easy-hard) are pill
 floating decks 18%, slabs 14%, filled terraces 14%. Gaps: 21% under 0.30 s, 20% 0.30-0.46 s, 26% 0.46-0.75 s.
 27% of sections die when their stored presses are replayed and are left out.
 
+**Phase A: clean grid, floor kinds and ceilings (2026-12-15, CREATIVE_PLAN §9)** `[VERIFIED
+scripts/traj_eval.py runs/traj_eval/a1.json, scripts/measure_structure.py runs/structure/a1.json]`:
+- The floor kind under a motif (filled, 1-block deck, 2-block thick, bridged) does not change any calibrated window:
+  every vocabulary motif measured identically on five kind pairs.
+- Floors on the 30-unit grid with a 25 ms margin rule: Pixelland and RAIZHELL pass T1-T3, T5-T7 with no cell holding
+  two objects (s1b: 285 such cells, 5,346 blocks off the grid). The price: the median hit sits 78-88 ms inside its
+  window instead of 98 ms, the closest 27-28 ms (s1b 50 ms).
+- A stretch playable alone can still fail inside the whole level: RAIZHELL a1's whole-level search pressed 260 ms early,
+  then held a press into an orb, and the next press had 33 ms. Two checks now: no orb pair one held press clears
+  (`chain.held_press_crosses`), and whole-level repair rounds in the generator.
+- Measured like the rated sections: landings 36-46% filled (s1b 89%, rated 11%), ceilings over 25-30% of jumps (rated
+  20%), hazards under a jump 0.9 (s1b 0.5, rated 2.3); no hanging hazard over a jump yet (rated 15%).
+
 **D-024 (approved by the developer 2026-12-15):** creative generator from mined rated-level design knowledge, a
 phrase composer and an airy clean-grid builder; replaces decision B (filled terraces) and the T4 bar. Context, options
 and evidence: docs/CREATIVE_PLAN.md; design: docs/CREATIVE_ARCHITECTURE.md, docs/BLUEPRINT_MINING_SPEC.md.
+
+**Design-first generator (D-025, 2026-12-15):** after phase A's rejection, `gdmaker/generate/design/` composes cube
+stretches from patterns of thin pieces on a ground and a sky layer, and ship stretches as a flight line with five
+kinds of obstacles; the simulator checks each phrase. First 90 s of Pixelland: playable (sm), 685 objects, ten cube
+patterns, tightest tap 142 ms, 53 of 102 taps on their hit (reported only). `[VERIFIED 2026-12-15
+artifacts/generated/pixelland_d0_s0/report.json]` Details: CREATIVE_PLAN §10.
+
+**Step language, L1 cube (2026-12-15, LEARNED_DESIGN_PLAN §8):** rated cube sections written as 12-token steps along
+the player's path (`gdmaker/learned/steplang.py`) and built back by the simulator-guided builder play the same in
+**75.3%** of 490 held-out sections (bar 70%; every speed 74-82%). Three things made the difference, each found from
+pictures of failures: a step must say what its press saves the player from (the section replayed without that press:
+where the player dies), where the player lands (pillars otherwise come back as wide platforms), and gaps must kill
+(spikes under every gap, at the gap's own height). Only 27% of played cube sections can be encoded (mini and
+upside-down starts 36%, presses that die on replay 14%, gravity flips 9%). `[VERIFIED 2026-12-15
+runs/learned/l1_heldout_s7.json]` **The developer rejected the 12 pairs the same day:** watered down, stripped of what
+makes the stretch fun. Measured on 120 "same" sections: near the path the rebuilds keep about a third of the solid
+pieces, three fifths of the hazards and a third of the hanging hazards; their tightest taps are not looser. The press
+count was the wrong fidelity measure (LEARNED_DESIGN_PLAN §8).
+
+**Path-windowed 2D grid, L1-grid (2026-12-15, LEARNED_DESIGN_PLAN §9):** proposed by an outside review after §8. The
+same 1,800 held-out sections drawn into a grid of ±5 blocks around the player's path keep their look (97-100% of solid
+area near the path, 98% of hazards; caves and spike rows intact) but not their play: 59.3% play the same at 15-unit
+cells with the review's 5% rule, 62.8% with rounded edges, 68.0% at 7.5 units (bar 80%). The window alone, with exact
+geometry, keeps 82%: geometry further than 5 blocks from the path closes other routes. Redrawn sections need fewer
+presses (3.1 to 2.6) and orbs (0.95 to 0.67). `[VERIFIED 2026-12-15 runs/learned/l1_grid.json, l1_grid_diag.json]`
+
+**Canonical s7 grid, cube and ship (2026-12-15, LEARNED_DESIGN_PLAN §10; reviewer's decision, developer not yet
+asked):** judged on its own path, the 7.5-unit grid with canonical pins (38 types: hazards by hitbox, saws by radius,
+orbs/pads/portals exact as variants; 100% of 12.7 M pins in parts 31-39) keeps 300 held-out cube sections beatable
+in 96.0% (solids 97.8%, hazards 98.3%) and 92 ship sections flyable in 98.9% (solids 96.3%, hazards 95.8%). Redrawn
+cube sections stay slightly easier (presses 3.03 to 2.67, tightest tap 154 to 163 ms).
+`[VERIFIED 2026-12-15 runs/learned/l1_grid_canonical.json, pin_vocab_s7.json]`
 
 ## 3. Reuse / fork / rebuild
 
@@ -888,6 +933,13 @@ Format: context · options · evidence · decision · revisit if.
 - **Unproven:** the look in the game; whether a free model's choices are better than the rules'; every option's effect on how a level plays (first values). "World class" is the goal the developer set, not something this version can claim.
 - **Revisit if:** the in-game check shows layer, colour or trigger behaviour that differs from the picture; the developer wants the site live; or the options need to steer more than section choice.
 
+### D-025 Design first, beats as a guide (2026-12-15)
+
+- **Context:** phase A (D-024) met every measured bar and was rejected next to Stereo Madness: masses of blocks, no repeated patterns, no sky layer, no quiet, a predictable ship (playtests/2026-12-15_trajectory_a1.md).
+- **Options considered:** (a) rework phase A's builder piece by piece against new numbers; (b) a generator that composes designed patterns and layers first and asks the simulator only whether they are fair (chosen).
+- **Decision (developer, 2026-12-15):** stop measuring jump by jump; beats are a reference point, gameplay design and creativity come first. `gdmaker/generate/design/` builds cube and ship stretches from patterns of thin pieces and ground/sky layers (CREATIVE_PLAN §10). Band `sm` still decides fairness; on-hit sync (D-023) and the phase A margins are reported, not bars.
+- **Revisit if:** the developer finds the designed levels too loose on the music in the game.
+
 ### D-023 Trajectory bar T2 is the on-hit replay (2026-12-15)
 
 - **Context:** slice 1's Pixelland level had 85 of 89 taps "on the beat" by `sync.measure` (D-012), which times taps on the search's raw path. All four misses were the second press of a two-press chain, measured with the first press where the search happened to put it (up to ~190 ms from its hit). Every cube stretch of all five songs survives with each required tap moved exactly onto its hit (RESEARCH §2.28, TRAJECTORY_PLAN §11).
@@ -946,6 +998,11 @@ Format: context · options · evidence · decision · revisit if.
 
 | Date | What | Command | Result |
 |---|---|---|---|
+| 2026-12-15 | s7 pre-Kaggle hardening (TASK-004) | `scripts\export_pathgrid_data.py --max-levels 40 --cap-per-level 8`; `pytest tests/test_pathgrid_pipeline.py` | TR with any i-1 neighbour: steady 26% (was 91%); zero-press cube sections are about half of played cube sections and are now dropped; packed loader, wall-clock LR, AMP, final attribute pass tested. LEARNED_DESIGN_PLAN §11 |
+| 2026-12-15 | Two-stage s7 pipeline, local only (TASK-003) | `scripts\export_pathgrid_data.py --max-levels 200`, `pathgrid_roundtrip.py`, `pathgrid_cpu_bench.py` | 389 examples, 0 creator overlap, no IDs written; labels assembled back: cube 96.9% pass, ship 97.9%; NumPy chunk 1.9 s (8 steps). Not trained. LEARNED_DESIGN_PLAN §11 |
+| 2026-12-15 | Canonical s7 grid, cube + ship (TASK-002) | `scripts\learned_l1_grid.py vocab`, `canonical-check --workers 4` | 38 pin types cover 100% (held-out 99.77%); cube beatable 96.0%, solids 97.8%, hazards 98.3%; ship flyable 98.9%, 96.3%, 95.8%; 667 s. LEARNED_DESIGN_PLAN §10 |
+| 2026-12-15 | L1-grid: path-windowed 2D grid, three variants | `scripts\learned_l1_grid.py offsets`, `run --workers 4`, `pictures --variants c15 s7`; diagnostic scratch script (window only, exact geometry) | bar (a) failed: 59.3% / 62.8% / 68.0% play the same (bar 80%); bar (b) met: 97-100% solids, 98% hazards kept; window alone 82%; 71 min. LEARNED_DESIGN_PLAN §9 |
+| 2026-12-15 | L1 cube: step language fidelity on held-out rated sections | `scripts\learned_l1.py fidelity --per-part 60 --parts 30 --seed 7 --out runs\learned\l1_heldout_s7.json`; `scripts\learned_l1.py pictures --src runs\learned\l1_heldout_s7.json` | 1,800 sampled, 490 encoded, 369 play the same: **75.3%, bar 70% met** (cube); 27% of sections encodable; 12 pairs for the developer in `runs\learned\l1_pictures\`; 178 s. LEARNED_DESIGN_PLAN §8 |
 | 2026-11-30 | Decoration d2 end to end (30 s of RAIZHELL, designed decoration, the model's new brief) | `scripts\generate_level.py "<audio>" --config configs\generate_copy_c1.json --options <options.json> --design-brief <answer.txt> --out <folder>` | passed: playable (sm, simulator), 13 of 13 aimed presses synced, the design 'Voltage Mirage' accepted, 1,290 objects added, validated run unchanged, 156.5 s. The first try stopped at once because the simulator core was blocked again (CLAUDE.md gotcha); `scripts\build_simcore.ps1` fixed it |
 | 2026-11-30 | Web tab, copied decoration, end to end (local sonora on port 8011, frontend copy on 3011, RAIZHELL, first 30 s, hard) | from the page: copied, 2 levels, Generate; reload during the run; server restart after it; then one bare level | both copied levels playable (sm) in the simulator, pending calibration: 13/13 and 10/10 aimed presses, 9 and 8 source levels, 1,315 and 765 copied objects (643 and 167 decoration), 66 s and 177 s to build; exported level checked by a new search (level 1) and by replay of the validated presses (level 2). Page: picture, song strip, source list, install command, zip of both; job picked up again after the reload; listed again after the restart. D-021 |
 | 2026-11-30 | sonora's job runner with a stand-in generator | `backend\.venv\Scripts\python.exe -m pytest tests\test_gdlevels.py` (in `sonora\backend`) | 3 passed: report fields of a copied level, jobs kept across a restart, an interrupted job marked failed |

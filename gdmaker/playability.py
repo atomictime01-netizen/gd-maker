@@ -95,6 +95,14 @@ class _Engine:
     def initial(self):
         return self.s.initial_state()
 
+    def view(self, state) -> dict:
+        """All player fields as a dict (x, y, on_ground, dead, activated, ...), the same on either engine:
+        FastSimulator.view() on the C++ engine, gd-levelgen's ``player_fields`` on the Python one."""
+        if self._view is not None:
+            return self._view(state)
+        from gdgen.sim.fast import player_fields
+        return player_fields(state)
+
     def step(self, state, hold: bool):
         return self.s.step(state, hold)
 

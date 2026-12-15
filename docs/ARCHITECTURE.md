@@ -256,11 +256,15 @@ A separate generator family; copy mode is not touched. Plan, slices and bars: `d
 ```text
 gdmaker/timemap.py  TimeMap: song time <-> level x (constant speed now; piecewise for speed portals later)
 gdmaker/generate/trajectory/
-    terrain.py    Floor(x0, x1, row) and Course -> objects: blocks filled to the ground (full 30x30 blocks, flush at
-                  both ends, the last column overlapping), a spike bed in every gap, spikes standing on floors
+    terrain.py    Floor(x0, x1, row, kind) and Course -> objects: blocks filled to the ground (full 30x30 blocks, flush
+                  at both ends, the last column overlapping), a spike bed in every gap, spikes standing on floors.
+                  Phase A (D-024): Course.grid = floor edges on the 30-unit grid, no two blocks or spikes in one
+                  cell (check); kinds filled / deck / thick / bridged with a spike bed under anything floating;
+                  Course.ceilings (blocks) and Course.hanging (upside-down spikes)
     motifs.py     Motif(gap, dh, top): one press between two standing places; VOCABULARY (slice 0: 14 motifs)
-    calibrate.py  calibrate(name, low_in, low_out, speed) -> Calibration (press_dx, early/late_dx, window_ms,
-                  late_land_dx): the motif alone, spawned standing (built.spawn_y), every press tick tried; cached
+    calibrate.py  calibrate(name, low_in, low_out, speed, kind_in, kind_out) -> Calibration (press_dx,
+                  early/late_dx, window_ms, late_land_dx): the motif alone, spawned standing (built.spawn_y), every
+                  press tick tried; cached. The floor kinds do not change any window (phase A, 2026-12-15)
     compose.py    compose(hits, timemap, x_start, x_end, cfg, rng) -> Composition(course, placed, dropped):
                   anchor = x(hit) - press_dx, kept only if the player stands again before the window opens (slice 0)
     chain.py      ChainSim / measure_chain: the windows of a chain of presses measured as it stands, from where the
@@ -269,18 +273,60 @@ gdmaker/generate/trajectory/
     stretch.py    compose_stretch(hits, timemap, x_start, x_end, cfg, rng) -> Stretch(course, pieces, dropped):
                   rest-to-rest motif, else a measured chain, a pad on a drop, a jump-to-orb pair; ground to ground.
                   A chain/orb press must hold its hit wherever the press before it lands (_holds_with_jitter);
-                  chain and orb trials are cached across re-compositions of a stretch (_MEMO) (slice 1)
+                  chain and orb trials are cached across re-compositions of a stretch (_MEMO) (slice 1).
+                  Phase A (trajectory.grid / topology / ceiling): anchors on the grid with the margin rule
+                  (_Grid), floor kinds drawn per place (_kind_picker), ceilings added at the end; Stretch.notes
+                  carries floor kinds, landings and ceiling counts into the report (trajectory[].phase_a)
+    ceiling.py    add_ceilings(course, pieces, ...): ceilings and hanging spikes where three replays of the stretch
+                  (on the hits, ceiling.spread_ms early and late) leave room; checked by replaying again
+    chain.py      ... held_press_crosses(): can one held press clear a jump-to-orb pair (then the pair is not used,
+                  trajectory.orb_pairs.no_held_press)
+    generator.py  ... repair.whole_level_rounds: the whole level is validated in build(); a cube stretch with a
+                  whole-level failure loses the hit nearest it and is composed again
     generator.py  TrajectoryGenerator(baseline.Generator): baseline plan and ship corridors, pick_hits (accent
                   scoring, density target, min_hit_gap_s, fills), cube stretches validated alone and recomposed
                   without the hit nearest a failure (slice 1)
 scripts/traj_slice0.py   20 s synthetic stretch -> artifacts/trajectory/slice0_s<seed>/ (bars S0-1..S0-5)
 scripts/traj_eval.py     bars T1-T7 from what generate_level.py wrote, plus the on-hit replay (reported, not a bar)
 scripts/run_traj_songs.sh  the five test songs, then traj_eval
+scripts/measure_structure.py  generated cube stretches labelled press by press like the rated sections of step B1
+                         (gdmaker.data.steps.replay_steps + summarise), against rated val sections at 1x
+configs/generate_trajectory_a1.json   creative plan phase A: slice 1b's composer on the airy clean-grid builder
+gdmaker/learned/steplang.py   step language of the learned design generator (LEARNED_DESIGN_PLAN §4, §8): encode a
+                           played rated cube section as steps (12 tokens each, relative to the player), tokens/parse,
+                           decode (simulator-guided builder: rectangles + objects on the 30-unit grid), play, fidelity
+scripts/learned_l1.py      L1 fidelity check (fidelity -> runs/learned/l1_fidelity.json) and the 12 pictures (pictures)
+gdmaker/learned/pathgrid.py   path-windowed 2D grid (LEARNED_DESIGN_PLAN §9-10): solid cells within ±5 blocks of the
+                           player's path plus pins at their usual in-cell offset; canonical pins (Vocab: type by
+                           hitbox, variant = exact orb/pad/portal/slope or saw radius; at most 40 types);
+                           encode, decode, compare (what is kept near the path)
+scripts/learned_l1_grid.py  L1-grid tests: offsets, run, pictures, diag, vocab (-> runs/learned/pin_vocab_s7.json),
+                           canonical-check (cube + ship, -> runs/learned/l1_grid_canonical.json)
+gdmaker/playability.py     _Engine.view(state): player fields on either engine (C++ or Python fallback)
+gdmaker/learned/contract_v2.py  two-stage s7 model schema (LEARNED_DESIGN_PLAN §11): conditions, steps, actions, the
+                           40x128 path-relative grid, PinIndex (canonical pins as model indices), model sizes
+gdmaker/learned/dataset_v2.py   played cube/ship section -> stage-1 steps + stage-2 grid + INT/CAD/TR; creator split;
+                           pack/unpack of .npz shards (no IDs, names or creators)
+gdmaker/learned/infer_v2.py     pure-NumPy stage 1 (cached sampler) and stage 2 (U-Net, MaskGIT with hard keep-out
+                           rules, chunked sections); weight specs = the trainer's; check_parity
+gdmaker/learned/assemble_v2.py  stage-2 arrays + path -> pathgrid layout -> simulator check; best of N
+kaggle/train_pathgrid_v1.py     Kaggle trainer for both stages (PATHGRID_NO_TORCH=1 imports the contract only); exports
+                           stage1/2_weights.npz, model_config.json, parity.npz. Not run yet
+scripts/export_pathgrid_data.py, pathgrid_roundtrip.py, pathgrid_cpu_bench.py   export, label round trip, CPU timing
+gdmaker/generate/design/   design-first generator (D-025, CREATIVE_PLAN §10), cube.placement = "design"
+    check.py      check(objects, x_stand, row, goal_x, goal_row): is a piece of level fair from a standing spot
+                  (a way through, every required tap >= 70 ms, ends standing on goal_row)
+    cube.py       PATTERNS (run, spikes, blocks, pillars, tiles, slabs, chandeliers, ceiling, drop), propose()
+                  parameter sets with call-back twists, choose() by layer and loudness, compose() phrase by phrase
+    ship.py       flight_line(), band(), design(): five obstacle kinds around the line; overrides from repairs
+    generator.py  DesignGenerator(TrajectoryGenerator): cube_stretch / ship_stretch / build with whole-level repair;
+                  report["design"] per stretch, trajectory-style logs for traj_eval
+configs/generate_design_d1.json   the design generator on the a1 plan settings
 configs/generate_trajectory_v1.json   slice 0
 configs/generate_trajectory_s1.json   slice 1: whole songs (cube.placement = "trajectory")
 ```
 
-- **Contract:** every rest-to-rest motif's window centre is at x(hit) exactly, every chain press within `chain_tolerance_units`; the composed terrain passes `Course.check` (no overlaps, no floor or gap under its minimum width); only `playtest-ok` objects (block 1, spike 8, yellow pad 35); every cube stretch starts and ends on the ground.
+- **Contract:** every rest-to-rest motif's window centre is at x(hit) exactly, every chain press within `chain_tolerance_units` (with `trajectory.grid` on: every press's window holds its hit at least `grid.margin_ms` inside both edges instead, the centre up to half a block off); the composed terrain passes `Course.check` (no overlaps, no floor or gap under its minimum width); only `playtest-ok` objects (block 1, spike 8, yellow pad 35); every cube stretch starts and ends on the ground.
 - **`generate_level.py`:** `cube.placement == "trajectory"` builds a `TrajectoryGenerator` and validates the whole level with `validate_quick` (narrow search first); the report gains `trajectory` (per cube stretch: pieces, chains, free hits, repairs). Every other config dispatches and validates exactly as before.
 
 ### Planned (not built)

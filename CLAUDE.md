@@ -130,6 +130,20 @@ generate-j: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --confi
             bash scripts/run_traj_songs.sh configs/generate_trajectory_s1.json s1      # the five test songs, then bars T1-T7 -> runs\traj_eval\s1.json
             .venv\Scripts\python.exe -I scripts\traj_eval.py artifacts\generated\<name>_s1_s0 ...   # bars T1-T7 on finished levels
             .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_trajectory_s1b.json --name "<Song> s1b" --song-id <id>   # slice 1b: denser cube, half-beat orb pairs, more pads (TRAJECTORY_PLAN §12)
+generate-a: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_trajectory_a1.json --name "<Song> a1" --song-id <id>   # D-024 phase A: clean grid, floating floors, ceilings (4-7 min a song)
+            .venv\Scripts\python.exe -I scripts\measure_structure.py artifacts\generated\<name>_s0 ... --out runs\structure\<tag>.json   # cube stretches labelled like the rated sections, compared with rated val sections at 1x (~2 min)
+generate-d: .venv\Scripts\python.exe scripts\generate_level.py "<audio>" --config configs\generate_design_d1.json --name "<Song> d1" --song-id <id>   # D-025 design-first generator: patterns, ground and sky layers, varied ship (90 s of Pixelland: ~2 min)
+learned-l1: .venv\Scripts\python.exe -I scripts\learned_l1.py fidelity --per-part 60 --parts 30 --seed 7 --out runs\learned\l1_heldout_s7.json   # step language: rated cube sections encoded, rebuilt, played (~3 min)
+            .venv\Scripts\python.exe -I scripts\learned_l1.py pictures --src runs\learned\l1_heldout_s7.json   # 12 random rated-vs-rebuilt pairs -> runs\learned\l1_pictures\
+learned-grid: .venv\Scripts\python.exe -I scripts\learned_l1_grid.py offsets ; ... run --workers 4 (~70 min) ; ... pictures --variants c15 s7   # L1-grid test (LEARNED_DESIGN_PLAN §9)
+            .venv\Scripts\python.exe -I scripts\learned_l1_grid.py diag --workers 4      # search noise and the cost of the ±5-block window alone (~8 min)
+            .venv\Scripts\python.exe -I scripts\learned_l1_grid.py vocab                 # canonical pin vocabulary from parts 31-39 -> runs\learned\pin_vocab_s7.json (~3 min)
+            .venv\Scripts\python.exe -I scripts\learned_l1_grid.py canonical-check --workers 4   # canonical s7 on 300 held-out cube + 100 ship sections, contact sheet -> .agent-workflow\deliverables\TASK-002\ (§10)
+pathgrid:   .venv\Scripts\python.exe -I scripts\export_pathgrid_data.py --max-levels 200 --workers 4 --out data\learned\s7_smoke   # two-stage s7 examples, smoke (~2.5 min; LEARNED_DESIGN_PLAN §11); full export: no --max-levels, --out data\learned\s7_full
+            (options: --cap-per-level N picks N sections evenly over each level; --keep-zero-press-cube keeps cube sections that need no press, dropped by default)
+            .venv\Scripts\python.exe -I scripts\pathgrid_roundtrip.py --data data\learned\s7_smoke --workers 4   # each example rebuilt from its labels and played, + stage2_view.png (~2 min)
+            .venv\Scripts\python.exe -I scripts\pathgrid_cpu_bench.py      # NumPy inference timing with random weights -> cpu_bench.json
+            kaggle\train_pathgrid_v1.py: NOT RUN. Uploading the export and any GPU run need the developer's OK in chat; the repository keeps NO_GPU = "smoke"
 mine:       .venv\Scripts\python.exe -I scripts\mine_blueprints.py steps --workers 4   # D-024 step B1: every rated cube section labelled press by press -> data\blueprints\s1_steps.jsonl.gz (~3 min)
             .venv\Scripts\python.exe -I scripts\mine_blueprints.py report              # per-band shares -> runs\blueprints\b1_report.json
 calibrate:  .venv\Scripts\python.exe scripts\make_copy_calibration.py      # stretched blocks + ground spikes, for an in-game check -> artifacts\copy_calibration\
@@ -334,6 +348,49 @@ train:      TBD
 - **27% of played rated cube sections die when their stored comfortable presses are replayed** (8,147 of 29,508
   normal-size sections, all speeds), and 35% of played cube sections start mini or upside down. Mining from the
   section dataset sees the rest only. `[VERIFIED 2026-12-15 scripts/mine_blueprints.py]`
+- **A stretch that passes alone can fail inside the whole level** (RAIZHELL a1, 2026-12-15): the whole-level search
+  reaches a stretch on a different path (a press 260 ms early, then a press held into an orb) and the next press had
+  33 ms. The trajectory generator validates the whole level itself since phase A (`repair.whole_level_rounds`) and
+  leaves out orb pairs one held press clears. `[VERIFIED 2026-12-15]`
+- **On the clean grid a hit is not the centre of its window** (phase A, `trajectory.grid`): it is at least
+  `margin_ms` (25 ms) inside both edges; on Pixelland a1 the closest is 28 ms. `sync.measure` then reports ~27 ms
+  median offsets on a level whose on-hit replay passes; read `traj_eval.py`, not that line.
+- **`traj_eval.py` counts cells with two objects and blocks off the grid** (`A_overlapping_cells`,
+  `A_blocks_off_grid`, bar `A_clean_grid`) only inside the stretches the trajectory composer built (2 blocks past a
+  cube portal to 5 blocks before a ship's entry); the ship corridors are the baseline's and were never on the grid.
+- **Design first (D-025, developer 2026-12-15):** gameplay design and creativity decide; beats are a reference point.
+  Do not judge the design generator by on-hit sync or window margins; band `sm` still decides fairness. Look at the
+  level next to Stereo Madness (`runs/design/sample_*`) before reporting numbers.
+- **A design phrase is checked from the last column of the phrase before it, standing on its entry row**
+  (`design.cube._check_phrase`); a check started at the previous phrase's start failed phrases whose presses were fine,
+  because the simulator's path through the earlier phrase differed. `[VERIFIED 2026-12-15]`
+- **Tune the step builder on one sample, judge it on another** (L1, 2026-12-15): the fixes were tried on seed
+  20261215 and the bar was measured on seed 7, which no fix saw. Keep that split when changing `steplang.py`; report
+  the held-out number.
+- **A press only exists because something kills the player without it.** The step builder learned this the hard
+  way: rebuilt sections without the threat (replay without the press, see where the player dies: `steplang.threats`)
+  or with spikes on the ground under a gap 20 blocks up needed no press at all. A generated phrase has the same need.
+- **What lies far from the player's path still shapes play.** Cutting a rated section to ±5 blocks around its path,
+  with exact geometry, changed how 18% of sections play (L1-grid diagnostic, 2026-12-15): roofs and walls out of
+  reach close other routes, and without them the search skips orbs and presses. Any representation that crops to the
+  path must be tested for this.
+- **Read player fields through `playability._Engine.view(state)`, never `eng.s.view(...)`:** only the C++ engine
+  has `view()`; without the DLL `_Engine` falls back to the Python simulator and `eng.s.view` raises
+  `AttributeError` (found by review, TASK-002). `steplang.ENGINE` picks the engine for the step builder; tests set
+  `"python"` to cover the fallback.
+- **Ship sections in the section dataset were never simulated** (`sim` is empty for all 61,987 ship sections of the six rated parts 31-36 counted on 2026-12-15):
+  fly them yourself from their portal's height (`learned_l1_grid.fly`, `build_mode_index.py`).
+- **Ship sections are framed with blocks 2 units thick;** a grid that keeps thin pieces one cell thick makes their
+  near-path solid area several times larger (canonical s7 check). Compare added area with that in mind.
+- **The two-stage s7 model's weight names are a contract:** `kaggle/train_pathgrid_v1.STAGE*_WEIGHT_SPEC` and
+  `gdmaker/learned/infer_v2.stage*_spec` must stay equal (`tests/test_pathgrid_pipeline.py`); change both or neither.
+  Before using trained weights, run `infer_v2.check_parity(<output folder>)` on the trainer's `parity.npz`.
+- **The section dataset's level `band` can be "auto",** which the s7 schema leaves out (24 of 200 smoke levels).
+- **The section search is deterministic:** searching the same section again gave the same presses, orbs and pads in
+  300 of 300 sections. A difference after redrawing is the redrawing, not noise.
+- **A jump pressed while still in the air waits for the landing and leaves from there** (`steplang._takeoff`): find
+  a jump's take-off after the player has stood, not at the press x. Pads throw the player as they touch them, before
+  the player's centre reaches the pad.
 - **RAIZHELL's audio moved** to `C:\Users\atomi\Downloads\Music\Songs\` (2026-12-15); `run_copy_songs.sh` still names the old place, `run_traj_songs.sh` the new one (override with `RAIZHELL=...`).
 - **A cube jump at 1x (one-tick press, flat ground):** apex 63.8 units above the floor after 51 ticks, lands 133.7 units (103 ticks, 0.43 s) after the press. `[VERIFIED 2026-12-15 simulator replay]`
 - sonora wall time is 21–69 s per song, mostly process start-up (the 228 MB ffmpeg build takes ~7 s to start, Python imports ~12 s). `[VERIFIED 2026-11-22]`

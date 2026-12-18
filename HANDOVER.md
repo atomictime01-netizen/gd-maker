@@ -1,4 +1,29 @@
-# HANDOVER — gd-maker as of 2026-12-16
+# HANDOVER — gd-maker
+
+**2026-12-18 update** [VERIFIED git log] TASK-005 steps 1–3 are committed in `eac411f`.
+The developer approved private Kaggle testing and training on 18 December. The CPU smoke run passed local
+parity. Both GPU experiments completed. The Pixelland hybrid passed whole-song simulation and exported
+replay, with strict sync still failing. See [the Astra run record](docs/ASTRA_RUN.md) for current status.
+
+**Later the same day** [VERIFIED 2026-12-18]: Astra's session ended mid-run. Its Werq result was invalid (code edited
+during the run); the rerun `artifacts/generated/werq_flow_r2/` is playable (sm) in the simulator. The developer liked
+Pixelland Hybrid in the game; Flow, Pulse and Werq Flow are unplayed (checklist: `docs/ROADMAP.md`, "Flow levels").
+The trained s7 models pass parity but place almost no objects correctly (typed F1 3% and 14%); drawing sections
+on their own they give spike heaps on bare ground, and their default sampler leaves 82% of cube paths without a
+press (`docs/LEARNED_DESIGN_PLAN.md` §12, "Free generation"). A larger export
+and any further Kaggle use need the developer's new OK. **None of this is committed:** the tree holds 40 changed or
+new files on top of `eac411f`. The workflow with Gemini is at TASK-009 (TASK-007, approved: two sampling
+faults fixed in the s7 decoder, which now draws the right amount of terrain as ragged lumps, still no level design;
+`docs/LEARNED_DESIGN_PLAN.md` §13. TASK-008: a larger training set `data/learned/s7_v2/`, 19,113 examples, exported
+and checked locally, the trainer's v2 settings and the Kaggle folders staged, nothing uploaded or run: §14, approved.
+TASK-009, 2026-12-19: the trainer's schedule (15 + 65 minutes, patience 12) and a generator that draws a whole level
+with the s7 model, `scripts/generate_level.py "<audio>" --s7-direct <model folder>`
+(`gdmaker/learned/song_v2.py`, §15). On the pilot weights 30 s of Pixelland pass band sm in the simulator and look
+like lumps in the air: a pipeline proof, not a level to play. The Kaggle upload of `s7_v2` and the first v2 training
+run still wait for the developer's OK); reports are in `.agent-workflow/claude-reports/`.
+The notes below are historical.
+
+## Snapshot as of 2026-12-16
 
 For whoever picks this project up next: the developer after a break, another person, or a new agent session. It says what exists, what is proven, what is not, and what to do first. It does not repeat the other documents; it points to them.
 
@@ -60,6 +85,7 @@ These folders are git-ignored on purpose (datasets, levels, audio and model file
 | `data/patterns/` | the older piece libraries | `patterns` / `rated-lib` (only needed for the older modes) |
 | `data/blueprints/` | every rated cube section labelled press by press (D-024 B1) | `mine` in `CLAUDE.md` (~3 min) |
 | `data/learned/s7_v1/` | the learned model's v1 training set (5,252 examples, 1.4 MB) and its local Kaggle metadata | the v1 `pathgrid` line in `CLAUDE.md` (35 min; needs `data/sections/s1/`) |
+| `data/learned/s7_v2/` | the v2 training set (19,113 examples, 4.5 MB; contains v1's levels) and its local Kaggle metadata; never uploaded | the v2 `pathgrid` line in `CLAUDE.md` (about 3 h 40 min; needs `data/sections/s1/`) |
 | `data/songs/features/` | beat features of the 289 pilot songs | not needed for generation; more song downloads need the developer's OK |
 | `runs/` | experiment output, Kaggle run folders, trained weights | not needed for generation |
 | `artifacts/` | generated levels, calibration level, pictures | made again by generating |

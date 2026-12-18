@@ -63,16 +63,25 @@ def verify(layout: dict, mode: str, speed: str, fix=(True, True), mini: bool = F
     raise ValueError(f"mode {mode} is not checked yet (v1: cube, ship)")
 
 
-def _score(r: dict) -> tuple:
-    """Order of preference among candidates: passes, then a required press at all, then more presses."""
-    return (bool(r.get("pass")), (r.get("presses") or 0) > 0, r.get("presses") or 0)
+def _score(r: dict, cond: dict, seconds: float) -> tuple:
+    """Prefer measured play at the requested pace. A rest can legitimately have zero presses."""
+    presses = r.get("presses")
+    rate = (.35, 1.1, 2.6, 3.6)[cond["cad"]]
+    target = rate * seconds * (.75 + .125 * cond["int"])
+    if cond["tr"] == C.TRS.index("break"):
+        target *= .5
+    return (bool(r.get("pass")), presses is not None, -abs((presses or 0) - target),
+            r.get("min_window_ms") or 0)
 
 
 def generate(stage1, stage2, cond: dict, yq0: int, n_steps: int, n: int = 6, fix=(True, True),
              rng: np.random.Generator | None = None, steps: int = 8, temperature: float = 1.0,
-             top_p: float = 0.95, verify_layouts: bool = True) -> dict:
+             top_p: float = 1.0, verify_layouts: bool = True, decode_mode: str = "v2",
+             decode_options: dict | None = None) -> dict:
     """Best of ``n`` candidates for one section: {"best": index or None, "candidates": [{"layout", "result",
-    "path"}]}. ``cond`` holds every contract_v2.COND_FIELDS entry as an index."""
+    "path"}]}. ``cond`` holds every contract_v2.COND_FIELDS entry as an index. ``top_p`` is stage 1's (1.0 = no
+    nucleus cut, the default since TASK-007); ``decode_mode`` / ``decode_options`` are stage 2's
+    (infer_v2.Stage2.decode_chunk)."""
     from gdmaker.learned import infer_v2 as I
     rng = rng or np.random.default_rng(0)
     paths = [stage1.sample(cond, yq0, n_steps, rng, temperature, top_p) for _ in range(n)]
@@ -80,7 +89,7 @@ def generate(stage1, stage2, cond: dict, yq0: int, n_steps: int, n: int = 6, fix
     cands = []
     for p in paths:
         g = I.decode_section(stage2, cond, p["yq"], p["act"], ncol, batch=1, steps=steps, temperature=temperature,
-                             rng=rng)
+                             rng=rng, mode=decode_mode, options=decode_options)
         grid = {k: v[0] for k, v in g.items()}
         lay = assemble(grid, yq0, p["dy"], stage2.pins)
         mode = C.MODES[cond["mode"]]
@@ -88,5 +97,7 @@ def generate(stage1, stage2, cond: dict, yq0: int, n_steps: int, n: int = 6, fix
                       upside_down=bool(cond["upside"])) if verify_layouts else {})
         cands.append({"layout": lay, "result": res, "path": p})
     passing = [i for i, c in enumerate(cands) if c["result"].get("pass")]
-    best = max(passing, key=lambda i: _score(cands[i]["result"])) if passing else None
+    from gdmaker.ir.taxonomy import UNITS_PER_SECOND
+    duration = section_length(n_steps) / UNITS_PER_SECOND[C.SPEEDS[cond["speed"]]]
+    best = max(passing, key=lambda i: _score(cands[i]["result"], cond, duration)) if passing else None
     return {"best": best, "candidates": cands}

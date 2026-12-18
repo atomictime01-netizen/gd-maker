@@ -431,3 +431,449 @@ Quiet-PC CPU timing (after the reboot): stage 1 128 steps 0.11 s, one 40x128 chu
 **Known gaps:** the hitbox core is 2 rows for every size and
 mode; act pins are conditioning only (stage 2 is not forced to put an orb where stage 1 pressed one: the simulator
 check catches a mismatch).
+
+## 12. First training runs on Kaggle: pilot and pin16 (2026-12-18, run by another agent)
+
+Record and commands: `docs/ASTRA_RUN.md`. The developer approved the private upload of `s7_v1`, CPU checks and at
+most two free GPU-hours that day `[REPORTED docs/ASTRA_RUN.md]`.
+
+- **Gate passed** `[VERIFIED 2026-12-18, check_parity re-run locally]`: the CPU smoke kernel and both trained
+  checkpoints match the NumPy inference (largest difference 4.8e-6 against 2e-3). The trainer-to-`infer_v2` weight
+  contract holds on real weights.
+- **Pilot** (`runs/astra/trained`, 5 min stage 1 + 14 min stage 2 on a T4, v1 data): path validation loss 0.724,
+  82.99% height-change accuracy; grid validation loss 1.154, 98.23% solid accuracy, **2.27% of pins with the right
+  type** `[REPORTED metrics]`.
+- **pin16** (`runs/astra/trained16`, pin loss weight 4 -> 16): on the same 64 validation sections and masks, typed
+  objects recovered: pilot 10 of 575 (precision 20%, recall 1.7%, F1 3.2%), pin16 79 of 575 (precision 14%, recall
+  13.7%, F1 14.0%; 473 false placements); solid IoU 85% for both `[REPORTED scripts/astra_validate.py]`.
+- **What that means:** the path model and the solid mask learn; the model does not yet place hazards, orbs and pads.
+  Empty cells dominate the grid. This is masked recovery with the true path given, not free generation: **no
+  generated section from these weights has been judged yet** beyond the pace cues used in the "Hybrid" level
+  (CREATIVE_PLAN §11), where the model draws nothing.
+- **Not tried:** the larger export (20-30k examples) both reviewers recommended before spending GPU time; training
+  resampling (`coverage_power`, added to the trainer, off in both runs); the low-band export with smoothed intensity
+  labels (`data/learned/astra_low_cpp`, an experiment that overlaps v1's levels and must not be joined with it).
+- **New in the code:** `learned/music_v2.py` (a song plan to s7 conditions and bounded section requests),
+  `assemble_v2._score` prefers the candidate whose press count fits the requested cadence and intensity (a rest
+  may have zero presses), trainer metric `typed_pin_precision`, exporter options `--bands`, `--smooth-intensity`,
+  `--reserve-test`.
+
+### Free generation from both checkpoints (TASK-006, 2026-12-18)
+
+`[VERIFIED 2026-12-18 scripts/s7_sample_eval.py, local CPU, seed 20261218; numbers in
+.agent-workflow/deliverables/TASK-006/s7_eval_summary.json and s7_eval_summary_topp1.json]` The first judgement of
+sections the models draw themselves: stage-1 path, stage-2 grid, `assemble`, played by the simulator. Cube (80 steps
+from the ground) and ship (64 steps) x easy, hard, insane, demon x 1x, 2x, 3x, 4 candidates a condition = 96
+candidates a checkpoint; the same random seed per condition for both. Two arms: the sampler as `assemble_v2.generate`
+uses it today (`top_p` 0.95), and stage 1 without the nucleus cut (`top_p` 1.0).
+
+| | pilot, default | pin16, default | pilot, stage-1 top_p 1.0 | pin16, stage-1 top_p 1.0 |
+|---|---|---|---|---|
+| candidates that pass (all 96) | 92.7% | 87.5% | 70.8% | 69.8% |
+| conditions with a passing candidate (best of 4) | 24 of 24 | 24 of 24 | 24 of 24 | 23 of 24 |
+| cube: pass | 91.7% | 87.5% | 45.8% | 54.2% |
+| cube: pass **with a required press** (active) | 10.4% | 16.7% | 27.1% | 39.6% |
+| cube: conditions with an active pass (of 12) | 4 | 6 | 9 | 11 |
+| cube: flat path or no press | 85.4% | 83.3% | 25.0% | 16.7% |
+| ship: pass (all of them "active" by the task's rule) | 93.8% | 87.5% | 95.8% | 85.4% |
+
+- **The default pass rate is the pass rate of empty sections.** With `top_p` 0.95, 82% of 600 sampled cube paths
+  a checkpoint have no press (54% at 1x, about 95% at 2x and 3x), against 12-24% in the training sections of those
+  speeds. The path model has not collapsed: without the cut it gives 21% press-free paths and 0.81 presses a second
+  (training sections: 0.59-0.90 by speed). A press start is rare at any single step, so the nucleus cut removes it.
+  **Any use of stage 1 should sample with `top_p` 1.0**; the default in `infer_v2.Stage1.sample` and
+  `assemble_v2.generate` was not changed in this task (it is 1.0 since TASK-007, §13).
+- **Stage 2 does not build terrain.** Solid cells a second in active passing cube sections (top_p 1.0): pilot 26,
+  pin16 9; training sections 128-221. In ship sections: pilot 57, pin16 8; training 204-453. No candidate has a floor,
+  a platform run or a ship corridor; solids come as scattered fragments. The 85% solid IoU of the masked check was
+  earned with most cells given.
+- **Hazards are clutter, and pin16 has far more of it.** Active passing cube sections (top_p 1.0): pilot 3.1
+  hazards a second (training 2.9-9.5), pin16 26.8, most of it overlapping spikes heaped on the ground and in mid-air
+  (one failed pin16 candidate holds 519). pin16's tightest tap is under 70 ms in 10 of its 19 active cube passes (pilot: 3 of 13),
+  so most are outside band `sm`. pin16's higher active rate is bought with clutter, not with design.
+- **Every failure but two is a hazard failure:** of 76 failed candidates over both arms, 74 pass once hazards and
+  saws are removed and 2 (pilot) fail on solids alone. Failed pin16 candidates have 11-18 hazards within 2 blocks
+  before and 4 after the place the search stops; pilot 4-5.
+- **Orbs, pads and portals are not tied to the path.** Cube, top_p 1.0, 48 candidates: stage 1 asked for 27 (pilot)
+  and 30 (pin16) orb or pad events; stage 2 drew 51 and 272 orbs and pads; the passing candidates' paths used 4 and
+  30. pin16 puts mode, gravity or speed portals into 36 of 48 cube sections.
+- **Difficulty:** without the cut, stage 1's press rate follows the band asked (cube, 150 paths a band: easy 0.70,
+  hard 0.77, insane 0.83, demon 0.95 presses a second for pilot; training 0.70, 0.83, 0.79, 0.86). Stage 2's hazard
+  density does not follow it in any arm beyond what 12 candidates a band can show (cube, pilot, top_p 1.0: 3.5, 6.0,
+  5.6, 4.4 a second; training 2.9, 5.6, 7.7, 9.5). CAD is nearly ignored: training sections labelled steady or busy
+  are press-free in 1-2% of cases, the paths asked for them in 21%.
+- **Ship numbers say little.** A ship must press to stay in the air, and the task's "active" rule (a hazard or two
+  solids) is met by a row of spikes on the ground under it. No generated ship section has a corridor; do not read
+  94% as ship gameplay.
+- **Pictures** (same folder): `s7_cube_samples.png`, `s7_ship_samples.png` (a real validation section, then the best
+  candidate of each checkpoint, per band at 1x and 2x), `..._topp1.png` for the second arm, `s7_failures*.png`. Next
+  to the real sections the generated ones are spike heaps on bare ground.
+- **Limits of this check:** 4 candidates a condition, so per-band figures rest on 12 candidates; "pass" is alive
+  at the end, not on stage 1's route (press counts of stage 1 and the simulator agree in 13 of 22 passing pilot cube
+  candidates at top_p 1.0); `assemble_v2.verify` accepts object classes nobody checked in the game.
+- **What it means for the plan:** the weak part is stage 2 (terrain and typed objects), as the masked check said;
+  the path model is usable once sampled without the cut. A pin loss weight alone trades missing objects for clutter.
+  Nothing here supports letting these weights draw level geometry; the design generator stays the baseline.
+
+## 13. Sampling faults, decode v2 and the next training objective (TASK-007, 2026-12-18; local CPU only)
+
+Nothing was uploaded and nothing was trained: both checkpoints of §12 were sampled again with a corrected sampler.
+Files: `.agent-workflow/deliverables/TASK-007/` (`s7_eval_summary_decode_v2.json`, `s7_eval_summary_legacy.json`,
+the picture sheets of both, `cpu_bench_v2.json`).
+
+### What was wrong with the sampling, and what was not
+
+1. **Stage 1, `top_p` 0.95** (§12): now 1.0 by default in `infer_v2.Stage1.sample` and `assemble_v2.generate`.
+2. **Stage 2 revealed the cells it was surest of first, and those are the empty ones.** `[VERIFIED 2026-12-18,
+   tests/test_pathgrid_pipeline.py and a constant-probability model]` With a model that says "solid with probability
+   0.2" for every cell, the old decoder ends with 5.0% solid cells, because each pass keeps the cells that drew
+   "empty" (confidence 0.8) and draws the others again; at 0.1 it ends with 2.1%, at 0.4 with 22%. The trained
+   models themselves are calibrated: with everything masked the pilot's mean solid probability is 11.7% in cube
+   chunks (true share 9.3%) and 11.6% in ship chunks (14.9%); pin16's 8.0% and 10.2%
+   `[VERIFIED 2026-12-18, 30 cube + 30 ship validation chunks]`. The terrain was lost in the decoder, not in the
+   weights.
+3. **A pin loss weight is a bias at sampling time.** A class weight of w in the cross-entropy multiplies the odds
+   of every pin type against "none" by w. Half of the cells masked, expected pins against true pins at the masked
+   cells: pilot (w = 4) 659 against 180 in cube chunks and 1,193 against 465 in ship chunks; with log 4 subtracted
+   from the pin logits 182 against 180 and 353 against 465; pin16 with log 16 subtracted 207 against 180 and 373
+   against 465 `[VERIFIED 2026-12-18, same 60 chunks]`. pin16's spike heaps were this bias, drawn out by sampling.
+4. **Not usable on these weights: "terrain first, pins afterwards".** The review proposed to hide every pin while
+   the terrain is drawn and to place pins on the finished terrain. Neither state occurs in v1 training (solid and
+   pin are always hidden in the same cells, and no loss is taken at known cells). Measured on the pilot
+   `[VERIFIED 2026-12-18, same chunks]`: with every solid given and every pin hidden it expects 11,054 pins where
+   335 are true (3,116 after the weight correction; ship 11,812 against 912) and recovers 0.0-0.3% of them by
+   type; with every pin hidden and half of the solids given, solid accuracy falls from 98.4% to 96.6% and the false
+   solid mass rises from 936 to 3,361 cells (ship 854 to 2,335). In free generation that order floods the grid
+   (probe: 278 solid cells a second in cube sections and 812 in ship sections; real 155 and 270). The decoder can
+   do it (`pins="after"`), and does so on its own only for weights trained for it (below).
+
+### Decode v2 (`infer_v2.Stage2.decode_chunk(mode="v2")`, the default; `mode="legacy"` is the old one, unchanged)
+
+- **Terrain:** the free cells are revealed in a random order (cosine schedule over `steps`); each revealed cell
+  is drawn from the model's own probability at temperature 1, so the share of solid cells is what the model
+  predicts. `patch` > 1 reveals square patches with one random number a patch.
+- **Pins:** for weights trained with one shared mask (`pins="joint"`, what `"auto"` picks for both checkpoints) a
+  cell's pin is drawn in the same pass as its solid, the state the weights know. The loss weight and, for a focal
+  loss, its exponent are taken out of the pin logits first (`pin_prior="auto"` reads them from `model_config.json`
+  `training`, else from `metrics.json`); `pin_min_p` can blank cells where a pin is unlikely.
+- **Rules:** hitbox rows and ground as before; `portal_mode` never drawn (a mode portal inside a cube or ship
+  section changes the mode the section was asked for); non-maximum suppression: of the hazards and saws within
+  `nms_r` = 3 cells of each other only the likeliest stays, and of pins of one other type within 1 cell; pins of
+  the left context always stay.
+- **Polish:** `polish_steps` = 2 passes that hide specks, pinholes and half of the edge cells again and take the
+  model's likelier answer with all the rest known.
+- **Details:** variant, turn, flips and size from one more pass over the finished grid (as before).
+- **Defaults were chosen on the pilot against the real sections' numbers**, 6 conditions x 4 paths, no simulator
+  `[VERIFIED 2026-12-18]`: share of solid cells among the free cells, cube / ship (real 9.9% / 12.9%): cell by cell
+  8.0% / 13.7%; patches of 2: 5.5% / 12.5%; 16 steps instead of 8: 7.3% / 12.4%. Without the polish 14% of the
+  solid cells are specks (real 2%), with it 2-3%. In the first round (2 paths a condition) annealing the
+  temperature from 0.9 to 0.25, as the task suggested, drew 31 solid cells a second in cube sections where
+  temperature 1 drew 50 (a sharpened distribution is the same bias towards "empty"; on the constant-probability
+  model above it ends with 5.7%), and a pin temperature of 0.7 left 0.4 hazards a second where 1.0 leaves 2.9-3.2
+  (real 5.0). So the defaults are `patch` 1, temperatures 1.0, `pin_temp` 1.0; the task's values stay available
+  as options.
+- **Cost:** 8 reveal passes + 2 polish passes + 1 detail pass = 11 forward
+  passes a chunk (old decoder 9; `pins="after"` 14).
+  `[VERIFIED 2026-12-18 scripts/pathgrid_cpu_bench.py --repeats 5 --weights runs/astra/trained, cpu_bench_v2.json]`
+  On the pilot's weights, one 40 x 128 chunk: v2 1.909 s, the old decoder
+  1.569 s, `pins="after"` 2.358 s (target: under 5 s),
+  with a forward pass at 0.167 s. The game was running on the PC; two earlier timings the
+  same evening, with memory nearly full, had a forward pass at 0.47-0.58 s and v2 between 2.8 and 6.0 s a chunk.
+  The figure that does not move with the load is the chunk's time in forward passes of the same minute: v2
+  11.73, old 9.58.
+
+### Before and after (same 24 conditions x 4 candidates, same seeds, stage-1 `top_p` 1.0 in both)
+
+`[VERIFIED 2026-12-18 scripts/s7_sample_eval.py --tag decode_v2, and --decode-mode legacy --tag legacy run right
+after it on the same loaded PC]` The old-decoder run gave the same 96 layouts, verdicts and press counts per
+checkpoint as TASK-006's second arm, so the PC's load did not move a verdict and "old decoder" below is §12's
+`top_p` 1.0 column with the new measures added.
+
+| | pilot, old decoder | pilot, **v2** | pin16, old decoder | pin16, **v2** | real sections |
+|---|---|---|---|---|---|
+| all 96: candidates that pass | 70.8% | 69.8% | 69.8% | 74.0% |  |
+| all 96: pass with real play (TASK-006's rule) | 61.5% | 63.5% | 62.5% | 66.7% |  |
+| cube: pass | 45.8% | 50.0% | 54.2% | 52.1% |  |
+| cube: pass **with a required press** (active) | 27.1% | 37.5% | 39.6% | 37.5% |  |
+| cube: conditions with an active pass (of 12) | 9 | 10 | 11 | 9 |  |
+| cube: flat path or no press | 25.0% | 16.7% | 16.7% | 16.7% |  |
+| cube: active passes with a tap under 70 ms | 3 | 4 | 10 | 6 |  |
+| cube: solid cells a second, every candidate | 21 | 128 | 9 | 61 | 128-221 by band |
+| cube: solid share of the free cells | 1.4% | 8.2% | 0.7% | 4.0% | 9.1-11.3% |
+| cube: hazards a second, every candidate | 4.9 | 5.1 | 26.1 | 6.2 | 2.9-9.5 |
+| cube: solid cells that are specks | 11.9% | 2.9% | 21.4% | 4.0% | 1.6-2.7% |
+| cube: failures by cause | 24 hazards, 2 solids | 15 hazards, 9 solids | 22 hazards | 20 hazards, 2 solids, 1 other objects |  |
+| ship: pass | 95.8% | 89.6% | 85.4% | 95.8% |  |
+| ship: **corridor rate** (task's measure) | 14.6% | 93.8% | 0.0% | 64.6% | 57-79% by band, 72% overall |
+| ship: corridor and pass | 14.6% | 83.3% | 0.0% | 60.4% |  |
+| ship: framed rate (solid above and below) | 0.0% | 14.6% | 0.0% | 0.0% | 16-44%, 37% overall |
+| ship: solid cells a second, every candidate | 55 | 278 | 9 | 121 | 204-453 |
+| ship: solid share of the free cells | 2.6% | 14.1% | 0.5% | 6.4% | 8.5-14.7% |
+| ship: hazards a second, every candidate | 7.8 | 10.7 | 28.7 | 11.0 | 9.7-32.9 |
+
+- **The terrain is there in amount, not in shape.** The pilot now draws 128
+  solid cells a second in cube sections (21 before; real 128-221) and
+  278 in ship sections (55;
+  real 204-453), in pieces of block size (specks 2.9% of the cells, before
+  11.9%). On the sheets these pieces are ragged lumps, mostly hanging in the
+  air: there is still no floor the cube runs on, no platform run and no clean corridor. The amount was a sampling
+  fault; the shape is the model.
+- **The task's ship measure is easy to meet.** A solid within 4 blocks of the path in 30% of the columns holds
+  for 93.8% of the pilot's ship candidates, more than for real ship sections
+  (72%), because lumps anywhere near the path count. The stricter measure (a solid above and below the path in
+  30% of the columns) gives 14.6% for the pilot and
+  0.0% for pin16 against 37% for real ship sections. Read the framed rate.
+- **Hazards are no longer heaps.** pin16 drew up to 519 hazards in one cube candidate
+  with the old decoder and at most 39 now; its rate fell from
+  26.1 to 6.2 a second (real
+  2.9-9.5), and the two checkpoints now sit close together (cube 5.1 and 6.2, ship 10.7 and 11.0 a second), as
+  the weight correction says they should. Hazards are still placed without regard to the terrain (spikes in
+  mid-air): the weights are the same ones that recover 3% and 14% of masked objects by type (§12).
+- **Active cube passes rose for the pilot** (27.1% to
+  37.5%; 13 to 18 of 48) and
+  **fell slightly for pin16** (39.6% to 37.5%),
+  whose earlier rate was bought with clutter (§12): its active passes with a tap under 70 ms went from
+  10 to 6. With 48 cube candidates a checkpoint, a difference of five
+  candidates is within what chance gives.
+- **Solids now cause failures:** 9 of the pilot's 24
+  failed cube candidates fail on the terrain alone (2 of
+  26 before): lumps in the way of the path. The pilot's ship pass rate fell from 95.8% to 89.6% for the same
+  reason and for more hazards near the path.
+- **Orbs and pads are still unrelated to the path:** pilot, cube: stage 1 asked for 27
+  events, stage 2 drew 71, the passing candidates used 5.
+- **pin16 draws half the terrain of the pilot** under the same decoder (cube
+  61 against 128 solid
+  cells a second): its cold-start solid probability is lower too (8.0% against 11.7%). The pilot is the better of
+  the two for terrain.
+- **What it means:** the two sampling faults explain the missing terrain mass and the spike heaps of §12, and they
+  are fixed without training. They do not explain the missing design. These weights still must not draw level
+  geometry; the design generator stays the baseline.
+- **Limits:** as in §12 (4 candidates a condition, "pass" is not stage 1's route, unchecked object classes);
+  the decoder's settings were chosen on the pilot with the same real-section numbers this table reports, on other
+  seeds and without the simulator; `--path-samples 0` was used, stage 1 alone is unchanged from §12.
+
+### The training objective for the next run (in `kaggle/train_pathgrid_v1.py`; NOT uploaded, NOT run)
+
+- **Three ways to mask a chunk**, `CFG["s2_mask_modes"]` = joint 0.2, terrain 0.4, pins 0.4: "joint" is the v1
+  recipe; "terrain" hides every free pin and a share of the solids (what the decoder sees while it draws terrain
+  first); "pins" gives every solid and hides a share of the pins (what it sees while it places pins on finished
+  terrain). The task named two modes (joint and pins, half each); "terrain" was added because drawing the terrain
+  with all pins hidden is a state of its own, and item 4 above shows what an unseen state costs. The solid loss is
+  taken where the solid was hidden, the pin and detail losses where the pin was hidden. `{"joint": 1.0}`
+  reproduces v1's masks and random stream exactly (tested).
+- **Focal pin loss**, `CFG["pin_focal_gamma"]` = 2.0 with `pin_weight` 4.0 as the task asked (set to 0.0, off, for
+  the first v2 run: §14): each cell's pin loss
+  is scaled by (1 - p of the true class)^2. It bends the probabilities the model reports, like a class weight
+  does; `infer_v2._unfocal` takes it out again (the stationarity of the correction is unit-tested). Whether a
+  focal loss helps typed recovery is untested.
+- **The checkpoint says how it was trained:** `model_config.json` gets `training` (pin weight, focal exponent,
+  mask shares); `infer_v2.training_of` reads it and the decoder then removes the right bias and draws pins after
+  the terrain only if both new modes were trained.
+- **Checked locally:** `py_compile`, the mask tests and the weight contract with `PATHGRID_NO_TORCH=1`. The loss
+  code itself (PyTorch) has never run: the first thing a new run must pass is the CPU smoke kernel and
+  `check_parity`. Both need the developer's OK in chat, like any upload or GPU time.
+
+## 14. The v2 training set and the settings of the first v2 run (TASK-008, 2026-12-18/19; local CPU only)
+
+Nothing in this section was uploaded, pushed or trained. The export, the check, the Kaggle folders and the trainer
+settings are on the PC; an upload and any kernel run need the developer's OK in chat.
+
+### The export `data/learned/s7_v2/` `[VERIFIED 2026-12-19 export_summary.json + scripts/pathgrid_export_check.py]`
+
+```text
+.venv\Scripts\python.exe -I scripts\export_pathgrid_data.py --modes cube ship --max-levels-per-band 3500 --cap-per-level 12 --zero-press-cube-keep-rate 0.15 --workers 4 --shard-size 4000 --out data\learned\s7_v2 --summary .agent-workflow\deliverables\TASK-008\s7_v2_export_summary.json
+.venv\Scripts\python.exe -I scripts\pathgrid_export_check.py --data data\learned\s7_v2 --out .agent-workflow\deliverables\TASK-008\s7_v2_load_check.json
+```
+
+It took **3 h 41 min** (13,244 s) with 4 workers on a PC that also ran the game (v1: 35 min). The speed changed
+with the levels: about 2 s a level in the first ten minutes, 0.4 to 1 s later.
+
+| | v1 | v2 |
+|---|---|---|
+| levels per band allowed / sections per level | 800 / 6 | 3,500 / 12 |
+| levels read (train + val) | 4,603 | 16,557 |
+| levels that passed the band cap: easy, normal, hard, harder, insane, demon | 603, 800, 800, 800, 800, 800 | 603, 1,954, 3,500, 3,500, 3,500, 3,500 |
+| examples (train + val) | 4,811 + 441 = 5,252 | 17,312 + 1,801 = **19,113** |
+| creators (train / val / in both) | 1,107 / 117 / 0 | 3,050 / 324 / **0** |
+| cube / ship examples | 3,757 / 1,495 | 13,892 / 5,221 |
+| by band: easy, normal, hard, harder, insane, demon | 529, 644, 961, 993, 836, 1,289 | 593, 2,183, 3,316, 3,342, 4,626, 5,053 |
+| by speed: 0.5x, 1x, 2x, 3x, 4x | 1,343 / 2,151 / 847 / 695 / 216 | 4,032 / 7,332 / 3,460 / 2,974 / 1,315 |
+| steps / grid columns / chunks of 128 columns | 379,459 / 757,832 / 8,899 | 1,353,247 / 2,702,902 / 31,683 |
+| shards on disk (compressed) | 1.3 MB | **4.52 MB** (5 train + 1 val; folder 4.54 MB) |
+| packed in memory by `load_split`: train / val | 184.2 / 19.1 MB | **651.0 / 74.0 MB** (725.0 MB together) |
+| peak while loading the train split / seconds | 210.5 MB / 1.7 s | 743.9 MB / 3.2 s |
+
+- **It is 3.6 times v1, not the 5 times (25,000 to 30,000 examples) the task expected.** The command is the
+  task's, unchanged. The rated set has no more easy and normal levels to give: all 603 easy and all 1,954 normal
+  levels were read, so only the four upper bands reached their cap of 3,500. More examples would have to come from
+  more sections per level (13,090 sections were dropped by the cap of 12) or from the upper bands, which would
+  tilt the set further away from easy.
+- **Balance** (train split, cube / ship per band): easy 442 / 60, normal 1,583 / 305, hard 2,485 / 587, harder
+  2,322 / 746, insane 2,902 / 1,237, demon 2,836 / 1,807. Every one of the twelve band x mode cells, the five
+  speeds, the five intensity ranks (4,599 / 1,941 / 6,033 / 1,941 / 4,599 over both splits), the four cadences
+  (sparse 6,231, steady 4,347, busy 2,279, burst 6,256) and the four transitions (steady 5,819, build 1,914, drop
+  7,585, break 3,795) has examples in both splits. It is not even: easy is 3% of the examples (v1: 10%), and easy
+  ship has 60 train and 7 val sections. Per-band results of a v2 model on easy will be noisy.
+- **What happened to the candidates:** cube 28,199, exported 13,892; zero presses 12,879 (2,229 kept); not played
+  638 (2.3%; v1 2.4%); a pin outside the vocabulary 686; longer than 256 steps 104. Ship 6,008, exported 5,221;
+  not played 751 (**12.5%; v1 8.2%**); a pin outside the vocabulary 36. The search limit is 20 s of wall-clock
+  time and the PC was loaded, which can account for the higher ship share `[ASSUMPTION: not re-run on a quiet PC]`;
+  it costs examples, it does not make a wrong one.
+- **The content matches v1's:** press starts per 100 steps 9.28 (v1 train 9.92), solid share of the grid cells
+  0.089 (0.092), 3,625 mini and 3,454 upside-down sections in the train split.
+- **v2 contains v1's levels** (same parts, read in the same order, same creator split by hash, so v1's validation
+  creators are validation creators in v2). Never join the two, and do not score a v2 model on v1's val split as if
+  it were new data.
+
+### The check before an export may leave the PC (`scripts/pathgrid_export_check.py`, new)
+
+The exporter's own summary cannot be the proof: its `oov_examples_written` is a constant 0 and its leak check
+only compares key names. The check reads the folder as it would be uploaded and, with the trainer imported under
+`PATHGRID_NO_TORCH=1`, loads it the way the kernel does. On `s7_v2` `[VERIFIED 2026-12-19]`: exit code 0, no problem.
+
+- **Identity:** only export files in the folder (`model_config.json`, `export_summary.json`,
+  `dataset-metadata.json`, shards); every shard holds exactly `dataset_v2.pack`'s 14 whole-number arrays; no key
+  in any JSON names a level, a level name, a creator, a player or a user; no absolute path and no PC user name in
+  any text.
+- **Contract:** every condition value inside its range, every pin id inside the vocabulary (so no example with an
+  unknown pin), variant, rotation, flips, size and action inside their classes, |dy| within the limit, offsets
+  consistent with the arrays.
+- **Loading:** `load_split` on train and val with the packed size and the peak measured, one stage-1 batch and
+  one stage-2 chunk in each of the three mask modes, each checked against that mode's rule (joint: pins hidden
+  where solids are; terrain: every free pin hidden; pins: no solid hidden).
+- It passes on v1 as well, and tests plant twelve faults (a level id key, a path, an unknown pin, a value out of
+  range, a foreign file and others) that it must find.
+
+### Settings of the first v2 run (`kaggle/train_pathgrid_v1.py` `CFG`; decided by the reviewer after TASK-007)
+
+| Setting | Value | Why |
+|---|---|---|
+| `run` | `"v2"` | output label |
+| `s2_mask_modes` | joint 0.2, terrain 0.4, pins 0.4 | the three states the v2 decoder puts the model in (§13) |
+| `pin_weight` | 4.0 | as the pilot |
+| `pin_focal_gamma` | **0.0** (was 2.0 in §13) | the masks and the larger set are the change under test; a focal loss on top could not be told apart. The loss code stays and is tested |
+| `stage1_minutes` / `stage2_minutes` | **15 / 65** (20 / 65 until TASK-009) | 80 minutes of training, under 2 GPU-hours with start-up, validation and export |
+| `patience` / `max_epochs` | **12 / 400** (5 / 200 until TASK-009) | so that the clock, not an early stop, normally ends a stage (below) |
+| `NO_GPU` | `"smoke"` | a session without a GPU only proves the script runs |
+
+- **With the first settings, patience and not the clock would probably have ended both stages**
+  `[ASSUMPTION from the pilot's metrics.json]`. An epoch is one pass over the train examples. The pilot's stage 2
+  did 4.1 steps a second and stopped by patience (5 epochs) at epoch 19, before its 14 minutes; with 17,312
+  examples an epoch is 361 steps, about 90 s, so 65 minutes hold about 44 epochs. Stage 1 stopped at epoch 62
+  after 73 s; at that speed 20 minutes were more than `max_epochs` = 200 allowed (roughly 12 to 14 minutes). The
+  learning rate decays by the share of the minutes used, so a stage that stops early stops with a high rate.
+- **Changed in TASK-009 (2026-12-19; the reviewer's decision after TASK-008):** `patience` 5 -> 12, `max_epochs`
+  200 -> 400, `stage1_minutes` 20 -> 15. Twelve epochs without a better validation loss are about 18 minutes of
+  stage 2 at the pilot's speed, and 400 epochs are more than either stage's minutes hold, so the clock is the
+  normal end and the rate has decayed by then `[ASSUMPTION: the speed on v2's data is the pilot's; the run will
+  show]`. Nothing else in `CFG` changed; the staged kernel copies were made again (same SHA-256 as the
+  repository's trainer, `.agent-workflow/deliverables/TASK-009/kaggle_staging_manifest.json`). Still not run.
+- The PyTorch code of the three mask modes has still never run. The CPU smoke kernel and `check_parity` come
+  first.
+
+### Staged for the upload (local only, git-ignored)
+
+- `data/learned/s7_v2/dataset-metadata.json`: title `gdmaker s7 v2`, id `atomictime/gdmaker-s7-v2`, private,
+  licence `unknown`. The upload would carry the shards, `model_config.json`, `export_summary.json` (counts and
+  the command line, no identities) and this file.
+- `runs/kaggle_pathgrid_v2/kernel_smoke/` (`atomictime/gdmaker-pathgrid-v2-smoke`, no GPU) and `kernel_t4/`
+  (`atomictime/gdmaker-pathgrid-v2-t4`, GPU): each a copy of the trainer (same SHA-256 as the repository's) and
+  a `kernel-metadata.json` (private, internet off, dataset source `atomictime/gdmaker-s7-v2`). `README.txt` there
+  gives the order of the commands. If the trainer changes, copy it again.
+- **Kaggle quota** `[VERIFIED 2026-12-18, read-only `python -m kaggle.cli quota`]`: GPU 0.33 h used, 29.67 h of
+  30 h left; the week ends 2026-12-19 00:00 UTC, after which the allowance starts again.
+
+## 15. A whole level drawn by the model: the direct full-song generator (TASK-009, 2026-12-19; local CPU only)
+
+`gdmaker/learned/song_v2.py` (`generate_song`) and `scripts/generate_level.py "<audio>" --s7-direct <model folder>`
+turn a song's plan into one level in which every solid, hazard, orb and pad is the model's. Nothing of the design
+generator is used; the stitcher adds only the portals of the joins. **It was built and tried on the pilot weights,
+which draw no level design (§12, §13): what it proves is the pipeline, not a level.** The v2 weights do not exist
+yet (§14: nothing uploaded, nothing trained).
+
+### How sections are joined
+
+- **Sections:** `music_v2.requests` cuts each plan segment into spans of at most 8 beats (cube) or 50 blocks
+  (ship), each with its conditions (mode, speed, the band asked for, intensity, cadence, transition). One speed for
+  the whole level; x = speed x time; a section's objects stay inside its own stretch of the song.
+- **Candidates:** N samples a section (`assemble_v2.generate`, stage-1 `top_p` 1.0, decode v2), default 4.
+  Solids are cut at the stretch's two edges; an object is kept only if its whole box lies inside (nothing reaches
+  across a seam). The model's own mode, speed, dual, mirror and teleport objects are left out and counted
+  (`left_out`): the plan owns mode and speed, the simulator does not model the other three.
+- **Solids are ordinary blocks** (`tile_rects`, which calls copy mode's `rect_objects`): `pathgrid.decode` merges
+  cells into large rectangles, and a block stretched beyond a block is not solid in the game far from its centre
+  (playtests/2026-11-30_copy_mode.md). Leftover strips are scaled down (keys 128/129), never up. The simulator
+  checks the tiled level, the one that is written. `[VERIFIED 2026-12-19 tests/test_song_v2.py: tiled and
+  stretched versions of the same rectangles play tick for tick the same]`
+- **Rest states:** every join goes through a known state: a cube running on the ground, or, between two ship
+  sections of the same plan segment, a ship lying on the floor of its corridor (both with their centre at y = 15,
+  normal gravity, normal size) `[VERIFIED 2026-12-19 simulator]`. After a section's content come, each in a column
+  36 units wide, a stack of normal-gravity portals (only if the content holds something that can turn gravity:
+  portals 11 and 2926, blue and green orbs, the gravity dash orb, the blue pad), a stack of normal-size portals
+  (only after a mini portal) and, when a ship stretch ends, a stack of cube portals; then at least 60 units of free
+  ground. A stack covers every height the player can be at, box touching box, so no path can miss it. A ship
+  stretch drawn in three sections is one ship stretch in the level: one portal in, one stack out.
+- **Each candidate is played alone, from the rest state it is entered in,** in its own frame (the C++ search
+  cannot start from a given state; a level started in ship mode at ground height has the corridor of a ship
+  portal on the ground). The search must pass the content and the exit portals; from the content's end nothing is
+  pressed; the run is followed until the player rests again. Cube inputs are made comfortable
+  (`playability.comfortable`). The candidate is then held against **what the band asks of one stretch**: every
+  required cube tap tolerates the band's time (sm: 70 ms), a ship never has less room than the band's narrowest
+  gap (sm: 2 blocks). A candidate that passes the simulator but not the band is logged `fair: false` and not
+  chosen: one such section would make the whole level "not playable (sm)".
+- **Choice:** among the fair ones, active before quiet (cube: a required press; ship: solids above and below the
+  flown path in 30% of the columns), then `assemble_v2._score` (presses against the pace the music asks for,
+  window). The chosen piece is replayed inside the level built so far with every input so far; only then is it
+  taken.
+- **No hidden failures:** if no candidate is taken, one retry with new samples and two more candidates; then a
+  flat stretch (only the join's portals), counted in `fallback_bridges` with its reason. The flat stretch goes
+  through the same checks.
+- **The whole level** goes through `validate_quick` with the band (its own search, its own comfortable pass, the
+  structural limits). If it faults a place inside a section, that section is laid flat and the level checked again
+  (`repair_rounds`, default 2; counted like any flat stretch). **Playable** = the validator passes, the modes come
+  in the planned order, and at least one section holds something the model drew. `scripts/generate_level.py` then
+  reads the written `.gdlvl` back and replays both the sections' own inputs and the validator's path on it; its
+  exit code is 0 only if all of that holds.
+- **Two bands, two meanings:** `--s7-band` (easy to demon) is the difficulty class the model is conditioned on;
+  the config's `band` (`sm`) is the playability band the level is judged with. There is no playability band
+  called "hard".
+
+### What the two limits of band sm did to the design `[VERIFIED 2026-12-19, first trial on the pilot weights]`
+
+The first version landed every ship section as a cube and stacked portals 60 units apart. A 14 s trial then failed
+band sm on `portals_per_s` (1.82 against 1.17; `metrics.summary` counts every portal of a stack), and a whole song
+would have broken `max_mode_changes` (10) with two changes per ship section. Hence: ship sections of one segment
+stay in ship mode, and a stack is as few portals as cover the height (a cube-portal stack over the 10-block
+corridor is 4 portals).
+
+### Results on the pilot weights (`runs/astra/trained`, the 14-minute pilot; NOT v2 weights)
+
+| | Pixelland, first 30 s (`--s7-band hard --s7-candidates 4`, seed 0) | synthetic 20 s plan with a ship segment (3 candidates, seed 1) |
+|---|---|---|
+| plan | one cube segment, 8 sections | cube 6 s, ship 9 s, cube 5 s: 7 sections |
+| candidates tried | 38 (one section needed the retry) | 21 |
+| pass the simulator alone | 57.9% | 90.5% |
+| ... and the band's limits for one stretch | 44.7% | 71.4% |
+| ... and are active | 31.6% | 57.1% |
+| sections from the model / flat | 8 / 0 (6 of the chosen are active) | 6 / 1 |
+| whole-level check | passes at once | faulted the last cube section (a 4 ms tap on its own path; alone the section had 175 ms), laid flat, then passes |
+| mode changes, join portal columns | 0, 2 (two normal-gravity stacks) | 2, 3 (ship portal; gravity stack + cube stack) |
+| objects | 782: 679 blocks (largest scale 1.0), 81 hazards, 4 orbs, 6 pads, 11 portals | 591: 501 blocks, 72 hazards, 1 orb, 5 pads, 11 portals |
+| verdict | playable (sm) in the simulator; the written file replays | playable (sm) in the simulator |
+| time | 552 s with the game running | 272 s |
+
+`[VERIFIED 2026-12-19: artifacts/generated/pixelland_s7_direct_pilot_smoke/ (report.json, summary.json);
+.agent-workflow/deliverables/TASK-009/ (smoke_preview.png, smoke_summary.json, ship_join_trial.json and .png)]`
+
+- **What the pictures show:** the pilot's lumps in the air, the player running on the ground under them and
+  jumping a few spikes; in the ship stretch a line flown between lumps. No floor, no platform run, no corridor.
+  That is §13's finding again, now over a whole excerpt. **Neither level is for play, and "playable (sm)" here says
+  only that a fair path exists.**
+- Five of the 22 passing candidates of the 30 s run asked for a tap of 8 to 29 ms; without the band's limits per
+  candidate the level would have failed at the end.
+- Both levels use object classes no in-game test has checked (ground spikes 9 and 61 and other hazards, the
+  normal-gravity portal, blue pads, green orbs: `pending_object_classes` in the log), and scale keys 128/129 on
+  leftover strips; the validator is told to accept exactly those (`accepted_beyond_allowlist`).
+- **Not built:** speed changes inside a level (the plan has one speed), other modes than cube and ship
+  (`music_v2.requests` refuses them), a second choice when the whole-level check faults a section (it is laid flat;
+  the next-best candidate is not tried), any use of the song inside a section beyond its conditions.

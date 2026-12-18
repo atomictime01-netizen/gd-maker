@@ -736,6 +736,125 @@ in 96.0% (solids 97.8%, hazards 98.3%) and 92 ship sections flyable in 98.9% (so
 cube sections stay slightly easier (presses 3.03 to 2.67, tightest tap 154 to 163 ms).
 `[VERIFIED 2026-12-15 runs/learned/l1_grid_canonical.json, pin_vocab_s7.json]`
 
+### 2.29 Flow levels, the first liked original level, and the first s7 training runs (2026-12-18)
+
+Work of another agent's session (Astra), continued the same day; details in `docs/ASTRA_RUN.md`,
+`docs/CREATIVE_PLAN.md` §11 and `docs/LEARNED_DESIGN_PLAN.md` §12.
+
+- `[REPORTED playtests/2026-12-18_pixelland_flow.md]` Pixelland "Hybrid" (design generator, three ranked
+  compositions a stretch, s7 pace cues) is the first original level the developer liked in the game: it held
+  attention throughout and felt connected to the song.
+- `[VERIFIED 2026-12-18 replays]` Flow edits (ship spikes, raised portals, pads and orbs on beats) keep a level
+  playable (sm) when each edit is validated on the whole level and a too-tight assist is taken out again: Pixelland
+  Flow and Pulse, Werq Flow. Pads fire 4-6 ms before their beat. Orbs fire on the beat only with a jump 110-190 ms
+  before it; on the search's own path they are 86-97 ms late.
+- `[REPORTED docs/ASTRA_RUN.md; parity VERIFIED 2026-12-18]` The two-stage s7 model trains and its weights match
+  NumPy inference, but after 19 GPU-minutes on 5,252 examples it recovers 3% (pilot) to 14% (pin loss weight 16)
+  of masked objects by typed F1; solids 85% IoU.
+- `[VERIFIED 2026-12-18]` A long run started before an edit and finished after it gave a wrong negative (Werq
+  "Flow edits failed"); the rerun passed.
+
+### 2.30 What the first s7 checkpoints draw on their own (2026-12-18, TASK-006)
+
+Details and the table: `docs/LEARNED_DESIGN_PLAN.md` §12 ("Free generation"). Command:
+`.venv\Scripts\python.exe -I scripts\s7_sample_eval.py` (17 min an arm; second arm `--stage1-top-p 1.0 --tag topp1`).
+
+- `[VERIFIED 2026-12-18 s7_eval_summary.json]` With the sampler's defaults 93% (pilot) and 88% (pin16) of 96
+  generated sections pass the simulator, but only 10% and 17% of the cube sections pass with a required press: 85%
+  of cube candidates are flat or need no press.
+- `[VERIFIED 2026-12-18, 600 cube paths a checkpoint and setting]` The cause is the nucleus cut, not the model:
+  `top_p` 0.95 gives 82% press-free cube paths, `top_p` 1.0 gives 21% (training sections: 12-24% by speed) and 0.81
+  presses a second (training 0.59-0.90). An event that is rare at every single step (a press start: about once in
+  23 steps at 1x) falls into the 5% tail that nucleus sampling drops. This applies to any step-by-step model of sparse
+  actions.
+- `[VERIFIED 2026-12-18 s7_eval_summary_topp1.json]` With real paths, cube pass rates fall to 46% and 54% and the
+  active rates rise to 27% and 40%. What stage 2 draws around them is not terrain: 9-26 solid cells a second against
+  128-221 in training sections, and hazards as heaps (pin16: 27 a second against 3-9). 74 of 76 failures pass once
+  the hazards are removed.
+- `[VERIFIED 2026-12-18]` A higher pin loss weight (pin16) raised object recall in the masked check and here turns
+  into clutter: nine times the hazards of the pilot, tightest tap under 70 ms in 10 of 19 active cube passes.
+- `[VERIFIED 2026-12-18]` Stage 1 follows the difficulty band in its press rate once sampled without the cut (0.70
+  to 0.95 presses a second from easy to demon); stage 2's hazard density shows no reliable trend over bands. The
+  cadence condition is close to ignored.
+- Lesson for evaluation: **a pass rate must be split by whether the section asks anything of the player.** The
+  first number (93%) was the pass rate of empty ground.
+
+### 2.31 Two sampling faults in the s7 grid decoder, and what fixing them does (2026-12-18, TASK-007)
+
+Details and tables: `docs/LEARNED_DESIGN_PLAN.md` §13. Commands:
+`.venv\Scripts\python.exe -I scripts\s7_sample_eval.py --tag decode_v2 --out .agent-workflow\deliverables\TASK-007`
+and the same with `--decode-mode legacy --tag legacy` (25 min each on the PC in use; local CPU, nothing uploaded).
+
+- `[VERIFIED 2026-12-18 unit test + constant-probability model]` **Confidence-ordered unmasking starves a rare
+  class.** A MaskGIT decoder that keeps the most confident cells of each pass keeps the cells that drew the
+  majority class and redraws the rest: a model that says "solid: 0.2" everywhere ends with 5% solid cells.
+  Revealing in a random order and sampling at temperature 1 keeps 20%. Lowering the temperature does the same
+  harm (0.9 annealed to 0.25: 5.7%). This holds for any masked model of a sparse grid.
+- `[VERIFIED 2026-12-18, 60 validation chunks]` **A class weight in the loss must be taken out before sampling.**
+  Weighted cross-entropy multiplies the odds of the weighted classes by the weight: the pilot (weight 4) expects
+  659 pins where 180 are true, and 182 once log 4 is subtracted from the pin logits. A focal loss bends the
+  probabilities as well; the correction is in `infer_v2._unfocal`.
+- `[VERIFIED 2026-12-18]` **A masked model can only be decoded through states it was trained on.** "All pins
+  hidden, solids known" never occurs in v1 training; there the pilot expects 11,054 pins where 335 are true. A
+  decoding order needs its masks in the training recipe first (done in the trainer, not run).
+- `[VERIFIED 2026-12-18 s7_eval_summary_decode_v2.json against s7_eval_summary_legacy.json]` With both faults
+  fixed (decode v2) and no retraining, the pilot draws 128 solid cells
+  a second in cube sections instead of 21 (real 128-221) and
+  278 instead of 55 in
+  ship sections (real 204-453); pin16's hazards fall from 26.1 to
+  6.2 a second in cube sections (real 2.9-9.5). Cube candidates that pass
+  with a required press: pilot 27.1% to 37.5%,
+  pin16 39.6% to 37.5%.
+- `[VERIFIED 2026-12-18, the sheets]` **Amount is not design.** The terrain comes as ragged lumps in the air, not
+  as floors, platforms or corridors, and hazards ignore it. A ship "corridor" counted as any solid within 4
+  blocks of the path in 30% of the columns is met by 93.8% of the pilot's ship
+  candidates (real sections: 72%); with a solid above and below, by 14.6% (real:
+  37%). Choose measures a pile of lumps cannot pass.
+- The old decoder reproduced TASK-006's 192 candidates exactly (layouts, verdicts, press counts) on a PC running
+  2.5 times slower, so the 20 s search limit did not turn a verdict there.
+
+### 2.32 A larger s7 training set, and what limits its size (2026-12-18/19, TASK-008)
+
+`.venv\Scripts\python.exe -I scripts\export_pathgrid_data.py --modes cube ship --max-levels-per-band 3500 --cap-per-level 12 --zero-press-cube-keep-rate 0.15 --workers 4 --shard-size 4000 --out data\learned\s7_v2 --summary <file>`
+(3 h 41 min), then `scripts\pathgrid_export_check.py --data data\learned\s7_v2`. Details: LEARNED_DESIGN_PLAN §14.
+
+- `[VERIFIED 2026-12-19 export_summary.json]` **19,113 examples (17,312 train, 1,801 val), 3.6 times v1,** not
+  the five times planned: the cap of 3,500 levels a band is only reached by hard, harder, insane and demon; the
+  rated set has 603 easy and 1,954 normal levels in all. Easy is 3% of the examples (v1: 10%).
+- `[VERIFIED 2026-12-19 scripts/pathgrid_export_check.py]` No creator in both splits, no pin outside the
+  vocabulary, no identity or path in the folder, every band x mode cell filled in both splits; 4.52 MB on disk,
+  725 MB packed in the trainer's memory.
+- `[VERIFIED 2026-12-19]` Ship sections the search did not finish: 12.5% (v1: 8.2%); cube 2.3% (2.4%). The PC
+  was loaded and the limit is 20 s of wall-clock time `[ASSUMPTION: the cause; not re-run on a quiet PC]`.
+- `[ASSUMPTION from the pilot's speed]` With this set and the first settings (patience 5, 20 + 65 minutes) the
+  first v2 run was more likely to end by patience than by the clock; the learning rate decays by time, so it
+  would have stopped with a high rate. TASK-009 (2026-12-19) set patience 12, at most 400 epochs and 15 + 65
+  minutes for that reason (LEARNED_DESIGN_PLAN §14); still not run.
+
+### 2.33 A whole excerpt drawn by the s7 pilot, section by section (2026-12-19, TASK-009)
+
+Design and numbers: LEARNED_DESIGN_PLAN §15. Command: `scripts/generate_level.py data/audio/pixelland.mp3
+--s7-direct runs/astra/trained --seconds 30 --s7-band hard --s7-candidates 4 --out
+artifacts/generated/pixelland_s7_direct_pilot_smoke` (552 s, exit code 0).
+
+- `[VERIFIED 2026-12-19 report.json of that run]` With the pilot weights the stitcher gets a level that is
+  playable (sm) in the simulator from 8 of 8 sections (38 candidates: 57.9% pass alone, 44.7% also keep the
+  band's limits for one stretch, 31.6% are active as well). The picture is the pilot's lumps in the air with a
+  few spikes to jump: a pipeline proof, not a level.
+- `[VERIFIED 2026-12-19]` A candidate that passes the simulator can ask for an 8 ms tap (5 of 22 passing
+  candidates were under 70 ms). Choosing by "passes" alone would have cost the whole level its verdict.
+- `[VERIFIED 2026-12-19 ship_join_trial.json]` A section that is fair alone (175 ms) can get a 4 ms tap on the
+  path the whole-level search takes; the level is checked as a whole and such a section laid flat (counted).
+- `[VERIFIED 2026-12-19]` Band sm's `portals_per_s` counts every portal of a stack and `max_mode_changes` is 10:
+  a first version that landed each ship section as a cube failed on the first and could not have passed a whole
+  song on the second.
+- `[VERIFIED 2026-12-19 simulator]` A ship lying on its corridor's floor has its centre at y = 15 like a standing
+  cube; the simulator also reports "on ground" for a ship pressed against the ceiling (y = 261.7). A level
+  started in ship mode at ground height has the corridor (0 to 300) of a ship portal on the ground.
+- Reuse: copy mode's `rect_objects` lays the blocks (no second tiler); `music_v2.requests`,
+  `assemble_v2.generate` and `_score`, `playability.comfortable`, `boundaries.check_flying`, `validate_quick`
+  unchanged.
+
 ## 3. Reuse / fork / rebuild
 
 | Component | Decision | Source and licence | Why | Risks and mitigations |

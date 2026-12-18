@@ -84,6 +84,35 @@ About 40 seconds; 125 tests passed on 2026-12-01.
 
 ## Making a level
 
+### Flow (experimental original cube and ship layouts)
+
+Run from gd-maker. Pick a song ID that belongs to your track. A short excerpt is useful for a first listen.
+
+```powershell
+.venv\Scripts\python.exe scripts\generate_level.py "C:\music\song.mp3" --flow --seconds 60 --name "First listen" --song-id 1600010
+```
+
+Omit `--seconds 60` for the whole recording. Change `--seed 1` to vary the layout and give each version
+a distinct name. Read the report and preview alongside the .gdlvl in `artifacts/generated/`.
+The command does not install songs or modify the game save.
+
+Flow uses the existing SONORA analysis, ranks three cube compositions per stretch, checks the base route,
+then proposes changes to ship surfaces, portals and ground phrases. It uses measured yellow pad launch
+and yellow orb input positions to aim at beats. When a timing window fails, it can remove that change
+and try again. The report's `flow.selected` records whether the revised design or the base was retained.
+The design log describes the base composition, and `flow.attempts` records edits. Check `playable` and
+`synced` separately. A playable design or Flow level exits with code 0 even when the strict sync line reports a miss; an unplayable level, and a copy or trajectory level that misses strict sync, exits with 1.
+
+Flow currently targets the sm band at 1×. The default is a procedural composer. For optional learned guidance
+add `--s7-model runs/astra/trained` with the local pilot weights, configuration, metrics and parity arrays.
+Only verified sample statistics influence the composition. Checkpoints are not distributed with the repo.
+
+`--s7-direct <model folder>` (without `--flow`) is a different thing: the whole level is drawn by the s7 model,
+section by section, and joined by `gdmaker/learned/song_v2.py`. With the pilot weights it is a pipeline proof
+only: the result passes the simulator and looks like lumps in the air (`docs/LEARNED_DESIGN_PLAN.md` §15).
+
+### Copy mode
+
 ```powershell
 .venv\Scripts\python.exe scripts\generate_level.py "C:\full\path\to\song.mp3" --config configs\generate_copy_c1.json --name "My Song c1" --song-id 1600010
 ```

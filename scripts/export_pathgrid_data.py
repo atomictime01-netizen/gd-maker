@@ -34,10 +34,13 @@ FORBIDDEN = ("level_id", "level_name", "name", "creator", "player_id", "user", "
 _W: dict = {}
 
 
-def _init(vocab_json, modes, time_limit, cap_per_level=None, keep_zero_press_cube=False, zero_press_rate=0.0):
+def _init(vocab_json, modes, time_limit, cap_per_level=None, keep_zero_press_cube=False, zero_press_rate=0.0,
+          smooth_intensity=False, reserve_test=False):
     from gdmaker.learned import contract_v2 as C
     from gdmaker.learned import pathgrid as pg
     v = pg.Vocab(vocab_json)
+    _W["smooth"] = smooth_intensity
+    _W["reserve"] = reserve_test
     _W.update(vocab=v, pins=C.PinIndex.from_vocab(v), modes=modes, time_limit=time_limit,
               cap_per_level=cap_per_level, keep_zero_press_cube=keep_zero_press_cube, zero_press_rate=zero_press_rate)
 
@@ -47,10 +50,13 @@ def _work(line: str):
     lvl = json.loads(line)
     ex, why = D.level_examples(lvl, _W["vocab"], _W["pins"], modes=_W["modes"], time_limit=_W["time_limit"],
                                cap_per_level=_W["cap_per_level"], keep_zero_press_cube=_W["keep_zero_press_cube"],
-                               zero_press_cube_keep_rate=_W["zero_press_rate"])
+                               zero_press_cube_keep_rate=_W["zero_press_rate"], smooth_intensity=_W["smooth"])
     creator = str(lvl.get("creator") or "")
     # the creator leaves the worker only as a hash, for the overlap check; it is never written
-    return D.creator_split(creator), hashlib.sha1(creator.encode()).hexdigest()[:16], ex, why
+    split = D.creator_split(creator)
+    if _W["reserve"] and split == "train" and D.keep_by_hash("test:" + creator, 1 / 9):
+        split = "test"
+    return split, hashlib.sha1(creator.encode()).hexdigest()[:16], ex, why
 
 
 BAND_RE = re.compile(r'"band"\s*:\s*"([^"]*)"')
@@ -100,6 +106,10 @@ def main() -> int:
     ap.add_argument("--max-levels-per-band", type=int, default=None,
                     help="at most this many levels of each band (easy ... demon); other bands are skipped")
     ap.add_argument("--shard-size", type=int, default=5000)
+    ap.add_argument("--bands", nargs="+", help="only these difficulty bands (requires --max-levels-per-band)")
+    ap.add_argument("--smooth-intensity", action="store_true", help="shrink within-mode activity comparisons")
+    ap.add_argument("--reserve-test", action="store_true",
+                    help="for new models only: withhold about one ninth of training creators for a final test")
     ap.add_argument("--out", default=str(ROOT / "data" / "learned" / "s7_full"))
     ap.add_argument("--summary", default=None, help="also copy the summary here")
     args = ap.parse_args()
@@ -108,6 +118,12 @@ def main() -> int:
     from gdmaker.learned import pathgrid as pg
 
     out = Path(args.out)
+    if args.max_levels_per_band is not None and args.max_levels_per_band < 1:
+        ap.error("--max-levels-per-band must be positive")
+    if args.bands and (not args.max_levels_per_band or set(args.bands) - set(C.BANDS)):
+        ap.error("use valid --bands with a positive --max-levels-per-band")
+    if any(out.glob("*.npz")):
+        ap.error("choose a new output folder to avoid mixing shards")
     out.mkdir(parents=True, exist_ok=True)
     vocab_json = json.loads(VOCAB.read_text(encoding="utf-8"))
     pins = C.PinIndex.from_vocab(pg.Vocab(vocab_json))
@@ -116,8 +132,10 @@ def main() -> int:
              sorted(SECTIONS.glob("part-2026_50k_rated-*.jsonl.gz")))
 
     buf = {"train": [], "val": []}
+    if args.reserve_test:
+        buf["test"] = []
     shard = Counter()
-    creators = {"train": set(), "val": set()}
+    creators = {s: set() for s in buf}
     levels = Counter()
     why = Counter()
     dist = {k: Counter() for k in ("mode", "int", "cad", "tr", "band", "speed", "act", "dy")}
@@ -126,18 +144,26 @@ def main() -> int:
 
     def flush(split, force=False):
         if buf[split] and (force or len(buf[split]) >= args.shard_size):
-            np.savez_compressed(out / f"{split}_{shard[split]:03d}.npz", **D.pack(buf[split]))
+            arrays = D.pack(buf[split])
+            if args.smooth_intensity:
+                arrays["activity"] = np.array([e["activity"] for e in buf[split]], np.float32)
+                arrays["transition_source"] = np.array([e["transition_source"] for e in buf[split]])
+            np.savez_compressed(out / f"{split}_{shard[split]:03d}.npz", **arrays)
             shard[split] += 1
             buf[split] = []
 
     band_seen = Counter()
     t0 = time.time()
     with Pool(args.workers, initializer=_init, initargs=(vocab_json, tuple(args.modes), args.time_limit, args.cap_per_level,
-                                                       args.keep_zero_press_cube, args.zero_press_cube_keep_rate)) as pool:
-        for split, chash, ex, w in pool.imap(_work, _lines(parts, args.max_levels, args.max_levels_per_band, C.BANDS, band_seen),
+                                                       args.keep_zero_press_cube, args.zero_press_cube_keep_rate,
+                                                       args.smooth_intensity, args.reserve_test)) as pool:
+        for split, chash, ex, w in pool.imap(_work, _lines(parts, args.max_levels, args.max_levels_per_band, args.bands or C.BANDS, band_seen),
                                                    chunksize=1):
             why.update(w)
             levels[split] += 1
+            if sum(levels.values()) % 100 == 0:
+                print(f"{sum(levels.values())} levels read, {n_ex} previous examples, "
+                      f"{time.time() - t0:.0f} seconds", file=sys.stderr, flush=True)
             if not ex:
                 continue
             creators[split].add(chash)
@@ -180,8 +206,8 @@ def main() -> int:
         "schema": C.SCHEMA, "seconds": round(time.time() - t0), "args": {k: v for k, v in vars(args).items()},
         "parts_read": [p.name for p in parts][:3] + (["..."] if len(parts) > 3 else []),
         "levels_read": dict(levels), "examples": dict(n_split), "levels_passed_per_band": dict(band_seen),
-        "creators": {"train": len(creators["train"]), "val": len(creators["val"]),
-                     "overlap": len(creators["train"] & creators["val"])},
+        "creators": {**{s: len(c) for s, c in creators.items()},
+                     "overlap": sum(len(c) for c in creators.values()) - len(set.union(*creators.values()))},
         "what_happened": dict(sorted(why.items())),
         "distributions": {k: dict(sorted(v.items(), key=lambda kv: str(kv[0]))) for k, v in dist.items()},
         "checks": {

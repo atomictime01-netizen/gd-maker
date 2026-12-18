@@ -10,9 +10,19 @@ under exactly the names and shapes of ``stage1_spec`` / ``stage2_spec`` below; a
   is step p. Sampled one step at a time with a key/value cache, temperature and top-p; a step that would put the feet
   under the ground is never drawn.
 - Stage 2: a U-Net (GroupNorm, SiLU, FiLM conditioning, self-attention at the 5 x 16 bottleneck) over a 40 x 128
-  path-relative chunk, decoded MaskGIT-style: start fully masked, reveal the most confident cells over 8-12 steps on
-  a cosine schedule. Hard rules at every step: no solid and no hazard (hazards, saws, slopes) on the player's hitbox
-  core (orbs, pads and portals are allowed there); nothing under the ground; a variant only among its type's own.
+  path-relative chunk, decoded MaskGIT-style: start fully masked, reveal cells over 8-12 steps on a cosine schedule.
+  Two decoders (``decode_chunk(mode=...)``, TASK-007):
+  - "v2" (default): cells are revealed in a random order and drawn from the model's own probability (optionally
+    in patches that share one random number), so the grid keeps the share of solid the model predicts; then rough
+    edges are redrawn greedily; pins are thinned so
+    that no two hazards overlap, portals that change the mode are left out, and the loss weight the pins were
+    trained with is taken out of their logits. Pins are drawn with their cell ("joint", for weights trained with
+    one shared mask) or after the terrain is finished ("after", for weights trained with the two-phase masks).
+  - "legacy": the first decoder, which reveals the most confident cells first. Most cells of a level are empty and
+    "empty" is the most confident answer, so it fixes empty cells first and the terrain never forms (LEARNED_DESIGN
+    _PLAN §13). Kept unchanged for comparison.
+  Hard rules in both, at every step: no solid and no hazard (hazards, saws, slopes) on the player's hitbox core
+  (orbs, pads and portals are allowed there); nothing under the ground; a variant only among its type's own.
   Sections longer than 128 columns are decoded chunk by chunk, each continuing from the last 32 columns of the one
   before (they are given as known cells).
 
@@ -133,6 +143,29 @@ def load(folder: str | Path) -> tuple[dict, Weights, Weights]:
     return cfg, out[0], out[1]
 
 
+def training_of(folder: str | Path) -> dict:
+    """What the decoder must know about how a checkpoint was trained: {"pin_weight": the loss weight on the pin
+    classes, "pin_focal_gamma": the focal exponent of the pin loss (0 = none), "two_phase": trained with the
+    "terrain" and "pins" masks}. Read from model_config.json ("training", written by the
+    trainer since TASK-007), else from the trainer's metrics.json; {} when neither says."""
+    folder = Path(folder)
+    cfg = json.loads((folder / "model_config.json").read_text(encoding="utf-8")).get("training")
+    if cfg is None and (folder / "metrics.json").exists():
+        cfg = json.loads((folder / "metrics.json").read_text(encoding="utf-8")).get("cfg")
+    if not cfg:
+        return {}
+    modes = cfg.get("s2_mask_modes") or {}
+    return {"pin_weight": float(cfg.get("pin_weight", 1.0)), "pin_focal_gamma": float(cfg.get("pin_focal_gamma", 0.0)),
+            "two_phase": bool(modes.get("terrain", 0) > 0 and modes.get("pins", 0) > 0)}
+
+
+def load_models(folder: str | Path) -> tuple[dict, "Stage1", "Stage2", C.PinIndex]:
+    """(model_config, stage 1, stage 2, pins) of a trained folder, stage 2 knowing how it was trained."""
+    cfg, w1, w2 = load(folder)
+    pins = C.PinIndex(cfg["pins"])
+    return cfg, Stage1(cfg["stage1"], w1), Stage2(cfg["stage2"], w2, pins, training_of(folder)), pins
+
+
 # ================================================================ layers
 def _layer_norm(x, w, b, eps):
     m = x.mean(-1, keepdims=True)
@@ -239,8 +272,11 @@ class Stage1:
         return self._heads(x)
 
     def sample(self, cond: dict, yq0: int, n_steps: int, rng: np.random.Generator, temperature: float = 1.0,
-               top_p: float = 0.95) -> dict:
-        """{"dy": [T] (-8..+8), "act": [T], "yq": [T]}: the path skeleton, sampled step by step."""
+               top_p: float = 1.0) -> dict:
+        """{"dy": [T] (-8..+8), "act": [T], "yq": [T]}: the path skeleton, sampled step by step.
+
+        ``top_p`` is 1.0 (no nucleus cut) since TASK-007: a press starts at about one step in 23, so at any single
+        step it sits in the 5% tail that 0.95 cuts off, and 82% of cube paths came out without a press."""
         caches = [{"k": None, "v": None} for _ in range(self.cfg["n_layers"])]
         x = (self._cond(cond) + self.w["pos.weight"][0])[None]
         dys, acts, yq = [], [], yq0
@@ -276,10 +312,14 @@ def _sample(logits, rng, temperature: float, top_p: float) -> int:
 class Stage2:
     """The path-conditioned grid model over [B, 40, 128] chunks."""
 
-    def __init__(self, cfg: dict, w: Weights, pins: C.PinIndex):
+    def __init__(self, cfg: dict, w: Weights, pins: C.PinIndex, trained: dict | None = None):
         self.cfg, self.w, self.pins = cfg, w, pins
+        self.trained = dict(trained or {})                     # training_of(folder); {} = unknown
         self.hazard = np.array(pins.hazard_types(), np.int64)
         self.n_var = pins.variant_counts()
+        danger = np.zeros(cfg["n_type"] + 2, bool)             # hazards and saws: what must not pile up
+        danger[[pins.type_id[t] for t in pins.types if t.startswith("hazard:") or t == "saw"]] = True
+        self.danger = danger
 
     def cond_vector(self, cond: dict) -> np.ndarray:
         c = sum(self.w[f"cond.{f}.weight"][cond[f]] for f in self.cfg["cond_sizes"])
@@ -344,15 +384,27 @@ class Stage2:
     # ------------------------------------------------------------ MaskGIT decoding of one chunk
     def decode_chunk(self, cond: dict, col_yq, act_cols, valid, known_solid=None, known_pin=None, known=None,
                      batch: int = 1, steps: int = 8, temperature: float = 1.0,
-                     rng: np.random.Generator | None = None) -> dict:
+                     rng: np.random.Generator | None = None, mode: str = "v2", options: dict | None = None) -> dict:
         """Decode a [40, 128] chunk for ``batch`` candidates at once.
 
         col_yq, act_cols, valid: [W] per column (path height in rows, stage-1 action, inside the section).
         known_solid / known_pin / known: [B or 1, H, W] cells given in advance (left context); everything else under
-        the ground or outside the section is known empty. Returns arrays [B, H, W]: solid, pin, var, rot, fx, fy, size.
+        the ground or outside the section is known empty. ``mode``: "v2" (``options`` overrides DECODE_V2) or
+        "legacy". Returns arrays [B, H, W]: solid, pin, var, rot, fx, fy, size.
         """
         rng = rng or np.random.default_rng(0)
-        B = batch
+        start = self._start(cond, col_yq, act_cols, valid, known_solid, known_pin, known, batch)
+        if mode == "legacy":
+            if options:
+                raise ValueError("the legacy decoder takes no options")
+            return self._decode_legacy(start, steps, temperature, rng)
+        if mode != "v2":
+            raise ValueError(f"unknown decode mode {mode!r}")
+        return self._decode_v2(start, steps, temperature, rng, options)
+
+    def _start(self, cond, col_yq, act_cols, valid, known_solid, known_pin, known, B):
+        """The grids every decoder starts from: (ground, hitbox, act_map, solid, pin, cond vector). Cells to decide
+        hold the mask tokens; cells under the ground, outside the section or given as context hold their value."""
         ground = np.broadcast_to(C.ground_mask(col_yq), (B, C.H, C.W))
         hitbox = np.broadcast_to(C.hitbox_mask(C.W, np.asarray(valid, bool)), (B, C.H, C.W))
         act_map = np.zeros((B, C.H, C.W), np.int64)
@@ -365,11 +417,145 @@ class Stage2:
             kn = np.broadcast_to(known, (B, C.H, C.W))
             solid = np.where(kn, np.broadcast_to(known_solid, (B, C.H, C.W)), solid)
             pin = np.where(kn, np.broadcast_to(known_pin, (B, C.H, C.W)), pin)
-        cs = np.repeat(self.cond_vector(cond)[None], B, 0)
+        return ground, hitbox, act_map, solid, pin, np.repeat(self.cond_vector(cond)[None], B, 0)
+
+    # ---------------------------------------- v2: random order, coherent patches, polish, thinned pins
+    def _decode_v2(self, start, steps: int, temperature: float, rng, options: dict | None) -> dict:
+        unknown = sorted(set(options or {}) - set(DECODE_V2))
+        if unknown:
+            raise ValueError(f"unknown decode options {unknown}")
+        o = dict(DECODE_V2, **(options or {}))
+        ground, hitbox, act_map, solid, pin, cs = start
+        B = solid.shape[0]
+        n_type = self.cfg["n_type"]
+        free = solid == C.SOLID_MASK                                  # the cells this call decides
+        two_phase = o["pins"] == "after" or (o["pins"] == "auto" and bool(self.trained.get("two_phase")))
+        if o["pins"] not in ("auto", "joint", "after"):
+            raise ValueError(f"unknown pin schedule {o['pins']!r}")
+        # the pin logits as the data had them: the trained loss weight (and focal exponent) taken out again;
+        # mode portals shut off
+        if o["pin_prior"] == "auto":
+            weight, gamma = self.trained.get("pin_weight", 1.0), self.trained.get("pin_focal_gamma", 0.0)
+        else:
+            weight, gamma = (tuple(o["pin_prior"]) if isinstance(o["pin_prior"], (tuple, list))
+                             else (float(o["pin_prior"]), 0.0))
+        bias = np.zeros(n_type + 1, np.float64)
+        bias[1:] = -math.log(max(weight, 1e-6))
+        if not o["allow_mode_portals"] and "portal_mode" in self.pins.type_id:
+            bias[self.pins.type_id["portal_mode"]] = -np.inf
+        on_core = np.zeros(n_type + 1, bool)
+        on_core[self.hazard] = True
+
+        def pin_logits(out):
+            lp = _unfocal(out["pin"].transpose(0, 2, 3, 1).astype(np.float64), gamma) + bias  # B H W V+1
+            lp[..., on_core] = np.where(hitbox[..., None], -np.inf, lp[..., on_core])
+            return lp
+
+        def draw_pins(out, reveal):
+            choice, prob = _sample_pins(pin_logits(out), rng, o["pin_temp"] * temperature, o["pin_min_p"])
+            pin[reveal] = choice[reveal]
+            score[reveal] = np.where(choice[reveal] > 0, prob[reveal], -np.inf)
+            self._thin(pin, score, o["nms_r"], o["nms_r_other"])
+
+        score = np.where((pin > 0) & ~free, np.inf, -np.inf)          # a context pin never gives way to a new one
+        # ---- phase 1: the terrain, patch by patch in a random order
+        P = max(int(o["patch"]), 1)
+        n_pw = -(-C.W // P)
+        patch = (np.arange(C.H)[:, None] // P) * n_pw + (np.arange(C.W)[None, :] // P)        # H W
+        n_patch = int(patch.max()) + 1
+        order = [rng.permutation(np.unique(patch[free[b]])) for b in range(B)]
+        done = [0] * B
+        for s in range(1, steps + 1):
+            out = self.forward(self.inputs(solid, pin, hitbox, ground, act_map), cs)
+            t = temperature * (o["temp_start"] + (o["temp_end"] - o["temp_start"]) * (s - 1) / max(steps - 1, 1))
+            d = (out["solid"][:, 1] - out["solid"][:, 0]).astype(np.float64)                  # logit of "solid"
+            p = (d > 0).astype(np.float64) if t <= 0 else 1.0 / (1.0 + np.exp(-np.clip(d / t, -60, 60)))
+            p[hitbox] = 0.0
+            # one random number a patch: every cell keeps its own probability, and the cells of a patch agree
+            # whenever their probabilities do (no pinholes inside a block)
+            u = rng.random((B, n_patch))[:, patch]
+            reveal = np.zeros(solid.shape, bool)
+            for b in range(B):
+                n = len(order[b])
+                upto = n if s == steps else n - int(math.floor(n * math.cos(math.pi / 2 * s / steps)))
+                reveal[b] = free[b] & np.isin(patch, order[b][done[b]:upto])
+                done[b] = max(done[b], upto)
+            solid[reveal] = (u < p)[reveal]
+            if not two_phase:
+                draw_pins(out, reveal)
+        # ---- polish: redraw lonely cells, pinholes and half of the edge cells greedily, all the rest known
+        for _ in range(int(o["polish_steps"])):
+            rough = _rough(solid, ground, rng) & free & ~hitbox
+            if not two_phase:
+                rough &= pin == 0
+            s_in = np.where(rough, C.SOLID_MASK, solid)
+            p_in = np.where(rough, n_type + 1, pin)
+            out = self.forward(self.inputs(s_in, p_in, hitbox, ground, act_map), cs)
+            solid[rough] = (out["solid"][:, 1] > out["solid"][:, 0])[rough]
+        # ---- phase 2: pins on the finished terrain (weights trained with the two-phase masks only)
+        if two_phase:
+            cells = [rng.permutation(np.flatnonzero(free[b])) for b in range(B)]
+            done = [0] * B
+            n_steps = max(int(o["pin_steps"]), 1)
+            for s in range(1, n_steps + 1):
+                out = self.forward(self.inputs(solid, pin, hitbox, ground, act_map), cs)
+                reveal = np.zeros(solid.shape, bool)
+                for b in range(B):
+                    n = len(cells[b])
+                    upto = n if s == n_steps else n - int(math.floor(n * math.cos(math.pi / 2 * s / n_steps)))
+                    reveal[b].ravel()[cells[b][done[b]:upto]] = True
+                    done[b] = max(done[b], upto)
+                draw_pins(out, reveal)
+        return self._details(solid, pin, hitbox, ground, act_map, cs)
+
+    def _thin(self, pin, score, r_danger: int, r_other: int) -> None:
+        """Non-maximum suppression in place: of the hazards and saws within ``r_danger`` cells of each other (in x
+        and in y) only the most probable stays, and of pins of one other type within ``r_other`` cells. Context pins
+        (score inf) always stay."""
+        for b in range(pin.shape[0]):
+            pb, sb = pin[b], score[b]
+            ys, xs = np.nonzero(pb > 0)
+            if not len(ys):
+                continue
+            key = np.where(self.danger[pb[ys, xs]], 0, pb[ys, xs])            # 0 = every danger together
+            for k in np.unique(key):
+                r = int(r_danger if k == 0 else r_other)
+                if r <= 0:
+                    continue
+                y, x = ys[key == k], xs[key == k]
+                taken = np.zeros(pb.shape, bool)
+                for j in np.argsort(-sb[y, x], kind="stable"):
+                    if taken[y[j], x[j]] and np.isfinite(sb[y[j], x[j]]):
+                        pb[y[j], x[j]] = 0
+                        sb[y[j], x[j]] = -np.inf
+                    else:
+                        taken[max(y[j] - r, 0):y[j] + r + 1, max(x[j] - r, 0):x[j] + r + 1] = True
+
+    def _details(self, solid, pin, hitbox, ground, act_map, cs) -> dict:
+        """The finished grids plus each pin's variant, turn, flips and size. The decoding passes saw the cells they
+        revealed last as masked, so the details come from one more pass over the finished grid; without any pin
+        there is nothing to read and no pass is made."""
+        res = {"solid": solid.astype(np.uint8), "pin": pin.astype(np.uint8)}
+        has = pin > 0
+        if not has.any():
+            res.update({k: np.zeros(pin.shape, np.uint8) for k in ("var", "rot", "fx", "fy", "size")})
+            return res
+        out = self.forward(self.inputs(solid, pin, hitbox, ground, act_map), cs)
+        lv = out["variant"].transpose(0, 2, 3, 1)
+        nvar = self.n_var[pin]
+        lv = np.where(np.arange(lv.shape[-1])[None, None, None, :] < nvar[..., None], lv, -np.inf)   # its type's own
+        res["var"] = np.where(has, lv.argmax(-1), 0).astype(np.uint8)
+        for k in ("rot", "fx", "fy", "size"):
+            res[k] = np.where(has, out[k].argmax(1), 0).astype(np.uint8)
+        return res
+
+    # ---------------------------------------- legacy: the most confident cells first (kept as it was)
+    def _decode_legacy(self, start, steps: int, temperature: float, rng) -> dict:
+        ground, hitbox, act_map, solid, pin, cs = start
+        B = solid.shape[0]
         n0 = (solid == C.SOLID_MASK).sum((1, 2))
         mask_pin = np.zeros(self.cfg["n_type"] + 1, bool)
         mask_pin[self.hazard] = True
-        out = None
         for s in range(1, steps + 1):
             out = self.forward(self.inputs(solid, pin, hitbox, ground, act_map), cs)
             ls = out["solid"].transpose(0, 2, 3, 1).copy()                                    # B H W 2
@@ -392,20 +578,66 @@ class Stage2:
                 sb, pb = solid[b].ravel(), pin[b].ravel()
                 sb[reveal] = ss[b].ravel()[reveal]
                 pb[reveal] = ps[b].ravel()[reveal]
-        res = {"solid": solid.astype(np.uint8), "pin": pin.astype(np.uint8)}
-        has = pin > 0
-        if has.any() or out is None:
-            # the last loop pass still saw the last cells it revealed as masked: read the pins' details from one more
-            # pass over the finished grid (skipped when there is no pin: the details are only read where a pin is)
-            out = self.forward(self.inputs(solid, pin, hitbox, ground, act_map), cs)
-        # the variant only among its type's own
-        lv = out["variant"].transpose(0, 2, 3, 1)
-        nvar = self.n_var[pin]
-        lv = np.where(np.arange(lv.shape[-1])[None, None, None, :] < nvar[..., None], lv, -np.inf)
-        res["var"] = np.where(has, lv.argmax(-1), 0).astype(np.uint8)
-        for k in ("rot", "fx", "fy", "size"):
-            res[k] = np.where(has, out[k].argmax(1), 0).astype(np.uint8)
-        return res
+        return self._details(solid, pin, hitbox, ground, act_map, cs)
+
+
+# decode v2 (TASK-007). patch: cells revealed together share one random number. temp_start -> temp_end: sampling
+# temperature of the terrain from the first step to the last. polish_steps: greedy passes over rough edges.
+# pins: "joint" = a cell's pin is drawn with its solid; "after" = all pins after the terrain, over pin_steps passes;
+# "auto" = "after" only for weights trained with the two-phase masks (Stage2.trained). pin_min_p: a cell whose
+# chance of holding any pin is below this stays empty. pin_prior: the loss weight to take out of the pin logits, or
+# (weight, focal exponent); "auto" = what the weights were trained with (Stage2.trained; nothing when unknown).
+# nms_r / nms_r_other: cells (in x and in y) within which only one hazard or saw / one pin of the same other type
+# may stand.
+# The defaults were chosen on the pilot weights against the real sections' numbers (LEARNED_DESIGN_PLAN §13): cell by
+# cell at temperature 1 keeps the share of solid cells the model predicts (cube 8.0% of the free cells, real 9.9%;
+# ship 13.7%, real 12.9%); patches of 2 lose a third of it in cube sections, annealing to 0.25 two fifths, and a pin
+# temperature of 0.7 six sevenths of the hazards. Without the polish 14% of the solid cells are specks (real 2%).
+DECODE_V2 = dict(patch=1, temp_start=1.0, temp_end=1.0, polish_steps=2, pins="auto", pin_steps=3, pin_temp=1.0,
+                 pin_min_p=0.0, pin_prior="auto", nms_r=3, nms_r_other=1, allow_mode_portals=False)
+
+
+def _unfocal(logits, gamma: float):
+    """Logits of the class shares in the data, from the logits of a model trained with a focal loss of exponent
+    ``gamma`` (last axis = classes). A focal loss -(1 - p)^gamma log p is not minimised by the true shares q but by
+    p with q_k proportional to p_k / phi(p_k), phi(p) = (1 - p)^gamma - gamma (1 - p)^(gamma - 1) p log p (set the
+    derivative of sum_k q_k loss(p_k) to a constant on the simplex). A class weight w_k divides q_k once more,
+    which the caller does by subtracting log w_k. gamma = 0 returns the logits as they are."""
+    if gamma <= 0:
+        return logits
+    lg = logits - logits.max(-1, keepdims=True)
+    logp = lg - np.log(np.exp(lg).sum(-1, keepdims=True))
+    p = np.clip(np.exp(logp), 1e-12, 1.0 - 1e-9)
+    phi = (1.0 - p) ** gamma - gamma * (1.0 - p) ** (gamma - 1.0) * p * np.log(p)
+    return logp - np.log(phi)
+
+
+def _rough(solid, ground, rng) -> np.ndarray:
+    """[B, H, W] cells worth a second look: a solid cell with at most one solid neighbour, an empty cell with at
+    least three, and a random half of the cells on an edge between solid and empty. The ground counts as solid
+    (things stand on it); beyond the chunk's border the border cell repeats."""
+    is_solid = solid == C.SOLID_SOLID
+    pad = np.pad(is_solid | ground, ((0, 0), (1, 1), (1, 1)), mode="edge").astype(np.int8)
+    n = pad[:, :-2, 1:-1] + pad[:, 2:, 1:-1] + pad[:, 1:-1, :-2] + pad[:, 1:-1, 2:]
+    edge = np.where(is_solid, n < 4, n > 0)
+    return (is_solid & (n <= 1)) | (~is_solid & (n >= 3)) | (edge & (rng.random(solid.shape) < 0.5))
+
+
+def _sample_pins(logits, rng, temperature: float, min_p: float):
+    """Draw a pin type per cell from [B, H, W, V+1] logits; returns (choice, the chosen type's probability at
+    temperature 1). A cell whose chance of any pin is under ``min_p`` stays empty."""
+    lg = logits.astype(np.float64)
+    q = np.exp(lg - lg.max(-1, keepdims=True))
+    q /= q.sum(-1, keepdims=True)
+    if temperature <= 0:
+        choice = q.argmax(-1)
+    else:
+        p = np.exp((lg - lg.max(-1, keepdims=True)) / temperature)
+        p /= p.sum(-1, keepdims=True)
+        u = rng.random(p.shape[:-1] + (1,))
+        choice = np.minimum((np.cumsum(p, -1) < u).sum(-1), p.shape[-1] - 1)
+    choice = np.where(1.0 - q[..., 0] < min_p, 0, choice)
+    return choice, np.take_along_axis(q, choice[..., None], -1)[..., 0]
 
 
 def _sample_grid(logits, rng, temperature):
@@ -422,7 +654,8 @@ def _sample_grid(logits, rng, temperature):
 
 # ================================================================ whole sections
 def decode_section(model: Stage2, cond: dict, yq_steps, act_steps, ncol: int, batch: int = 1, steps: int = 8,
-                   temperature: float = 1.0, rng: np.random.Generator | None = None) -> dict:
+                   temperature: float = 1.0, rng: np.random.Generator | None = None, mode: str = "v2",
+                   options: dict | None = None) -> dict:
     """All columns of a section, chunk by chunk with 32 columns of overlap. Arrays [B, ncol, 40]."""
     rng = rng or np.random.default_rng(0)
     col_yq = C.column_rows(np.asarray(yq_steps), ncol)
@@ -440,7 +673,8 @@ def decode_section(model: Stage2, cond: dict, yq_steps, act_steps, ncol: int, ba
             kp = np.zeros((batch, C.H, C.W), np.int64)
             ks[:, :, :C.CTX] = full["solid"][:, start:start + C.CTX].transpose(0, 2, 1)
             kp[:, :, :C.CTX] = full["pin"][:, start:start + C.CTX].transpose(0, 2, 1)
-        r = model.decode_chunk(cond, col_yq[cc], col_act[cc], inside, ks, kp, known, batch, steps, temperature, rng)
+        r = model.decode_chunk(cond, col_yq[cc], col_act[cc], inside, ks, kp, known, batch, steps, temperature, rng,
+                               mode=mode, options=options)
         new = slice(C.CTX if k > 0 else 0, None)
         dst = cols[new][inside[new]]
         for key in full:

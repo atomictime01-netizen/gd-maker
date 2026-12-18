@@ -12,12 +12,22 @@ What it does
    are given whole (left context), so the same model starts a section and continues one across chunks. Loss: solid
    (2 classes) and pin type (none + 38) on masked cells, pin types weighted against "none"; variant (only among the
    type's own), turns, flips and size where the target has a pin.
+   Since TASK-007 (not run yet) a chunk is masked in one of three ways, CFG["s2_mask_modes"] giving the shares:
+   "joint" (solid and pin hidden in the same cells: the v1 recipe), "terrain" (every pin hidden, a share of the
+   solids hidden: what the decoder sees while it draws the terrain) and "pins" (every solid given, a share of the
+   pins hidden: what it sees while it places pins on the finished terrain). infer_v2's decoder draws pins after the
+   terrain only for weights trained with "terrain" and "pins". CFG["pin_focal_gamma"] > 0 turns the pin loss into a
+   focal loss (0 in the repository: off for the first v2 run). model_config.json records both and the pin weight
+   under "training", for the decoder.
 4. Exports for the dev PC: stage1_weights.npz, stage2_weights.npz (every parameter as float32, names and shapes =
    STAGE1_WEIGHT_SPEC / STAGE2_WEIGHT_SPEC, checked here against the modules and locally against
    gdmaker/learned/infer_v2.py by tests/test_pathgrid_pipeline.py), model_config.json, parity.npz (fixed inputs and
    this script's outputs, for infer_v2.check_parity), metrics.json; and model_stage1.pt / model_stage2.pt.
 
-Budget: CFG["stage1_minutes"] + CFG["stage2_minutes"] of training (80 minutes) on one T4, well under 2 GPU-hours.
+Budget: CFG["stage1_minutes"] + CFG["stage2_minutes"] of training (15 + 65 = 80 minutes) on one T4, under 2
+GPU-hours with the start-up, validation and export around it. patience and max_epochs are set so that the clock,
+not an early stop, normally ends a stage: the learning rate decays by the share of the minutes used (lr_at), so a
+stage that stops early stops with a high rate (TASK-009; the pilot stopped by patience 5 well before its minutes).
 Memory: the examples stay in the shards' own packed arrays (load_split); a batch slices what it needs. On CUDA training
 runs in float16 autocast with a GradScaler; the learning rate decays by wall-clock share of each stage's minutes to 5%
 of its base (lr_at). parity.npz is written in float32 on the CPU.
@@ -39,10 +49,16 @@ else:
     import torch.nn as nn
     import torch.nn.functional as F
 
-CFG = dict(run="v1", seed=0, stage1_minutes=20.0, stage2_minutes=60.0, max_epochs=200, patience=5,
+CFG = dict(run="v2", seed=0, stage1_minutes=15.0, stage2_minutes=65.0, max_epochs=400, patience=12,
            s1_tokens_per_batch=32000, s1_lr=3e-4, s1_dropout=0.1,
            s2_batch=48, s2_lr=2e-4, s2_dropout=0.05, pin_weight=4.0, aux_weight=0.5, warmup=300, weight_decay=0.01,
-           grad_clip=1.0, val_batches=40, log_every=100)
+           grad_clip=1.0, val_batches=40, log_every=100,
+           # how a stage-2 chunk is masked (shares; see stage2_sample). {"joint": 1.0} is the v1 recipe.
+           s2_mask_modes=dict(joint=0.2, terrain=0.4, pins=0.4),
+           # 0 = plain weighted cross-entropy (the v1 recipe). Kept at 0 for the first v2 run (TASK-008): the mask
+           # modes and the larger export are the change under test, and a focal loss on top could not be told apart.
+           pin_focal_gamma=0.0)
+MASK_MODES = ("joint", "terrain", "pins")
 # "smoke": only proves the script runs from start to end (a few batches per stage, then the full export). Says nothing
 # about the model. This is the value kept in the repository.
 NO_GPU = "smoke"
@@ -173,6 +189,15 @@ def example_steps(store: dict, i: int, max_steps: int | None = None):
     return store["dy"][a:b].astype(np.int64), store["act"][a:b].astype(np.int64)
 
 
+def coverage_order(cond, rng, power=0.0):
+    """Optional training-only resampling. Cap the relative odds of a rare row at 4:1."""
+    if not power:
+        return rng.permutation(len(cond))
+    _, ids, counts = np.unique(cond[:, :3], axis=0, return_inverse=True, return_counts=True)
+    weights = np.minimum(4., (counts.max() / counts[ids.ravel()]) ** power)
+    return rng.choice(len(cond), len(cond), replace=True, p=weights / weights.sum())
+
+
 def stage1_batches(store: dict, tokens: int, rng, max_steps: int | None = None, idx=None):
     """Batches of sections of similar length; arrays cond [B,10], dy class, act, height input [B,T], mask [B,T]."""
     idx = np.arange(n_examples(store)) if idx is None else np.asarray(idx)
@@ -209,8 +234,17 @@ def stage1_batches(store: dict, tokens: int, rng, max_steps: int | None = None, 
         yield cond, dy, act, hh, mask
 
 
-def stage2_sample(store: dict, i: int, rng: np.random.Generator, n_type: int, train: bool = True) -> dict:
-    """One 40 x 128 training chunk of example i: inputs, targets and which cells are masked."""
+def stage2_sample(store: dict, i: int, rng: np.random.Generator, n_type: int, train: bool = True,
+                  modes: dict | None = None) -> dict:
+    """One 40 x 128 training chunk of example i: inputs, targets and which cells are masked.
+
+    ``modes`` gives the share of each way of masking (MASK_MODES); None or {"joint": 1} is the v1 recipe and draws
+    the same random numbers as before. A share of the free cells (cosine schedule) is picked, then
+    - "joint": solid and pin are hidden in those cells;
+    - "terrain": the solid is hidden in those cells and the pin in every free cell;
+    - "pins": the pin is hidden in those cells and every solid is given.
+    Cells under the ground, outside the section and in the left context are never hidden. ``solid_masked`` and
+    ``pin_masked`` say where each loss applies; ``masked`` is their union."""
     c0 = int(store["s2_off"][i])
     ncol = int(store["s2_off"][i + 1]) - c0
     dy, act = example_steps(store, i)
@@ -243,10 +277,42 @@ def stage2_sample(store: dict, i: int, rng: np.random.Generator, n_type: int, tr
     if free.any() and not masked.any():
         idx = np.flatnonzero(free)
         masked.flat[idx[int(rng.integers(0, len(idx)))]] = True
-    solid_in = np.where(masked, 2, tgt[0])
-    pin_in = np.where(masked, n_type + 1, tgt[1])
+    mode = pick_mask_mode(modes, rng)
+    solid_masked = masked if mode != "pins" else np.zeros_like(masked)
+    pin_masked = free if mode == "terrain" else masked
+    solid_in = np.where(solid_masked, 2, tgt[0])
+    pin_in = np.where(pin_masked, n_type + 1, tgt[1])
     return {"solid_in": solid_in, "pin_in": pin_in, "hitbox": hitbox, "ground": ground, "act": act_map,
-            "masked": masked, "tgt": tgt}
+            "masked": solid_masked | pin_masked, "solid_masked": solid_masked, "pin_masked": pin_masked,
+            "mode": np.int64(MASK_MODES.index(mode)), "tgt": tgt}
+
+
+def pick_mask_mode(modes: dict | None, rng: np.random.Generator) -> str:
+    """One of MASK_MODES by its share. With "joint" alone no random number is drawn (the v1 stream stays as it was)."""
+    shares = {k: float(v) for k, v in (modes or {"joint": 1.0}).items() if float(v) > 0}
+    unknown = sorted(set(shares) - set(MASK_MODES))
+    if unknown or not shares:
+        raise ValueError(f"s2_mask_modes needs positive shares of {MASK_MODES}, got {modes}")
+    if list(shares) == ["joint"]:
+        return "joint"
+    names = [m for m in MASK_MODES if m in shares]
+    p = np.array([shares[m] for m in names])
+    return names[int(rng.choice(len(names), p=p / p.sum()))]
+
+
+def focal_factor(p_true, gamma: float):
+    """(1 - p)^gamma: how much a cell counts in the focal loss, given the probability of its true class. Works on
+    NumPy arrays and on tensors."""
+    return (1.0 - p_true) ** gamma
+
+
+def training_record(cfg: dict) -> dict:
+    """What gdmaker/learned/infer_v2.training_of reads from model_config.json: the decoder takes the pin weight and
+    the focal exponent out of the pin logits again, and draws pins after the terrain only if "terrain" and "pins"
+    masks were trained."""
+    return {"run": cfg["run"], "pin_weight": float(cfg["pin_weight"]),
+            "pin_focal_gamma": float(cfg.get("pin_focal_gamma", 0.0)),
+            "s2_mask_modes": {k: float(v) for k, v in (cfg.get("s2_mask_modes") or {"joint": 1.0}).items()}}
 
 
 def stack(samples: list) -> dict:
@@ -432,15 +498,25 @@ def s1_loss(model, batch, device):
     return l1 + l2, {"dy": float(l1), "act": float(l2), "dy_acc": float(acc)}
 
 
+def pin_loss(logits, y, weight, gamma: float):
+    """Class-weighted cross-entropy over [N, V+1] logits, each cell scaled by focal_factor when gamma > 0. With
+    gamma = 0 it equals F.cross_entropy(logits, y, weight=weight) (the weighted mean)."""
+    logp = F.log_softmax(logits.float(), -1).gather(-1, y[:, None])[:, 0]
+    w = weight[y]
+    scale = w * focal_factor(logp.exp(), gamma) if gamma > 0 else w
+    return -(scale * logp).sum() / w.sum().clamp_min(1e-8)
+
+
 def s2_loss(model, b, cond, device, cfg, n_var, pin_w):
     t = {k: torch.as_tensor(v, device=device) for k, v in b.items()}
     cs = model.cond_vector(torch.as_tensor(cond, device=device))
     out = model(model.inputs(t["solid_in"], t["pin_in"], t["hitbox"], t["ground"], t["act"]), cs)
-    m = t["masked"]
+    ms, m = t["solid_masked"], t["pin_masked"]          # where the solid / the pin was hidden from the model
     tgt = t["tgt"]
     ce = lambda logits, y, sel, w=None: F.cross_entropy(logits.permute(0, 2, 3, 1)[sel], y[sel], weight=w)  # noqa
-    l_solid = ce(out["solid"], tgt[:, 0], m)
-    l_pin = ce(out["pin"], tgt[:, 1], m, pin_w)
+    l_solid = ce(out["solid"], tgt[:, 0], ms) if ms.any() else torch.zeros((), device=device)
+    l_pin = (pin_loss(out["pin"].permute(0, 2, 3, 1)[m], tgt[:, 1][m], pin_w, float(cfg.get("pin_focal_gamma", 0.0)))
+             if m.any() else torch.zeros((), device=device))
     has = m & (tgt[:, 1] > 0)
     aux = torch.zeros((), device=device)
     if has.any():
@@ -450,11 +526,14 @@ def s2_loss(model, b, cond, device, cfg, n_var, pin_w):
         aux = F.cross_entropy(lv, tgt[:, 2][has])
         for k, j in (("rot", 3), ("fx", 4), ("fy", 5), ("size", 6)):
             aux = aux + ce(out[k], tgt[:, j], has)
-    pin_hit = (out["pin"].argmax(1) == tgt[:, 1])[has].float().mean() if has.any() else torch.zeros(())
-    solid_acc = (out["solid"].argmax(1) == tgt[:, 0])[m].float().mean()
+    pred = out["pin"].argmax(1)
+    correct = (pred == tgt[:, 1]) & has
+    pin_hit = correct.sum() / has.sum().clamp_min(1)
+    precision = correct.sum() / ((pred > 0) & m).sum().clamp_min(1)
+    solid_acc = (out["solid"].argmax(1) == tgt[:, 0])[ms].float().mean() if ms.any() else torch.ones(())
     loss = l_solid + l_pin + cfg["aux_weight"] * aux
     return loss, {"solid": float(l_solid), "pin": float(l_pin), "aux": float(aux), "solid_acc": float(solid_acc),
-                  "pin_acc_on_pins": float(pin_hit)}
+                  "pin_acc_on_pins": float(pin_hit), "typed_pin_precision": float(precision)}
 
 
 def train_stage(name, model, make_batches, loss_fn, device, cfg, minutes, lr, max_batches=None):
@@ -560,7 +639,11 @@ def main() -> None:
     rng1 = random.Random(cfg["seed"])
 
     def b1(split, epoch):
-        return stage1_batches(data[split], cfg["s1_tokens_per_batch"], rng1 if split == "train" else None)
+        idx = None
+        if split == "train" and cfg.get("coverage_power"):
+            idx = coverage_order(data[split]["cond"], np.random.default_rng(cfg["seed"] + epoch),
+                                 cfg["coverage_power"])
+        return stage1_batches(data[split], cfg["s1_tokens_per_batch"], rng1 if split == "train" else None, idx=idx)
     results["stage1"] = train_stage("stage1", m1, b1, lambda m, b: s1_loss(m, b, device), device, cfg,
                                     cfg["stage1_minutes"], cfg["s1_lr"], limits.get("s1"))
 
@@ -575,11 +658,13 @@ def main() -> None:
 
     def b2(split, epoch):
         st = data[split]
-        order = rng2.permutation(n_examples(st)) if split == "train" else np.arange(n_examples(st))
+        order = (coverage_order(st["cond"], rng2, cfg.get("coverage_power", 0.))
+                 if split == "train" else np.arange(n_examples(st)))
         r = rng2 if split == "train" else np.random.default_rng(1)
         for i in range(0, len(order), cfg["s2_batch"]):
             idx = order[i:i + cfg["s2_batch"]]
-            samples = [stage2_sample(st, int(j), r, c2["n_type"], split == "train") for j in idx]
+            samples = [stage2_sample(st, int(j), r, c2["n_type"], split == "train", cfg.get("s2_mask_modes"))
+                       for j in idx]
             yield stack(samples), st["cond"][idx].astype(np.int64)
     results["stage2"] = train_stage("stage2", m2, b2, lambda m, b: s2_loss(m, b[0], b[1], device, cfg, n_var, pin_w),
                                     device, cfg, cfg["stage2_minutes"], cfg["s2_lr"], limits.get("s2"))
@@ -591,6 +676,7 @@ def main() -> None:
     export(m2, STAGE2_WEIGHT_SPEC(c2), os.path.join(out_dir, "stage2_weights.npz"))
     torch.save(m1.state_dict(), os.path.join(out_dir, "model_stage1.pt"))
     torch.save(m2.state_dict(), os.path.join(out_dir, "model_stage2.pt"))
+    mcfg["training"] = training_record(cfg)
     json.dump(mcfg, open(os.path.join(out_dir, "model_config.json"), "w"), indent=1)
     parity(m1, m2, mcfg, data["val"], out_dir, device)
     json.dump(results, open(os.path.join(out_dir, "metrics.json"), "w"), indent=1)

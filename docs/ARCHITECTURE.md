@@ -308,11 +308,17 @@ gdmaker/learned/contract_v2.py  two-stage s7 model schema (LEARNED_DESIGN_PLAN �
 gdmaker/learned/dataset_v2.py   played cube/ship section -> stage-1 steps + stage-2 grid + INT/CAD/TR; creator split;
                            pack/unpack of .npz shards (no IDs, names or creators)
 gdmaker/learned/infer_v2.py     pure-NumPy stage 1 (cached sampler) and stage 2 (U-Net, MaskGIT with hard keep-out
-                           rules, chunked sections); weight specs = the trainer's; check_parity
+                           rules, chunked sections); weight specs = the trainer's; check_parity. Two decoders:
+                           decode_chunk(mode="v2") (default; options in DECODE_V2) and "legacy"; load_models()
+                           gives stage 2 the facts of its training (training_of: pin weight, focal, mask modes)
 gdmaker/learned/assemble_v2.py  stage-2 arrays + path -> pathgrid layout -> simulator check; best of N
 kaggle/train_pathgrid_v1.py     Kaggle trainer for both stages (PATHGRID_NO_TORCH=1 imports the contract only); exports
-                           stage1/2_weights.npz, model_config.json, parity.npz. Not run yet
+                           stage1/2_weights.npz, model_config.json (with "training"), parity.npz. Its v2
+                           settings (mask modes joint/terrain/pins, focal pin loss off, 15 + 65 minutes, patience
+                           12, at most 400 epochs: LEARNED_DESIGN_PLAN §14) have not run
 scripts/export_pathgrid_data.py, pathgrid_roundtrip.py, pathgrid_cpu_bench.py   export, label round trip, CPU timing
+scripts/pathgrid_export_check.py  an export before it may leave the PC: no identities or paths, values inside the
+                                  model's classes, counts per condition, a load and one batch per mask mode as the trainer does
 gdmaker/generate/design/   design-first generator (D-025, CREATIVE_PLAN §10), cube.placement = "design"
     check.py      check(objects, x_stand, row, goal_x, goal_row): is a piece of level fair from a standing spot
                   (a way through, every required tap >= 70 ms, ends standing on goal_row)
@@ -321,6 +327,33 @@ gdmaker/generate/design/   design-first generator (D-025, CREATIVE_PLAN §10), c
     ship.py       flight_line(), band(), design(): five obstacle kinds around the line; overrides from repairs
     generator.py  DesignGenerator(TrajectoryGenerator): cube_stretch / ship_stretch / build with whole-level repair;
                   report["design"] per stretch, trajectory-style logs for traj_eval
+  director.py   ranks the compositions of a cube stretch (pace against energy, returning motifs); musical transition labels
+  refine.py     edits on a checked design: ship spikes on flat faces, repeated ground spikes into steps, raised ship entrances
+  flow.py       Flow: refine + pads/orbs on beats + raised ship exits; what a replay really triggered (activations) and
+                the orb-on-the-beat replay (beat_replay). Every edit is provisional until the whole level validates
+gdmaker/learned/music_v2.py     a song plan -> s7 conditions and bounded section requests; verified samples -> pace/height cues
+gdmaker/learned/song_v2.py      a whole level drawn by the s7 model (TASK-009, LEARNED_DESIGN_PLAN §15): generate_song(tl, plan,
+                                model folder, band, speed, seed, candidates) -> level + s7_direct_log. Per section of
+                                music_v2.requests: N samples (assemble_v2.generate, top_p 1.0, decode v2, not verified
+                                there), cut to the section's stretch of the song (clip_content), solids laid as ordinary
+                                blocks (tile_rects -> copy.rect_objects), the join's portals (build_piece: ship portal in,
+                                stacks of normal-gravity / normal-size / cube portals out), played alone from the rest
+                                state it is entered in and held against the band's limits for one stretch (check_piece),
+                                then replayed inside the level built so far. Best passing candidate, one retry with two
+                                more samples, else a flat stretch counted in fallback_bridges. The whole level goes
+                                through validate_quick; a section it faults may be laid flat (repair_rounds).
+                                Imports nothing from generate/design except through music_v2 (transition labels)
+configs/generate_s7_direct.json  plan keys + the s7 block (band asked of the model, candidates, time limit, repair rounds)
+scripts/generate_level.py --s7-direct <model folder> [--s7-band B] [--s7-candidates N]   that generator on a song:
+                                <slug>.gdlvl, preview.png (section starts marked), report.json (s7_direct_log),
+                                summary.json, manifest.json; the written file is read back and replayed; exit code 0
+                                only when playable in the simulator (band sm). --s7-model (cues for Flow) is unchanged
+scripts/refine_design.py        the Flow edits on a saved, verified design run (source left as it is)
+scripts/astra_audit.py, astra_validate.py, astra_compare.py   export audit, same-mask checkpoint comparison, design runs side by side
+scripts/s7_sample_eval.py       free generation from trained s7 checkpoints: condition grid, simulator, pass/active/empty rates,
+                                failure causes by ablation, stage-1 paths alone, sheets next to real validation sections;
+                                --decode-mode/--decode-options; ship corridor and framed rates, solid share and texture
+docs/ASTRA_RUN.md               record of the 2026-12-18 session by another agent (Kaggle runs, Hybrid, Flow) and its continuation
 configs/generate_design_d1.json   the design generator on the a1 plan settings
 configs/generate_trajectory_v1.json   slice 0
 configs/generate_trajectory_s1.json   slice 1: whole songs (cube.placement = "trajectory")

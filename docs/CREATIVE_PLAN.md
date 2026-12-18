@@ -265,3 +265,29 @@ walls 4, posts 2, open 4) on line heights 1-7, no repair needed. `sync.measure`:
 
 **Not done yet:** whole songs; a playtest; orbs, pads and the mined blueprints (B1) in the design composer. The
 developer judges the look on the samples first.
+
+## 11. Flow: ranked compositions, a first liked level, and edits on a checked design (2026-12-18)
+
+Built by another agent (Astra) in one session; the full record, commands and numbers are in `docs/ASTRA_RUN.md`.
+
+- **Ranked compositions** (`design/director.py`, `design.candidates`): each cube stretch is composed three times and
+  the one whose press pace follows the music's energy best is kept, with a bonus for a motif that returns and a
+  penalty for immediate repeats and dense terrain. A stretch in a section the song repeats prefers the motif of its
+  earlier twin. The score is a preference, not a measure of fun `[ASSUMPTION, to be judged in the game]`.
+- **Fixes to the composer** `[REPORTED docs/ASTRA_RUN.md "Portal regression"]`: a fallback descent can no longer
+  run past the stretch's end (it put blocks under the ship portal), an unfinished sky phrase before a boundary is
+  removed, and a whole-level repair goes to where the search stopped, not to the first structural warning.
+- **First positive playtest of an original generator** `[REPORTED playtests/2026-12-18_pixelland_flow.md]`: Pixelland
+  "Hybrid" (three compositions, pace cues from the s7 pilot) held the developer's attention throughout and felt
+  connected to the song; jumps still repeated a little, flat ship surfaces wanted spikes, ship entrances should
+  sometimes come from elevated obstacles.
+- **Flow edits** (`design/refine.py`, `design/flow.py`, `--flow`): on the checked base level, spikes on long flat
+  ship surfaces near beats, every second repeated ground-spike group turned into a low step, elevated ship
+  entrances and exits, and pads and orbs placed so that their launch or press falls on a strong beat. Every edit is
+  validated on the whole level; a phrase whose assist makes a tap too tight is restored and the rest kept; if nothing
+  passes, the base level is written.
+- **State** `[VERIFIED 2026-12-18]`: Pixelland Flow, Pixelland Pulse (Flow + 4 pads + 2 orbs) and Werq Flow
+  (2 pads, 1 orb, 8 ship spikes) are playable (sm) in the simulator and replay from the exported file. None has been
+  played. Strict sync fails on all of them (52-59% of taps on their hit), which D-025 does not ask for.
+- **Open:** orbs need an off-beat jump before them (`docs/ASTRA_RUN.md`, continuation); long flat stretches still
+  repeat similar jumps (Hybrid, columns 940-1020 and 1210-1280); only two songs and one seed each.

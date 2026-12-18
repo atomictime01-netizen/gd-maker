@@ -298,6 +298,25 @@ outside `runs/learned/pin_vocab_s7.json`. Split by creator (`dataset_v2.creator_
 level ID, name or creator is written. Uploading it anywhere needs the developer's OK first (CLAUDE.md). Schema and
 measured smoke numbers: LEARNED_DESIGN_PLAN §11.
 
+**Exporter changes of 2026-12-18** (another agent's session, `docs/ASTRA_RUN.md` "Data experiments"): section
+seconds now come from the section's own speed (they assumed 1x before, only where a section stored no `seconds`);
+`--bands` limits an export to some bands; `--smooth-intensity` replaces the per-level intensity rank by a
+within-mode comparison that keeps near ties together and stores `activity` and `transition_source` per example;
+`--reserve-test` sets about one ninth of the training creators aside as a test split for a model trained from
+scratch; an output folder that already holds shards is refused. `[REPORTED]` A low-band export
+(`data/learned/astra_low_cpp`: 603 easy + 1,000 normal levels, no per-level cap, 1,349 train / 193 val examples, 469
+creators, no overlap) exists as an experiment. It overlaps v1's levels: never join the two. v1 itself is unchanged
+and is what is on Kaggle.
+
+**v2 export of 2026-12-18/19** (TASK-008; `data/learned/s7_v2/`, local only, NOT uploaded) `[VERIFIED 2026-12-19
+export_summary.json + scripts/pathgrid_export_check.py]`: 3,500 levels a band and 12 sections a level allowed;
+16,557 levels read (all 603 easy and 1,954 normal ones, 3,500 of each other band), **17,312 train + 1,801 val
+examples** (cube 13,892, ship 5,221) from 3,050 + 324 creators, none in both splits; 5 train shards and 1 val
+shard, 4.52 MB compressed, 725 MB packed in the trainer's memory. Same schema, sources, drops and creator split
+as v1, so it contains v1's levels: never join the two. `scripts/pathgrid_export_check.py` is the check an export
+must pass before an upload is asked for (no identity or path anywhere in the folder, every value inside the
+model's classes, counts per condition, a load as the trainer does it). Numbers and limits: LEARNED_DESIGN_PLAN §14.
+
 ## 16. Statistics still to compute (M4)
 
 Per-difficulty metrics on the filtered corpus; measured simulator pass rate on a sample of static levels; one early (2.2-heavy) and one late (≤2.0) 2026 shard to test the shard ↔ era mapping.

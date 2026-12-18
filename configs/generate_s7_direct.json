@@ -1,0 +1,34 @@
+{
+ "schema": "gdmaker.generate/1",
+ "about": "Direct full-song s7 generator (TASK-009, docs/LEARNED_DESIGN_PLAN.md §15; scripts/generate_level.py --s7-direct <model folder>): every section of the plan is drawn by the two-stage s7 model and joined by gdmaker/learned/song_v2.py. Nothing of the design generator is used. The plan (cube and ship segments) is made as for the design generator: same section length, lead-in and drop rule as configs/generate_design_d1.json.",
+ "band": "sm",
+ "why_band": "The playability band the finished level is judged with (configs/playability_sm.json), and whose limits for a single stretch (70 ms per required cube tap, 2 blocks of room for a ship) decide which candidates may be chosen. It is not the difficulty the model is asked for: that is s7.band.",
+ "speed": "1x",
+ "min_section_s": 8.0,
+ "lead_in_s": 2.0,
+ "cube": {
+  "placement": "s7_direct",
+  "stride_by_intensity": [[0.0, 4], [0.45, 2]],
+  "why_stride": "Only read by the plan (gdmaker/plan.py), which records a stride per segment; the s7 generator takes a segment's times and mode from the plan and nothing else."
+ },
+ "ship": {
+  "pillar_stride_beats": 2
+ },
+ "drop_refine": {
+  "build_margin": 0.15,
+  "plateau_margin": 0.05,
+  "loudness_window_s": 3.0,
+  "why": "As in configs/generate_design_d1.json: a ship segment that opens in a build-up starts at the drop instead."
+ },
+ "s7": {
+  "band": "hard",
+  "candidates": 4,
+  "section_time_limit_s": 20.0,
+  "repair_rounds": 2,
+  "why": "band: the difficulty class the model is conditioned on (easy, normal, hard, harder, insane, demon; --s7-band overrides). candidates: samples per section on the first attempt, two more on the one retry (--s7-candidates overrides). section_time_limit_s: wall-clock limit of one section's search. repair_rounds: how many sections the whole-level check may replace by a flat stretch; every flat stretch is counted in fallback_bridges."
+ },
+ "song": {
+  "custom_song_id": 1600001,
+  "why": "k45 custom song ID (D-008), as in the other configs; --song-id overrides."
+ }
+}

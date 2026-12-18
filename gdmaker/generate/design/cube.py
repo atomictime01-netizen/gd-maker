@@ -432,10 +432,10 @@ def compose(c_start: int, c_end: int, ctx: Context, rng: random.Random, speed: s
             # plain fallbacks: a run on this row; in the sky, steps down
             fallbacks = [("run", {"n": 4})] if row == 0 else [("descend", p) for p in
                                                              propose("descend", c, row, 0.0, ctx, rng, {})]
-            fallbacks += [("drop", {"lead": 2})] if 1 <= row <= 4 else []
+            fallbacks += [("drop", {"lead": 2}), ("drop", {"lead": 1})] if 1 <= row <= 4 else []
             for fname, params in fallbacks:
                 ph = build(fname, c, row, params)
-                if ph is None:
+                if ph is None or ph.c1 > c_end:
                     continue
                 res = _check_phrase(phrases, ph, speed, min_window_ms)
                 if res.ok:
@@ -452,4 +452,8 @@ def compose(c_start: int, c_end: int, ctx: Context, rng: random.Random, speed: s
         c, row = got.c1, got.row_out
         layer = "sky" if row >= 1 else "ground"
         sky_cols = sky_cols + (got.c1 - got.c0) if layer == "sky" else 0
+    # A failed descent must never leave a sky platform in the portal runway.
+    while phrases and phrases[-1].row_out != 0:
+        notes.append(f"col {phrases[-1].c0}: removed incomplete sky phrase before boundary")
+        phrases.pop()
     return Composed(phrases, notes)

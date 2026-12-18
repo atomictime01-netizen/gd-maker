@@ -348,4 +348,10 @@ _Earlier failure notes: none._
 **Learned two-stage s7 model (2026-12-15, TASK-003):** a path/action transformer and a path-conditioned MaskGIT U-Net;
 schema, sizes, conditioning and the trainer/inference weight contract are in LEARNED_DESIGN_PLAN §11. Built and
 tested locally; not trained (needs the developer's OK for the upload and GPU time).
+**Since 2026-12-18:** two checkpoints were trained by another agent (LEARNED_DESIGN_PLAN §12). The grid is
+decoded with `decode_chunk(mode="v2")` (random reveal order at temperature 1, the pin loss weight taken out of
+the logits, non-maximum suppression, polish passes), and the trainer has a second objective (three mask modes;
+a focal pin loss exists and is off for the first run) that has not run: §13, with the settings and the larger
+training set `s7_v2` (19,113 examples) in §14; a whole level drawn by the model, section by section (`gdmaker/learned/song_v2.py`, `--s7-direct`), in §15. Evaluation of free generation: `scripts/s7_sample_eval.py`; report the
+active pass rate, solid share and, for ship, the framed rate, next to the real sections' values.
 

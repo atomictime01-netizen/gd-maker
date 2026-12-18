@@ -256,7 +256,8 @@ def static_activity(sec: dict) -> float:
     neighbour. It counts every hazard, near the path or not, so it is only compared with the same proxy."""
     from gdmaker.ir import taxonomy
     hz = sum(1 for o in sec.get("objects") or [] if taxonomy.category(int(o[0])) == "hazard")
-    seconds = float(sec.get("seconds") or 0.0) or max(float(sec.get("length") or 0.0) / 311.6, 0.1)
+    velocity = taxonomy.UNITS_PER_SECOND.get(sec.get("speed"), taxonomy.UNITS_PER_SECOND["1x"])
+    seconds = float(sec.get("seconds") or 0.0) or float(sec.get("length") or 0.0) / velocity
     return hz / max(seconds, 0.1)
 
 
@@ -306,10 +307,19 @@ def tr_of(row: dict, prev_row: dict | None, prev_sec: dict | None) -> tuple[str,
     return "steady", "tr: no neighbour"
 
 
+def relative_intensities(values):
+    """Shrink small samples toward neutral. Equal rates and near ties get similar labels."""
+    a = np.asarray(values, dtype=float)
+    if not len(a):
+        return []
+    # A difference of one activity event per second gives one full pairwise vote.
+    return [3 + round(2 * float(np.clip(x - a, -1, 1).sum()) / (len(a) + 1)) for x in a]
+
+
 def level_examples(lvl: dict, vocab, pins: C.PinIndex, modes=("cube", "ship"), time_limit: float = 20.0,
                    max_sections: int | None = None, cap_per_level: int | None = None,
                    keep_zero_press_cube: bool = False,
-                   zero_press_cube_keep_rate: float = 0.0) -> tuple[list[dict], Counter]:
+                   zero_press_cube_keep_rate: float = 0.0, smooth_intensity=False) -> tuple[list[dict], Counter]:
     """All examples of one level, with INT and TR computed among them. Returns (examples, counts of what happened).
 
     max_sections: only the first n candidates (quick tests). cap_per_level: at most n candidates picked evenly over
@@ -364,7 +374,8 @@ def level_examples(lvl: dict, vocab, pins: C.PinIndex, modes=("cube", "ship"), t
         if gr is None:
             why[f"{mode}: pin outside the vocabulary"] += 1
             continue
-        seconds = float(sec.get("seconds") or 0.0) or max(sec["length"] / 311.6, 0.1)
+        from gdmaker.ir.taxonomy import UNITS_PER_SECOND
+        seconds = float(sec.get("seconds") or 0.0) or sec["length"] / UNITS_PER_SECOND[sec["speed"]]
         activity = (st["presses"] + gr["stats"]["hazards_near"]) / max(seconds, 0.1)
         rows.append({"mode": mode, "i": sec["i"], "speed": sec["speed"], "mini": flags["mini"], "sec": sec,
                      "upside": flags["upside_down"], "activity": activity, "st": st, "gr": gr})
@@ -377,6 +388,11 @@ def level_examples(lvl: dict, vocab, pins: C.PinIndex, modes=("cube", "ship"), t
     out = []
     for rank, j in enumerate(order):
         rows[j]["int"] = 3 if n == 1 else 1 + int(round(4 * rank / (n - 1)))
+    if smooth_intensity:
+        for mode in modes:
+            group = [r for r in rows if r["mode"] == mode]
+            for r, label in zip(group, relative_intensities([v["activity"] for v in group])):
+                r["int"] = label
     for r in rows:
         tr_, why_tr = tr_of(r, by_i.get(r["i"] - 1), all_i.get(r["i"] - 1))
         why[why_tr] += 1
@@ -391,7 +407,7 @@ def level_examples(lvl: dict, vocab, pins: C.PinIndex, modes=("cube", "ship"), t
                     "fix": [int(fix[0]), int(fix[1])],
                     "act": st["act"], "clamps": st["clamps"], "presses": st["presses"],
                     "grid": {k: gr[k] for k in ("solid", "pin", "var", "rot", "fx", "fy", "size")},
-                    "stats": gr["stats"]})
+                    "stats": gr["stats"], "activity": r["activity"], "transition_source": why_tr})
     return out, why
 
 

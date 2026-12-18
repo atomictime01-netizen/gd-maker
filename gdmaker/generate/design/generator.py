@@ -26,6 +26,7 @@ import numpy as np
 from gdmaker.generate.baseline import Segment
 from gdmaker.generate.design import cube as dcube
 from gdmaker.generate.design import ship as dship
+from gdmaker.generate.design import director
 from gdmaker.generate.templates import GRID, obj
 from gdmaker.generate.trajectory.generator import TrajectoryGenerator
 from gdmaker.ir.model import LevelIR, default_header_extra, new_level_settings
@@ -33,10 +34,30 @@ from gdmaker.validate import validate, validate_quick
 
 
 def _bad_x(rep, shift: float = 0.0) -> float | None:
+    # Without a successful path the structural scan cannot tell a bed under a platform
+    # from an unavoidable run of spikes. Repair near the failed search instead.
+    if rep.verdict != "pass":
+        x = rep.search.get("max_x")
+        if x is not None:
+            return float(x) - shift
+        if rep.death is not None:
+            return rep.death.x - shift
     for v in rep.violations:
         if " at x=" in v:
             return float(v.split(" at x=")[1].split()[0]) - shift
     return rep.death.x - shift if rep.death else None
+
+
+def widen_near(phrases, bad, over):
+    """Keep the flight pattern away from a failed join and loosen its nearest three phrases."""
+    if not phrases:
+        return
+    col = bad / GRID
+    j = min(range(len(phrases)), key=lambda i: max(0, phrases[i]["cols"][0] - col,
+                                                   col - phrases[i]["cols"][1]))
+    for i in range(max(0, j - 1), min(j + 2, len(phrases))):
+        q = phrases[i]
+        over[i] = (q["kind"] if q["gap"] < 6 else "open", min(6, q["gap"] + 1))
 
 
 class DesignGenerator(TrajectoryGenerator):
@@ -75,8 +96,21 @@ class DesignGenerator(TrajectoryGenerator):
         log = {"t0": p.t0, "t1": p.t1, "repairs": [], "notes": []}
         banned = self.banned.setdefault(k, set())
         for rnd in range(self.cfg["repair"]["max_rounds"] + 1):
-            rng = random.Random(self.seed * 1000 + k * 17 + rnd)
-            res = dcube.compose(c_start, c_end, self.ctx(), rng, self.speed, banned=frozenset(banned))
+            choices = []
+            callback = next((v["selection"]["motif"] for i, v in sorted(self.design_log.items())
+                             if i < k and p.cluster is not None and v.get("cluster") == p.cluster
+                             and v.get("selection", {}).get("motif")), None)
+            for j in range(self.cfg.get("design", {}).get("candidates", 1)):
+                rng = random.Random(self.seed * 1000 + k * 17 + rnd + j * 1000003)
+                candidate = dcube.compose(c_start, c_end, self.ctx(), rng, self.speed, banned=frozenset(banned))
+                cue = self.cfg["design"].get("cues", {}).get(str(k)) if "design" in self.cfg else None
+                stats = director.describe(candidate.phrases, self.energy, self.ctx().beat_len, callback, cue)
+                complete = bool(candidate.phrases and candidate.phrases[-1].row_out == 0
+                                and c_end - candidate.phrases[-1].c1 < 6)
+                choices.append((complete, stats, candidate))
+            _, selected, res = max(choices, key=lambda item: (item[0], item[1]["score"]
+                                                              if item[1]["score"] is not None else -999))
+            log.update(cluster=p.cluster, selection=selected, alternatives=[s for _, s, _ in choices])
             seg.fixed = [o for ph in res.phrases for o in ph.objects()]
             seg.placed = []
             sub, shift = self._sub_level(seg)
@@ -127,7 +161,13 @@ class DesignGenerator(TrajectoryGenerator):
         route = [("cube", False, self.speed), ("ship", False, self.speed), ("cube", False, self.speed)]
         for rnd in range(self.cfg["repair"]["max_rounds"] + 1):
             rng = random.Random(self.seed * 1000 + 500 + (k or 0) * 17)
-            des = dship.design(cp + 3, ce - 6, self.beat_s * self.v / GRID, self.energy, rng, overrides=over)
+            cue = self.cfg.get("design", {}).get("cues", {}).get(str(k))
+            def ship_energy(col):
+                base = self.energy(col)
+                if cue and col < cp + 8 * self.beat_s * self.v / GRID:
+                    return .75 * base + .25 * min(1., cue["vertical_blocks"] / 5.)
+                return base
+            des = dship.design(cp + 3, ce - 6, self.beat_s * self.v / GRID, ship_energy, rng, overrides=over)
             f = []
             f += [obj("block", xp + GRID * d, 3) for d in range(-4, 2)]          # no jumping over the portal
             f.append(obj("ship_portal", xp, 1))
@@ -160,14 +200,18 @@ class DesignGenerator(TrajectoryGenerator):
             log["repairs"].append(f"phrase {i} ({q.kind}, gap {q.gap}) -> {over[i]}: "
                                   f"{rep.reasons[0][:90] if rep.reasons else ''}")
         log.update(des.log())
+        log["hazards"] = sum(kind != "block" for kind in des.cells.values())
         log["playable"] = rep.playable
         self.design_log[k] = {"mode": "ship", **log}
 
     # ---- whole level --------------------------------------------------------------------------------------
 
     def build(self, plan):
+        self.checked_base = None
         segs = []
         for k, p in enumerate(plan):
+            if getattr(self, "progress", None):
+                self.progress(k + 1, len(plan), p.mode)
             seg = Segment(p, self.x(p.t0), self.x(p.t1))
             if p.mode == "ship":
                 self.ship_stretch(seg, k)
@@ -181,9 +225,12 @@ class DesignGenerator(TrajectoryGenerator):
                            header_extra=default_header_extra())
 
         level = assemble()
-        for _ in range(self.cfg["repair"].get("whole_level_rounds", 0)):
+        for repair_round in range(self.cfg["repair"].get("whole_level_rounds", 0)):
+            if getattr(self, "progress", None):
+                self.progress(len(plan), len(plan), f"checking joins, round {repair_round + 1}")
             rep = validate_quick(level, band=self.cfg["band"], expected_route=self.expected_route(plan), time_limit=900)
             if rep.playable:
+                self.checked_base = rep
                 break
             bad = _bad_x(rep)
             k = next((i for i, p in enumerate(plan) if self.x(p.t0) <= (bad if bad is not None else -1.0) < self.x(p.t1)),
@@ -195,9 +242,10 @@ class DesignGenerator(TrajectoryGenerator):
             if p.mode == "ship":
                 self.whole_level_repairs.append(f"ship stretch {k}: {rep.summary()[:100]}")
                 over = self.ship_overrides.setdefault(k, {})
-                for j in range(30):
-                    kind, gap = over.get(j, ("posts", 5))
-                    over[j] = (kind, gap + 1)
+                phrases = self.design_log[k]["phrases"]
+                if not phrases:
+                    break
+                widen_near(phrases, bad, over)
                 segs[k] = Segment(p, self.x(p.t0), self.x(p.t1))
                 self.ship_stretch(segs[k], k)
             else:

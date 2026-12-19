@@ -19,8 +19,11 @@ and checked locally, the trainer's v2 settings and the Kaggle folders staged, no
 TASK-009, 2026-12-19: the trainer's schedule (15 + 65 minutes, patience 12) and a generator that draws a whole level
 with the s7 model, `scripts/generate_level.py "<audio>" --s7-direct <model folder>`
 (`gdmaker/learned/song_v2.py`, §15). On the pilot weights 30 s of Pixelland pass band sm in the simulator and look
-like lumps in the air: a pipeline proof, not a level to play. The Kaggle upload of `s7_v2` and the first v2 training
-run still wait for the developer's OK); reports are in `.agent-workflow/claude-reports/`.
+like lumps in the air: a pipeline proof, not a level to play. TASK-010, 2026-12-19, with the developer's OK: `s7_v2` uploaded privately, the first v2 run done on a T4
+(41 minutes, 0.67 GPU-hours), weights in `runs/s7_v2/trained/`. Against the pilot on the same seeds v2 has better paths and
+sparser terrain; full-length Pixelland and Werq from both weights are playable (sm) in the simulator with 3 to 7 flat
+sections each and look like ragged lumps or near-empty ground: `docs/LEARNED_DESIGN_PLAN.md` §16. The work up to TASK-009
+is committed in `feaffc1` (not pushed); TASK-010's changes are not committed); reports are in `.agent-workflow/claude-reports/`.
 The notes below are historical.
 
 ## Snapshot as of 2026-12-16
@@ -85,7 +88,7 @@ These folders are git-ignored on purpose (datasets, levels, audio and model file
 | `data/patterns/` | the older piece libraries | `patterns` / `rated-lib` (only needed for the older modes) |
 | `data/blueprints/` | every rated cube section labelled press by press (D-024 B1) | `mine` in `CLAUDE.md` (~3 min) |
 | `data/learned/s7_v1/` | the learned model's v1 training set (5,252 examples, 1.4 MB) and its local Kaggle metadata | the v1 `pathgrid` line in `CLAUDE.md` (35 min; needs `data/sections/s1/`) |
-| `data/learned/s7_v2/` | the v2 training set (19,113 examples, 4.5 MB; contains v1's levels) and its local Kaggle metadata; never uploaded | the v2 `pathgrid` line in `CLAUDE.md` (about 3 h 40 min; needs `data/sections/s1/`) |
+| `data/learned/s7_v2/` | the v2 training set (19,113 examples, 4.5 MB; contains v1's levels) and its local Kaggle metadata; uploaded privately on 2026-12-19 (`atomictime/gdmaker-s7-v2`, licence unknown) | the v2 `pathgrid` line in `CLAUDE.md` (about 3 h 40 min; needs `data/sections/s1/`) |
 | `data/songs/features/` | beat features of the 289 pilot songs | not needed for generation; more song downloads need the developer's OK |
 | `runs/` | experiment output, Kaggle run folders, trained weights | not needed for generation |
 | `artifacts/` | generated levels, calibration level, pictures | made again by generating |
@@ -126,7 +129,7 @@ Things that will go wrong on this PC, all described in `CLAUDE.md`: Smart App Co
 - The level tab on the public site: the public analysis engine was not running, and a public engine refuses the copied option.
 - **Designed decoration (d2) is black in the game.** Cause unknown. Set aside by the developer.
 - **The design-first generator:** one 90 s sample, never played, no whole song yet, no orbs or pads.
-- **The learned s7 model has never been trained.** Its v1 training set is small (5,252 examples for about 10 million weights); whether it learns anything playable is open. The Kaggle run has never been tested end to end (upload, CPU smoke run, `check_parity`).
+- **The learned s7 model does not draw level design.** Trained twice (a 14-minute pilot on 5,252 examples; v2 on 19,113 examples, 2026-12-19, weights in `runs/s7_v2/trained/`, not in git). Upload, CPU smoke run and `check_parity` work end to end. Whole songs come out playable (sm) in the simulator and look like lumps or near-empty ground; v2's paths are better than the pilot's, its terrain is not (`docs/LEARNED_DESIGN_PLAN.md` §16). Nobody has played one of these levels to the end.
 
 ## 6. What to do next, in order
 

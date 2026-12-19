@@ -351,7 +351,7 @@ tested locally; not trained (needs the developer's OK for the upload and GPU tim
 **Since 2026-12-18:** two checkpoints were trained by another agent (LEARNED_DESIGN_PLAN §12). The grid is
 decoded with `decode_chunk(mode="v2")` (random reveal order at temperature 1, the pin loss weight taken out of
 the logits, non-maximum suppression, polish passes), and the trainer has a second objective (three mask modes;
-a focal pin loss exists and is off for the first run) that has not run: §13, with the settings and the larger
-training set `s7_v2` (19,113 examples) in §14; a whole level drawn by the model, section by section (`gdmaker/learned/song_v2.py`, `--s7-direct`), in §15. Evaluation of free generation: `scripts/s7_sample_eval.py`; report the
+a focal pin loss exists and is off for the first run), run once on 2026-12-19 (§16): §13, with the settings and the larger
+training set `s7_v2` (19,113 examples) in §14; a whole level drawn by the model, section by section (`gdmaker/learned/song_v2.py`, `--s7-direct`), in §15; **the first v2 run and its comparison with the pilot in §16** (2026-12-19: better paths, sparser and no more structured terrain, not a level-design improvement). Evaluation of free generation: `scripts/s7_sample_eval.py`; report the
 active pass rate, solid share and, for ship, the framed rate, next to the real sections' values.
 

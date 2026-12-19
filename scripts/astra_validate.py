@@ -25,7 +25,9 @@ def evaluate(folder, data, limit):
     store = loader.load_split(str(data), "val")
     _, net = models(folder)
     cfg = json.loads((folder / "model_config.json").read_text())
-    if cfg != json.loads((data / "model_config.json").read_text()):
+    # a checkpoint's own config also records how it was trained ("training"); that is not part of the data contract
+    contract = lambda c: {k: v for k, v in c.items() if k != "training"}
+    if contract(cfg) != contract(json.loads((data / "model_config.json").read_text())):
         raise ValueError("model and dataset configurations differ")
     counts = dict(hits=0, actual=0, predicted=0, solid_intersection=0, solid_union=0)
     rng = np.random.default_rng(1)

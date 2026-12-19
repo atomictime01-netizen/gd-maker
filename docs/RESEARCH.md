@@ -855,6 +855,108 @@ artifacts/generated/pixelland_s7_direct_pilot_smoke` (552 s, exit code 0).
   `assemble_v2.generate` and `_score`, `playability.comfortable`, `boundaries.check_flying`, `validate_quick`
   unchanged.
 
+### 2.34 The first v2 run of the s7 model, and four whole songs drawn by v1 and v2 (2026-12-19, TASK-010)
+
+Numbers, tables and commands: LEARNED_DESIGN_PLAN §16. Files: `.agent-workflow/deliverables/TASK-010/`
+(`s7_eval_summary_task010.json`, `..._pinsjoint.json`, the sample sheets, `s7_direct_eval.json`), the four runs in
+`artifacts/generated/{pixelland,werq}_s7_direct_{v1,v2}/`. Everything is a simulator verdict; nothing was played.
+
+- `[VERIFIED 2026-12-19 Kaggle CLI + metrics.json]` The v2 run (17,312 train examples, three mask modes, pin
+  weight 4, 15 + 65 minute budgets) took 41 minutes and 0.67 GPU-hours on a T4: both stages stopped on patience
+  (stage 1 best at epoch 78 of 91, stage 2 at epoch 10 of 23). Local parity passes on the smoke kernel's and the
+  trained weights.
+- `[VERIFIED 2026-12-19 s7_eval_summary_task010.json]` Same seeds, conditions, decoder and candidate count: v1 and
+  v2 pass 69.8% of 96 candidates each (the same pattern in only 6 of 24 conditions). v2's path model is better
+  (cube paths without a press 2.7% against 21%; real sections 12-25%). v2's grid model draws less than half of
+  v1's terrain (solid share of the free cells 0.055 against 0.111), frames no ship section (0 of 48; v1 0.146,
+  real 0.22-0.35), and 9 of its 25 cube passes need a tap under 70 ms (v1: 4 of 24).
+- `[VERIFIED 2026-12-19 s7_eval_summary_task010_pinsjoint.json]` Decoding v2 with the pins drawn jointly instead
+  of after the terrain changes nothing of that (82 against 89 solid cells a second, framed rate 0): the sparse
+  terrain is the weights, not the decoder order.
+- `[VERIFIED 2026-12-19 report.json of the four runs]` Full-length Pixelland (234 s) and Werq (162 s) come out
+  playable (sm) in the simulator from both weights, with 3 to 7 flat sections each (5% to 14% of song time), all
+  of them cube sections and 18 of 20 laid flat for a tap of 4 to 63 ms found by the whole-level check. A third of
+  the candidates are fair and active. Taps meet beats as often as chance would. 45 to 84 minutes a level.
+- `[VERIFIED 2026-12-19 pixelland_s7_direct_v1_repair1/report.json]` A whole-level check that repairs one section
+  a round does not converge on a long level: the first run ended not playable with five tap windows left. The
+  repair now lays flat every section a round flags.
+- `[VERIFIED 2026-12-19 kernel log]` With mask modes mixed, stage 2's auxiliary loss turns up after epoch 10 while
+  the solid and pin losses still fall; the best epoch is chosen on their sum.
+- `[VERIFIED 2026-12-19 v2_vs_benchmarks.json, scripts/s7_benchmarks.py]` Measured on the written files next to
+  the Hybrid and Flow levels of the same songs: a designed level keeps 73-74% of its solid area in pieces of four
+  blocks or more and 79-84% of its top surfaces in runs of three blocks or more, and its cube stands on blocks
+  44-53% of its standing time; the model's levels 41-46%, 2-16% and 6-18%. Taps on a beat: 59% (Pixelland Hybrid
+  and Flow) and 41% (Werq Flow) against 24-34%.
+- `[VERIFIED 2026-12-19 same_mask_*.json]` Same masked cells of 64 `s7_v2` validation sections: typed F1 0.032
+  (pilot), 0.153 (pin16), 0.110 (v2); solid IoU 0.822, 0.817, 0.854. pin16 as a third free-generation arm: pass
+  0.740, framed rate 0, 61 and 121 solid cells a second.
+- `[VERIFIED 2026-12-19 report.json of the four runs]` 14 of the 18 sections laid flat by the whole-level check
+  had a second fair candidate that was never tried.
+- Reading: more data and the new masks improved the paths and not the drawing. The next step is a decision about
+  the grid model's objective or representation (a decision record once the reviewer and the developer have
+  chosen), not a longer run.
+
+### 2.35 Short taps on every press, and ship terrain by weights and pin order (2026-12-19, TASK-011)
+
+Tables, definitions and commands: LEARNED_DESIGN_PLAN §17. Files: `.agent-workflow/deliverables/TASK-011/`
+(`tap_windows_report.json`, `ship_matrix_report.json`, `ship_shared_paths_v2_s20261218.npz`). Measurements only;
+no default changed. Simulator verdicts, apart from the player feedback quoted.
+
+- `[VERIFIED 2026-12-19 tap_windows_report.json, scripts/s7_tap_windows.py]` With each required cube press
+  replaced by a 4-tick tap and swept in time, all eight benchmark levels have taps with a window under 70 ms:
+  22-24% of the presses in the designed levels (Pixelland Hybrid, Flow, Pulse; Werq Flow), 27-46% in the four
+  drawn by the s7 model (on the own obstacle alone 20-21% against 24-35%; the rest are narrow only because the
+  next saved press stays fixed). All eight are playable in the simulator. Six replay to the end with every cube
+  press as a 4-tick tap; the two s7 v2 levels die at their one hold-only press. Presses held from a cube into a
+  ship portal (1-4 a level) are kept as saved and not measured.
+- `[VERIFIED 2026-12-19 tap_windows_report.json + playtests/2026-12-18_pixelland_flow.md]` The level a player
+  enjoyed (Pixelland Hybrid) fails the check with 50 of 225 taps under 70 ms. The check as a yes/no gate is
+  stricter than the one human verdict; only the share differs between designed and model levels.
+- `[VERIFIED 2026-12-19 tap_windows_report.json]` `comfortable` reports no window under 70 ms on any of the eight
+  because it presses earlier and holds: a median of 45-51 ticks earlier and 34.5-42 ticks held (range over the
+  eight levels) on the presses where it says 70 ms or more, the tap says less and it holds longer than saved
+  (13-46 a level). 24 to 50 presses a level are wide for it and under 70 ms for a tap. In Pixelland s7 v1 the first press is wide on its own obstacle (320.8 ms; saved route and comfortable
+  320.8 ms) and has 4.2 ms only as a sequence window, because the next saved press does not move with it. Tight
+  on their own obstacle are press 1 (16.7 ms; comfortable 312.5 ms, held 33 ticks) and press 2 at block 27
+  (29.2 ms; comfortable 420.8 ms, held 52 ticks), where the developer died.
+- `[VERIFIED 2026-12-19 ship_matrix_report.json, scripts/s7_ship_matrix.py]` On the same 48 ship paths (v2 path
+  model, seed 20261218), with the pin order the decoder ran checked against the one asked for: v2's grid model
+  draws 64-65 solid cells a second with pins joint or after and frames no section: the pin order is ruled out.
+  The pilot draws 156-159 on those paths as trained (joint), framed rate 0.042. The pilot with pins after floods
+  (727 cells a second, 17% pass): a control, not a candidate.
+- `[VERIFIED 2026-12-19 ship_matrix_report.json + TASK-010 s7_eval_summary_task010.json]` The paths are
+  implicated as well as the grid weights. Pilot grid model on its own paths (TASK-010): 278.2 solid cells a
+  second, framed 0.146; on v2's paths: 158.9 and 0.042; v2 grid model on v2's paths: 65.4 and 0. The first step
+  compares two separate runs, so no share of the drop is assigned to either. `[UNVERIFIED]` which of the three
+  differences between the grid weights (training data, mask modes, saved epoch) matters.
+- `[VERIFIED 2026-12-19 ship_matrix_report.json]` Pass rates do not show it: 85-88% of 48 in the three arms that
+  do not flood, best of 4 always 100%.
+- `[VERIFIED 2026-12-19 runs/s7_v2/trained/metrics.json]` Stage 2 of v2 was saved at epoch 10 of 23 (lowest
+  validation sum). Solid plus pin loss was 3% lower at epoch 16 and the solid loss 10% lower at epoch 22, while
+  the auxiliary loss rose from 2.07 to 2.48. `[UNVERIFIED]` whether a later epoch draws more: no later checkpoint
+  exists, and the curve cannot show it.
+- Reading: neither finding supports a quick fix. A tap gate needs a threshold set on played levels; the ship
+  terrain is not a decoder setting, and both the v2 path model and the v2 grid model have a part in it.
+
+### 2.36 An offline readability ranker against two simple rules (2026-12-20, TASK-012)
+
+Method, tables and hashes: LEARNED_DESIGN_PLAN §18. Files: `.agent-workflow/deliverables/TASK-012/`. Labels are
+synthetic proxies; no player judged anything; no default changed.
+
+- `[VERIFIED 2026-12-20 ranker_vs_rules_report.json, scripts/s7_readability_ranker.py]` Pairs ordered as labelled:
+  ranker 97.5% on 1,820 internal test pairs and 98.5% on 3,860 pairs of held-out families; composite rule 93.6% and
+  93.6%; continuity rule 85.3% and 88.4%. Weakest for the ranker: hazard separation, 90.7% and 93.9%.
+- `[VERIFIED 2026-12-20 pixelland_werq_diagnosis.json]` Designed levels score above both s7 versions for all three
+  scorers. The ranker puts flat filler above drawn cube sections in 26%, 52%, 18% and 67% of comparisons (Pixelland
+  v2, v1, Werq v2, v1); the rules, which carry a fixed penalty for flat, in none.
+- `[VERIFIED 2026-12-20 matched_comparison_report.json, scripts/s7_readability_compare.py]` On one pool of 20 sections
+  the ranker switched 8 of 12 cube choices, with mixed effect on the structure numbers, and no ship choice (0 to 2
+  active candidates a section). All six joined levels pass the simulator and none passes the short-tap check.
+- `[VERIFIED 2026-12-20 scratch reproduction + tests/test_readability_ranker.py]` The first freeze had feature faults
+  found in review (HAG-27) and was replaced once, same seeds.
+- `[ASSUMPTION]` That the score follows what players find readable. Tests: the blind set HAG-20 and a person's look at
+  `human_review/`.
+
 ## 3. Reuse / fork / rebuild
 
 | Component | Decision | Source and licence | Why | Risks and mitigations |
@@ -1117,6 +1219,7 @@ Format: context · options · evidence · decision · revisit if.
 
 | Date | What | Command | Result |
 |---|---|---|---|
+| 2026-12-20 | Offline readability ranker against two rules (TASK-012) | `scripts\s7_readability_data.py --out runs\readability\v2 --per-family 60 --seed 20261219`; `s7_readability_ranker.py train ... --seed 0`; `s7_readability_compare.py diagnose`, `pool`, `compare` | synthetic pairs: ranker 97.5% / 98.5%, composite rule 93.6% / 93.6%; flat filler still beats 18-67% of drawn cube sections for the ranker alone; matched choices mixed, ship untested; see §2.36; data 8 min, training 2 min, pool 23 min, compare about 12 min |
 | 2026-12-15 | s7 pre-Kaggle hardening (TASK-004) | `scripts\export_pathgrid_data.py --max-levels 40 --cap-per-level 8`; `pytest tests/test_pathgrid_pipeline.py` | TR with any i-1 neighbour: steady 26% (was 91%); zero-press cube sections are about half of played cube sections and are now dropped; packed loader, wall-clock LR, AMP, final attribute pass tested. LEARNED_DESIGN_PLAN §11 |
 | 2026-12-15 | Two-stage s7 pipeline, local only (TASK-003) | `scripts\export_pathgrid_data.py --max-levels 200`, `pathgrid_roundtrip.py`, `pathgrid_cpu_bench.py` | 389 examples, 0 creator overlap, no IDs written; labels assembled back: cube 96.9% pass, ship 97.9%; NumPy chunk 1.9 s (8 steps). Not trained. LEARNED_DESIGN_PLAN §11 |
 | 2026-12-15 | Canonical s7 grid, cube + ship (TASK-002) | `scripts\learned_l1_grid.py vocab`, `canonical-check --workers 4` | 38 pin types cover 100% (held-out 99.77%); cube beatable 96.0%, solids 97.8%, hazards 98.3%; ship flyable 98.9%, 96.3%, 95.8%; 667 s. LEARNED_DESIGN_PLAN §10 |

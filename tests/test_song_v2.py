@@ -260,9 +260,33 @@ def test_a_fault_the_whole_level_check_finds_costs_that_section(monkeypatch):
     monkeypatch.setattr(validate_mod, "validate_quick", first_time_a_fault)
     out = run()
     log = out["log"]
-    assert log["repairs"] == [{"section": 3, "x": 5400.0, "reason": log["repairs"][0]["reason"]}]
+    assert log["repairs"] == [{"section": 3, "x": 5400.0, "reason": log["repairs"][0]["reason"], "round": 1}]
     assert log["sections"][3]["bridge"].startswith("whole-level check: tap-window")
     assert log["fallback_bridges"] == 1 and len(seen) == 2 and seen[1] < seen[0]
+    assert log["stitched_inputs"]["alive_to_the_end"] and out["playable"] is True
+
+
+def test_every_section_a_round_flags_is_laid_flat_in_that_round(monkeypatch):
+    """A whole song had seven tight taps on the validator's path; one repair a round never got through them."""
+    import gdmaker.validate as validate_mod
+    clean = run()["log"]["sections"]
+    x0 = sum(clean[0]["chosen"]["content_x"]) / 2             # inside the first cube section's content
+    real, seen = validate_mod.validate_quick, []
+
+    def first_time_two_faults(level, **kw):
+        seen.append(len(level.objects))
+        if len(seen) == 1:
+            return NS(playable=False, verdict="pass", death=None, reasons=["3 sm-band violation(s)"],
+                      violations=[f"tap-window at x={x0:.0f} (col 1.0): cube input tolerates only 30 ms (limit 70 ms)",
+                                  "tap-window at x=5400 (col 179.5): cube input tolerates only 40 ms (limit 70 ms)",
+                                  "tap-window at x=5430 (col 180.5): cube input tolerates only 50 ms (limit 70 ms)"])
+        return real(level, **kw)
+    monkeypatch.setattr(validate_mod, "validate_quick", first_time_two_faults)
+    out = run()
+    log = out["log"]
+    assert [(r["section"], r["round"]) for r in log["repairs"]] == [(0, 1), (3, 1)]      # 5430 is section 3 again
+    assert log["fallback_bridges"] == 2 and len(seen) == 2
+    assert log["sections"][0]["bridge"].startswith("whole-level check") and log["sections"][1]["bridge"] is None
     assert log["stitched_inputs"]["alive_to_the_end"] and out["playable"] is True
 
 

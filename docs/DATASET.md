@@ -308,7 +308,8 @@ scratch; an output folder that already holds shards is refused. `[REPORTED]` A l
 creators, no overlap) exists as an experiment. It overlaps v1's levels: never join the two. v1 itself is unchanged
 and is what is on Kaggle.
 
-**v2 export of 2026-12-18/19** (TASK-008; `data/learned/s7_v2/`, local only, NOT uploaded) `[VERIFIED 2026-12-19
+**v2 export of 2026-12-18/19** (TASK-008; `data/learned/s7_v2/`; uploaded on 2026-12-19 with the developer's OK as the private Kaggle dataset
+`atomictime/gdmaker-s7-v2`, licence unknown, after `pathgrid_export_check.py` passed) `[VERIFIED 2026-12-19
 export_summary.json + scripts/pathgrid_export_check.py]`: 3,500 levels a band and 12 sections a level allowed;
 16,557 levels read (all 603 easy and 1,954 normal ones, 3,500 of each other band), **17,312 train + 1,801 val
 examples** (cube 13,892, ship 5,221) from 3,050 + 324 creators, none in both splits; 5 train shards and 1 val

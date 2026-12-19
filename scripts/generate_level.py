@@ -109,6 +109,11 @@ def s7_direct(args, cfg: dict, tl, plan, out: Path, slug: str, name: str, result
         playable = False
     log["playable"] = playable
     print(f"written file read back: {check}", flush=True)
+    # where the required taps fall against the song's beats: a report, never a bar (nothing in this generator
+    # aims a press at a beat; the model only gets the section's intensity and cadence)
+    sync = measure(level, report.inputs(), tl) if passed else None
+    if sync:
+        print("sync (report only):", sync.summary(), flush=True)
 
     trace = sim.replay(level, report.inputs() if passed else made["stitched"], extra_ticks=0 if passed else 480)
     marks = [(e["x"][0], f"{e['index']} {e['mode']}" + (" flat" if e["bridge"] else "")) for e in log["sections"]]
@@ -120,11 +125,17 @@ def s7_direct(args, cfg: dict, tl, plan, out: Path, slug: str, name: str, result
     summary["sections"] = [{k: e[k] for k in ("index", "mode", "enter", "leave", "t", "x", "bridge", "chosen")}
                            for e in log["sections"]]
     summary["written_file"] = check
+    summary["sync"] = (None if sync is None else
+                       {"required_taps": sync.required_taps, "on_beat": sync.on_beat,
+                        "median_abs_offset_ms": sync.median_abs_offset_ms, "max_abs_offset_ms": sync.max_abs_offset_ms,
+                        "note": "nearest beat inside the tap's window; report only, no press is aimed at a beat"})
+    summary["seconds"] = round(time.perf_counter() - t0, 1)
     rep = {
         "name": gd_name, "seed": args.seed, "playable": playable, "generator": "s7_direct",
         "in_game": "not played; a simulator verdict only",
         "validation": json.loads(report.to_json()) if report is not None else None,
         "written_file": check,
+        "sync": sync.__dict__ if sync else None,
         "music": {"duration": tl.duration, "tempo_bpm": tl.tempo_bpm, "beats": len(tl.beats),
                   "beat_offset_ms": tl.beat_offset_ms, "drops": tl.drops, "source": tl.source},
         "plan": [p.__dict__ for p in plan],

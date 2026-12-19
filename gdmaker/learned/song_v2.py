@@ -533,31 +533,38 @@ def generate_song(tl, plan, folder=None, band: str = "hard", speed: str = "1x", 
         level, report, extra_ids, extra_keys = whole()
         if report.playable or round_ == repair_rounds:
             break
-        # where is the fault? a band violation names its x; a death has one. Without an x nothing can be repaired
-        where = None
-        if report.violations:
-            m = re.search(r" at x=(-?\d+)", report.violations[0])
-            where = float(m.group(1)) if m else None
-        elif report.death is not None:
-            where = float(report.death.x)
-        k = next((e["index"] for e in sections if where is not None and not pieces[e["index"]]["empty"]
-                  and e["chosen"]["content_x"][0] - BLOCK <= where <= e["chosen"]["rests_at_x"] + BLOCK), None)
-        if k is None:
+        # where are the faults? every band violation names its x; a death has one. All sections named in this
+        # round are laid flat together (a whole song had seven such places; one a round would never end), then
+        # the level is checked again: a changed path can show a new one. Without an x nothing can be repaired
+        places = []
+        for text in report.violations:
+            m = re.search(r" at x=(-?\d+)", text)
+            if m:
+                places.append((float(m.group(1)), text))
+        if not places and report.death is not None:
+            places.append((float(report.death.x), (report.reasons or ["?"])[0]))
+        hit = {}
+        for where, reason in places:
+            k = next((e["index"] for e in sections if not pieces[e["index"]]["empty"]
+                      and e["chosen"]["content_x"][0] - BLOCK <= where <= e["chosen"]["rests_at_x"] + BLOCK), None)
+            if k is not None and k not in hit:
+                hit[k] = (where, reason)
+        if not hit:
             break
-        e, old, r = sections[k], pieces[k], reqs[k]
-        a, b = e["x"]
-        c0 = old["content"][0] - (COLUMN if old["ship_portal_x"] is not None else 0.0)
-        piece = build_piece(EMPTY, e["mode"], a, b, c0, e["enter"], e["leave"])
-        t0, t1 = e["chosen"]["ticks"]
-        pieces[k] = piece
-        stitched[t0:t1] = [False] * (t1 - t0)
-        reason = (report.violations or report.reasons or ["?"])[0]
-        e["bridge"] = f"whole-level check: {reason}"
-        e["chosen"].update(attempt=None, candidate=None, content_x=[round(z, 1) for z in piece["content"]],
-                           exit_portals=piece["exit_portals"],
-                           exit_portals_x=[round(piece["x_cut"] + COLUMN / 2 + COLUMN * i, 1)
-                                           for i in range(len(piece["exit_portals"]))])
-        repairs.append({"section": k, "x": where, "reason": reason})
+        for k, (where, reason) in sorted(hit.items()):
+            e, old = sections[k], pieces[k]
+            a, b = e["x"]
+            c0 = old["content"][0] - (COLUMN if old["ship_portal_x"] is not None else 0.0)
+            piece = build_piece(EMPTY, e["mode"], a, b, c0, e["enter"], e["leave"])
+            t0, t1 = e["chosen"]["ticks"]
+            pieces[k] = piece
+            stitched[t0:t1] = [False] * (t1 - t0)
+            e["bridge"] = f"whole-level check: {reason}"
+            e["chosen"].update(attempt=None, candidate=None, content_x=[round(z, 1) for z in piece["content"]],
+                               exit_portals=piece["exit_portals"],
+                               exit_portals_x=[round(piece["x_cut"] + COLUMN / 2 + COLUMN * i, 1)
+                                               for i in range(len(piece["exit_portals"]))])
+            repairs.append({"section": k, "x": where, "reason": reason, "round": round_ + 1})
 
     alive, last = run_to_end(level, stitched) if level.objects else (True, None)
     route_modes = [] if report is None else [m for i, (m, _u, _s) in enumerate(report.route)

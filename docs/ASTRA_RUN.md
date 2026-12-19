@@ -1,5 +1,36 @@
 # Astra run record
 
+## TASK-011 proposal review · 19 December 2026
+
+Recommended a local paired comparison after TASK-010. Full answers to Gemini's five questions are in [Astra advice](../../codex_astra63.md). No task dispatched, defaults changed or training launched.
+
+- Checked the TASK-010 sample summary. Cube active passes rose from 37.5% to 52.1%. Overall solid area in large pieces fell from 90.8% to 85.6%. The 2.6% to 4.4% speck metric counts solid cells with at most one solid neighbour. It differs from the earlier exported component audit and cannot measure landing readability by itself.
+- Checked `playability.py`. A fixed-duration press can still be a hold, the widest window can exclude the saved press, and surviving until the next input can miss a delayed collision. Test a contiguous interval around a real short tap and replay through recovery.
+- Checked `infer_v2.py`. Pin auto mode depends on the checkpoint. Compare explicit modes on identical cached Ship paths. For Cube, compare the same decoded sample before and after world-space projection, preserving the landing surface and tracking rejected cases.
+
+## Terrain audit after player feedback · 19 December 2026
+
+Counted ID 1 solids from reopened exports on a 7.5-unit grid, merging cells sharing an edge. A small component covers fewer than 16 cells, the area of one standard block. These are approximate geometry counts, excluding hazards, slopes and other IDs.
+
+| Export | Separate shapes | Small shapes | Small shapes' share of solid area |
+| --- | ---: | ---: | ---: |
+| Direct v1 | 958 | 519 | 11.6% |
+| Astra Clear v1 | 939 | 504 | 11.4% |
+| Direct v1 repair1 | 1,068 | 597 | 12.3% |
+
+Many small shapes can occupy little total area. The count alone cannot distinguish purposeful detail from noise. The s7 path-relative grid permits quarter-block features. In `learned/song_v2.py` and `learned/assemble_v2.py::_score`, fair candidates are ranked by activity, availability of press counts, proximity to target pace and timing margin. Neither connected terrain nor landing readability earns credit. Proposed controlled test in the Astra advice file. No v2 conclusion or generator change from this audit.
+
+## Pixelland v1 opening test · 19 December 2026
+
+User recording ending in 064523 shows a failed opening attempt. The exact input sequence is unknown. Tested the imported geometry from `pixelland_s7_direct_v1/pixelland_s7_v1.gdlvl` at 240 Hz. Tick ranges below exclude the end tick.
+
+- Pressing only ticks 436–440 dies at x=719.23 on ID 9 at (705, 2.5). Holding for 230 ticks from 436 clears the cluster. Starting that hold at 455 fails.
+- Adding ticks 524–528 but omitting 624–628 dies at x=820.49 against ID 1 at (832.5, 60), scaled 0.5 on both axes. All three taps clear. This is a plausible reproduction of the recorded failure.
+- Saved sync windows are 321, 17 and 29 ms. On the isolated intro the comfortable path gives approximately 321, 313 and 421 ms. These checks use different inputs. Report both and test missed follow-up taps before accepting an intro.
+- Wrote [Pixelland Clear](../artifacts/generated/pixelland_astra_clear_v1/Pixelland%20Clear.gdlvl) and [opening preview](../artifacts/generated/pixelland_astra_clear_v1/opening.png). Replaced all 63 objects before x=1400 with ground spikes at x=670 and 965. Kept song 1600005 and subsequent positions. Replaced the first 1100 input ticks with taps at 470–474 and 697–701 targeting beats 1.956 and 2.902 s. Both timing methods give 242 and 238 ms rounded. Reopened the export and replayed through x=72903.25 past the goal of 72902.2, alive with matching mode, gravity and speed changes.
+
+Only the opening changed. Later hazards and transitions still need human testing. No generator changes or new training in this experiment.
+
 ## Latest checkpoint · 19 December 2026
 
 **TASK-009 approved. TASK-010 awaits developer authorization.** [Verified in the workflow](../.agent-workflow/state.json) and [Claude's log](../.agent-workflow/claude-log.md). The following results supersede the partial export estimate and earlier proposed schedule.

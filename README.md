@@ -108,8 +108,9 @@ add `--s7-model runs/astra/trained` with the local pilot weights, configuration,
 Only verified sample statistics influence the composition. Checkpoints are not distributed with the repo.
 
 `--s7-direct <model folder>` (without `--flow`) is a different thing: the whole level is drawn by the s7 model,
-section by section, and joined by `gdmaker/learned/song_v2.py`. With the pilot weights it is a pipeline proof
-only: the result passes the simulator and looks like lumps in the air (`docs/LEARNED_DESIGN_PLAN.md` §15).
+section by section, and joined by `gdmaker/learned/song_v2.py`. With the pilot weights and with the v2 weights of
+2026-12-19 it is a pipeline proof only: whole songs pass the simulator and look like lumps in the air or near-empty
+ground (`docs/LEARNED_DESIGN_PLAN.md` §15-16).
 
 ### Copy mode
 

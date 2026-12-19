@@ -24,7 +24,7 @@
   "band": "hard",
   "candidates": 4,
   "section_time_limit_s": 20.0,
-  "repair_rounds": 2,
+  "repair_rounds": 4,
   "why": "band: the difficulty class the model is conditioned on (easy, normal, hard, harder, insane, demon; --s7-band overrides). candidates: samples per section on the first attempt, two more on the one retry (--s7-candidates overrides). section_time_limit_s: wall-clock limit of one section's search. repair_rounds: how many sections the whole-level check may replace by a flat stretch; every flat stretch is counted in fallback_bridges."
  },
  "song": {

@@ -1,0 +1,4459 @@
+{
+  "schema": "hag48.generalization_10_heldout_cubes/1",
+  "hashes_verified": {
+    "pilot_hag45.py": "e70959e0a4bb84a5d987b73842aec858086c99a6ae14c88e4ca382f88fb95e3f",
+    "pilot_hag46.py": "2edbe42b25b5e4bf46d8096cab897950a47311006974a46b5a0b47f80eadda82",
+    "run_hag48.py": "99dc8c041f7dc356e1ab95ff8d13d6e96ab32bc21b0aeb7abf4790c9a88b5a2a",
+    "pixelland.json.gz": "ac8acfa2e12a332d6963a29addf3822a8988daab0b069da6fe31f5e08204c0af",
+    "werq.json.gz": "026d07639bad4e7b43031022964268ec1e848febd35b65b79393394ab8d1e183",
+    "pixelland_judged.json": "76982aca2161a61da4f46920b5d4a99cffbd421916fd27a2a61d11260de75009",
+    "werq_judged.json": "a240f042bf0397f09da07a12f8b561f111adf007738bbe6861d10ad4393e6121"
+  },
+  "ram_start": {
+    "free_gb": 1.097,
+    "total_gb": 16.648,
+    "load_pct": 93
+  },
+  "simcore_dll": "C:\\Users\\atomi\\AppData\\Local\\gdmaker\\simcore\\gdsim_736907be1139.dll",
+  "check_time_limit_s": 20.0,
+  "sections": {
+    "pixelland_s00": {
+      "song": "pixelland",
+      "section_index": 0,
+      "baseline_candidate": 4,
+      "mode": "cube",
+      "time_span": [
+        0.0,
+        4.146
+      ],
+      "panel_size_px_clean": [
+        498,
+        310
+      ],
+      "panel_size_px_annotated": [
+        498,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 20,
+          "solid_rects_sub30": 17,
+          "solid_rects_whole_mult": 1,
+          "solid_objects_total": 37,
+          "solid_objects_whole_1x1": 8,
+          "solid_objects_subblock_scaled": 29,
+          "solid_whole_1x1_pct": 21.6,
+          "solid_area_blocks": 14.59,
+          "solid_scale_hist": {
+            "0.25x1.00": 9,
+            "1.00x1.00": 8,
+            "0.25x0.50": 5,
+            "0.25x0.75": 4,
+            "0.50x1.00": 2,
+            "0.25x0.25": 2,
+            "0.50x0.25": 1,
+            "1.00x0.25": 1,
+            "0.75x1.00": 1,
+            "0.75x0.50": 1,
+            "0.50x0.50": 1,
+            "0.06x1.00": 1,
+            "0.06x0.50": 1
+          },
+          "solid_components_total": 7,
+          "solid_speck_components_lt1blk": 3,
+          "hazards_total": 9,
+          "hazards_std_30x30_oid8": 3,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 6,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 2,
+          "hazards_oid_hist": {
+            "8": 3,
+            "39": 2,
+            "61": 1,
+            "244": 1,
+            "1733": 1,
+            "458": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 0.625,
+            "top_run_3b_share": 0.2826,
+            "notches_per_10": 7.4774,
+            "speck_share": 0.0905,
+            "slivers_per_10": 0.4985,
+            "hazard_grounded_share": 0.5556,
+            "hazard_near_sliver_share": 0.2222,
+            "hazard_gap_unclear_share": 0.25,
+            "land_2b_share": 0.1667,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 4.4865,
+            "solid_per_10": 7.2282,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -6.8169,
+          "rule_single_continuity": 0.8171,
+          "rule_composite_v1": 2.7996
+        },
+        "check": {
+          "dt_s": 0.931,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 4,
+          "pace_target": 5.1307,
+          "pace_gap": 1.1307,
+          "min_window_ms": 75.0,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 2,
+            "tap_window_min_ms": 75.0,
+            "tap_window_median_ms": 170.8,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 426,
+                "x_local": 553.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 170.8,
+                "own_obstacle_ms": 241.7,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 528,
+                "x_local": 685.5,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 675,
+                "x_local": 876.3,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 841,
+                "x_local": 1091.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 75.0,
+                "own_obstacle_ms": 75.0,
+                "passes": true
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": false,
+        "dead": true,
+        "reached_x_clear": false,
+        "resting_at_exit": true,
+        "last_x_world": 745.2,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 1246.81,
+        "ticks_survived": 575,
+        "orig_ticks": 1007,
+        "max_abs_dy_on_shared_ticks": 63.31,
+        "activated_oids": []
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 6,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 6,
+          "solid_objects_total": 12,
+          "solid_objects_whole_1x1": 12,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 12.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 12
+          },
+          "solid_components_total": 5,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 5,
+          "hazards_std_30x30_oid8": 5,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 5,
+          "hazards_oid_hist": {
+            "8": 5
+          },
+          "orbs_count": 0,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 0.3333,
+            "top_run_3b_share": 0.5,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 0.6,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 0.5,
+            "route_land_min": 1.0,
+            "ship_framed_share": 0.0,
+            "levels": 1.0,
+            "pins_per_10": 2.4925,
+            "solid_per_10": 5.9819,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 1.005,
+          "rule_single_continuity": 0.8333,
+          "rule_composite_v1": 3.3942
+        },
+        "same_input_replay": {
+          "alive_full_inputs": false,
+          "dead": true,
+          "reached_x_clear": false,
+          "resting_at_exit": true,
+          "last_x_world": 745.2,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 1246.81,
+          "ticks_survived": 575,
+          "orig_ticks": 1007,
+          "max_abs_dy_on_shared_ticks": 63.31,
+          "activated_oids": [],
+          "comfortable_on_surviving_orig_inputs": null
+        },
+        "check": {
+          "dt_s": 0.987,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 5.1307,
+          "pace_gap": 1.1307,
+          "min_window_ms": 95.8,
+          "why": null,
+          "activated_oids": [
+            8
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "alive",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 95.8,
+            "tap_window_median_ms": 100.0,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 0,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 426,
+                "x_local": 553.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 241.7,
+                "own_obstacle_ms": 241.7,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 508,
+                "x_local": 659.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 95.8,
+                "own_obstacle_ms": 95.8,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 669,
+                "x_local": 868.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 100.0,
+                "own_obstacle_ms": 100.0,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 785,
+                "x_local": 1019.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 100.0,
+                "own_obstacle_ms": 100.0,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 4,
+        "hazard_dropped_reasons": {
+          "clearance_blocked": 1,
+          "ungrounded": 3
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 244,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              17.0
+            ],
+            "orig_pos": [
+              855.0,
+              4.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 39,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              14.0
+            ],
+            "orig_pos": [
+              892.5,
+              126.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              1155.0,
+              187.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 39,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              14.0
+            ],
+            "orig_pos": [
+              1200.0,
+              6.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          }
+        ]
+      }
+    },
+    "pixelland_s01": {
+      "song": "pixelland",
+      "section_index": 1,
+      "baseline_candidate": 1,
+      "mode": "cube",
+      "time_span": [
+        4.146,
+        8.292
+      ],
+      "panel_size_px_clean": [
+        949,
+        310
+      ],
+      "panel_size_px_annotated": [
+        949,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 37,
+          "solid_rects_sub30": 35,
+          "solid_rects_whole_mult": 2,
+          "solid_objects_total": 54,
+          "solid_objects_whole_1x1": 4,
+          "solid_objects_subblock_scaled": 50,
+          "solid_whole_1x1_pct": 7.4,
+          "solid_area_blocks": 19.31,
+          "solid_scale_hist": {
+            "0.25x1.00": 12,
+            "0.50x1.00": 8,
+            "0.50x0.25": 7,
+            "0.75x1.00": 5,
+            "0.25x0.25": 5,
+            "0.25x0.50": 4,
+            "1.00x1.00": 4,
+            "0.75x0.25": 3,
+            "0.50x0.75": 2,
+            "0.50x0.50": 1,
+            "1.00x0.75": 1,
+            "0.25x0.75": 1,
+            "0.75x0.50": 1
+          },
+          "solid_components_total": 8,
+          "solid_speck_components_lt1blk": 2,
+          "hazards_total": 7,
+          "hazards_std_30x30_oid8": 3,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 4,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 1,
+          "hazards_oid_hist": {
+            "8": 3,
+            "919": 2,
+            "1725": 1,
+            "1733": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.5534,
+            "top_run_3b_share": 0.1538,
+            "notches_per_10": 5.2342,
+            "speck_share": 0.0097,
+            "slivers_per_10": 0.4985,
+            "hazard_grounded_share": 0.7143,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.8,
+            "land_2b_share": 0.1071,
+            "route_land_min": 0.5,
+            "ship_framed_share": 0.0,
+            "levels": 3.0,
+            "pins_per_10": 2.2432,
+            "solid_per_10": 4.8136,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -5.7741,
+          "rule_single_continuity": 0.6975,
+          "rule_composite_v1": 2.6952
+        },
+        "check": {
+          "dt_s": 1.343,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 2,
+          "pace_target": 2.2803,
+          "pace_gap": 0.2803,
+          "min_window_ms": 291.7,
+          "why": null,
+          "activated_oids": [
+            42
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 2,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 1,
+            "tap_window_min_ms": 291.7,
+            "tap_window_median_ms": 291.7,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 189,
+                "x_local": 245.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 291.7,
+                "own_obstacle_ms": 291.7,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 492,
+                "x_local": 638.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 2539.15,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 2538.62,
+        "ticks_survived": 1008,
+        "orig_ticks": 1008,
+        "max_abs_dy_on_shared_ticks": 17.4,
+        "activated_oids": [
+          20
+        ]
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 5,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 5,
+          "solid_objects_total": 23,
+          "solid_objects_whole_1x1": 23,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 23.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 23
+          },
+          "solid_components_total": 4,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 3,
+          "hazards_std_30x30_oid8": 3,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 3,
+          "hazards_oid_hist": {
+            "8": 3
+          },
+          "orbs_count": 0,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.7826,
+            "top_run_3b_share": 0.7619,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 0.8333,
+            "route_land_min": 2.0,
+            "ship_framed_share": 0.0,
+            "levels": 4.0,
+            "pins_per_10": 1.2462,
+            "solid_per_10": 5.7327,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 6.1102,
+          "rule_single_continuity": 1.5445,
+          "rule_composite_v1": 3.99
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 2539.15,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 2538.62,
+          "ticks_survived": 1008,
+          "orig_ticks": 1008,
+          "max_abs_dy_on_shared_ticks": 17.4,
+          "activated_oids": [
+            20
+          ],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 2,
+            "min_required_window_ms": 125.0,
+            "required_windows_ms": [
+              125.0,
+              275.0
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 2,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 2,
+              "tap_window_min_ms": 125.0,
+              "tap_window_median_ms": 275.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 203,
+                  "x_local": 263.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 125.0,
+                  "own_obstacle_ms": 125.0,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 434,
+                  "x_local": 563.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 275.0,
+                  "own_obstacle_ms": 275.0,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 1.096,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 2,
+          "pace_target": 2.2803,
+          "pace_gap": 0.2803,
+          "min_window_ms": 125.0,
+          "why": null,
+          "activated_oids": [
+            20
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 2,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 1,
+            "tap_window_min_ms": 125.0,
+            "tap_window_median_ms": 125.0,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 203,
+                "x_local": 263.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 125.0,
+                "own_obstacle_ms": 125.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 543,
+                "x_local": 704.9,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 4,
+        "hazard_dropped_reasons": {
+          "ungrounded": 3,
+          "clearance_blocked": 1
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 1733,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              8.0,
+              8.0
+            ],
+            "orig_pos": [
+              1618.31,
+              11.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              1651.81,
+              7.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 919,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              25.0,
+              6.0
+            ],
+            "orig_pos": [
+              1839.31,
+              5.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              1884.31,
+              30.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          }
+        ]
+      }
+    },
+    "pixelland_s03": {
+      "song": "pixelland",
+      "section_index": 3,
+      "baseline_candidate": 1,
+      "mode": "cube",
+      "time_span": [
+        12.439,
+        16.585
+      ],
+      "panel_size_px_clean": [
+        952,
+        310
+      ],
+      "panel_size_px_annotated": [
+        952,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 57,
+          "solid_rects_sub30": 54,
+          "solid_rects_whole_mult": 0,
+          "solid_objects_total": 78,
+          "solid_objects_whole_1x1": 3,
+          "solid_objects_subblock_scaled": 75,
+          "solid_whole_1x1_pct": 3.8,
+          "solid_area_blocks": 21.31,
+          "solid_scale_hist": {
+            "0.25x1.00": 20,
+            "0.25x0.25": 11,
+            "0.25x0.50": 10,
+            "0.25x0.75": 9,
+            "0.50x0.75": 5,
+            "0.50x1.00": 4,
+            "0.50x0.25": 4,
+            "1.00x1.00": 3,
+            "0.75x1.00": 3,
+            "0.75x0.25": 3,
+            "0.50x0.50": 2,
+            "1.00x0.50": 2,
+            "1.00x0.75": 1,
+            "1.00x0.25": 1
+          },
+          "solid_components_total": 20,
+          "solid_speck_components_lt1blk": 10,
+          "hazards_total": 18,
+          "hazards_std_30x30_oid8": 4,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 14,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 8,
+          "hazards_oid_hist": {
+            "39": 6,
+            "8": 4,
+            "458": 2,
+            "61": 2,
+            "368": 1,
+            "1725": 1,
+            "218": 1,
+            "9": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 0.0,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 7.4531,
+            "speck_share": 0.1642,
+            "slivers_per_10": 1.4906,
+            "hazard_grounded_share": 0.5556,
+            "hazard_near_sliver_share": 0.5,
+            "hazard_gap_unclear_share": 0.3529,
+            "land_2b_share": 0.0,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 0.0,
+            "pins_per_10": 4.7203,
+            "solid_per_10": 5.2948,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -11.2345,
+          "rule_single_continuity": -0.1642,
+          "rule_composite_v1": 2.0146
+        },
+        "check": {
+          "dt_s": 1.578,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 5,
+          "pace_target": 4.5606,
+          "pace_gap": 0.4394,
+          "min_window_ms": 216.7,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 2,
+            "tap_window_min_ms": 216.7,
+            "tap_window_median_ms": 345.8,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 3,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 203,
+                "x_local": 263.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 345.8,
+                "own_obstacle_ms": 345.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 320,
+                "x_local": 415.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 216.7,
+                "own_obstacle_ms": 216.7,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 509,
+                "x_local": 660.8,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 582,
+                "x_local": 755.6,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 4,
+                "tick": 764,
+                "x_local": 991.9,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 5123.08,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 5122.55,
+        "ticks_survived": 1008,
+        "orig_ticks": 1008,
+        "max_abs_dy_on_shared_ticks": 36.08,
+        "activated_oids": []
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 8,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 8,
+          "solid_objects_total": 34,
+          "solid_objects_whole_1x1": 34,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 34.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 34
+          },
+          "solid_components_total": 7,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 9,
+          "hazards_std_30x30_oid8": 9,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 9,
+          "hazards_oid_hist": {
+            "8": 9
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 0.7647,
+            "top_run_3b_share": 0.7391,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.1429,
+            "land_2b_share": 0.75,
+            "route_land_min": 2.0,
+            "ship_framed_share": 0.0,
+            "levels": 3.0,
+            "pins_per_10": 2.4844,
+            "solid_per_10": 8.4468,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 3.2346,
+          "rule_single_continuity": 1.5038,
+          "rule_composite_v1": 4.0145
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 5123.08,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 5122.55,
+          "ticks_survived": 1008,
+          "orig_ticks": 1008,
+          "max_abs_dy_on_shared_ticks": 36.08,
+          "activated_oids": [],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 345.8,
+            "required_windows_ms": [
+              366.7,
+              391.7,
+              441.7,
+              345.8
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 5,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 150.0,
+              "tap_window_median_ms": 191.7,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 2,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 203,
+                  "x_local": 263.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 150.0,
+                  "own_obstacle_ms": 1012.5,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 247,
+                  "x_local": 320.7,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 2,
+                  "tick": 514,
+                  "x_local": 667.3,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 191.7,
+                  "own_obstacle_ms": 391.7,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 578,
+                  "x_local": 750.4,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 4,
+                  "tick": 774,
+                  "x_local": 1004.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 345.8,
+                  "own_obstacle_ms": 345.8,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 1.357,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 4.5606,
+          "pace_gap": 0.5606,
+          "min_window_ms": 345.8,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 150.0,
+            "tap_window_median_ms": 191.7,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 203,
+                "x_local": 263.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 150.0,
+                "own_obstacle_ms": 1012.5,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 247,
+                "x_local": 320.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 514,
+                "x_local": 667.3,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 191.7,
+                "own_obstacle_ms": 391.7,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 573,
+                "x_local": 743.9,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 4,
+                "tick": 774,
+                "x_local": 1004.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 345.8,
+                "own_obstacle_ms": 345.8,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 9,
+        "hazard_dropped_reasons": {
+          "ungrounded": 6,
+          "clearance_blocked": 3
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              4370.74,
+              142.5
+            ],
+            "orig_rot": 180,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 1725,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              13.0
+            ],
+            "orig_pos": [
+              4475.74,
+              6.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 61,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              18.0
+            ],
+            "orig_pos": [
+              4505.74,
+              4.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 39,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              14.0
+            ],
+            "orig_pos": [
+              4580.74,
+              6.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              4648.24,
+              15.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 458,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              13.0,
+              12.0
+            ],
+            "orig_pos": [
+              4835.74,
+              20.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              4835.74,
+              52.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 9,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              27.0
+            ],
+            "orig_pos": [
+              4865.74,
+              10.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 39,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              14.0
+            ],
+            "orig_pos": [
+              4970.74,
+              58.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          }
+        ]
+      }
+    },
+    "pixelland_s04": {
+      "song": "pixelland",
+      "section_index": 4,
+      "baseline_candidate": 1,
+      "mode": "cube",
+      "time_span": [
+        16.585,
+        20.731
+      ],
+      "panel_size_px_clean": [
+        954,
+        310
+      ],
+      "panel_size_px_annotated": [
+        954,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 20,
+          "solid_rects_sub30": 16,
+          "solid_rects_whole_mult": 2,
+          "solid_objects_total": 29,
+          "solid_objects_whole_1x1": 5,
+          "solid_objects_subblock_scaled": 24,
+          "solid_whole_1x1_pct": 17.2,
+          "solid_area_blocks": 11.31,
+          "solid_scale_hist": {
+            "0.25x1.00": 6,
+            "0.25x0.75": 5,
+            "1.00x1.00": 5,
+            "0.25x0.50": 4,
+            "0.75x1.00": 2,
+            "0.50x1.00": 2,
+            "0.25x0.25": 2,
+            "0.50x0.75": 1,
+            "1.00x0.25": 1,
+            "0.50x0.25": 1
+          },
+          "solid_components_total": 4,
+          "solid_speck_components_lt1blk": 1,
+          "hazards_total": 8,
+          "hazards_std_30x30_oid8": 5,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 3,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 5,
+          "hazards_oid_hist": {
+            "8": 5,
+            "9": 1,
+            "1725": 1,
+            "1727": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 0.4309,
+            "top_run_3b_share": 0.3171,
+            "notches_per_10": 2.2326,
+            "speck_share": 0.0773,
+            "slivers_per_10": 0.2481,
+            "hazard_grounded_share": 0.875,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.4286,
+            "land_2b_share": 0.1818,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 1.0,
+            "pins_per_10": 2.2326,
+            "solid_per_10": 2.8062,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -7.4543,
+          "rule_single_continuity": 0.6707,
+          "rule_composite_v1": 2.8472
+        },
+        "check": {
+          "dt_s": 1.904,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 5,
+          "pace_target": 5.1307,
+          "pace_gap": 0.1307,
+          "min_window_ms": 195.8,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 6,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 237.5,
+            "tap_window_median_ms": 262.5,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 3,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 54,
+                "x_local": 70.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 270.8,
+                "own_obstacle_ms": 270.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 208,
+                "x_local": 270.0,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 267,
+                "x_local": 346.6,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 607,
+                "x_local": 788.0,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 786,
+                "x_local": 1020.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 262.5,
+                "own_obstacle_ms": 358.3,
+                "passes": true
+              },
+              {
+                "index": 5,
+                "tick": 818,
+                "x_local": 1062.0,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 6414.89,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 6414.36,
+        "ticks_survived": 1008,
+        "orig_ticks": 1008,
+        "max_abs_dy_on_shared_ticks": 23.52,
+        "activated_oids": []
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 3,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 3,
+          "solid_objects_total": 14,
+          "solid_objects_whole_1x1": 14,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 14.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 14
+          },
+          "solid_components_total": 3,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 7,
+          "hazards_std_30x30_oid8": 7,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 7,
+          "hazards_oid_hist": {
+            "8": 7
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 0.8571,
+            "top_run_3b_share": 0.75,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.1667,
+            "land_2b_share": 1.0,
+            "route_land_min": 2.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 1.9845,
+            "solid_per_10": 3.4729,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 4.3384,
+          "rule_single_continuity": 1.6071,
+          "rule_composite_v1": 4.0116
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 6414.89,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 6414.36,
+          "ticks_survived": 1008,
+          "orig_ticks": 1008,
+          "max_abs_dy_on_shared_ticks": 23.52,
+          "activated_oids": [],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 5,
+            "min_required_window_ms": 237.5,
+            "required_windows_ms": [
+              295.8,
+              320.8,
+              612.5,
+              237.5,
+              308.3
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 6,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 4,
+              "tap_window_min_ms": 162.5,
+              "tap_window_median_ms": 237.5,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 2,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 40,
+                  "x_local": 51.9,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 199,
+                  "x_local": 258.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 162.5,
+                  "own_obstacle_ms": 162.5,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 279,
+                  "x_local": 362.2,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 3,
+                  "tick": 601,
+                  "x_local": 780.2,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 237.5,
+                  "own_obstacle_ms": 237.5,
+                  "passes": true
+                },
+                {
+                  "index": 4,
+                  "tick": 786,
+                  "x_local": 1020.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 170.8,
+                  "own_obstacle_ms": 900.0,
+                  "passes": true
+                },
+                {
+                  "index": 5,
+                  "tick": 823,
+                  "x_local": 1068.5,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 1.504,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 6,
+          "pace_target": 5.1307,
+          "pace_gap": 0.8693,
+          "min_window_ms": 237.5,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 6,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 162.5,
+            "tap_window_median_ms": 237.5,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 40,
+                "x_local": 51.9,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 295.8,
+                "own_obstacle_ms": 295.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 202,
+                "x_local": 262.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 162.5,
+                "own_obstacle_ms": 162.5,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 277,
+                "x_local": 359.6,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 601,
+                "x_local": 780.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 790,
+                "x_local": 1025.6,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 170.8,
+                "own_obstacle_ms": 908.3,
+                "passes": true
+              },
+              {
+                "index": 5,
+                "tick": 825,
+                "x_local": 1071.1,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 1,
+        "hazard_dropped_reasons": {
+          "duplicate_overlap": 1
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 1725,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              13.0
+            ],
+            "orig_pos": [
+              5737.55,
+              6.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_duplicate_overlap"
+          }
+        ]
+      }
+    },
+    "pixelland_s06": {
+      "song": "pixelland",
+      "section_index": 6,
+      "baseline_candidate": 3,
+      "mode": "cube",
+      "time_span": [
+        24.877,
+        29.023
+      ],
+      "panel_size_px_clean": [
+        956,
+        310
+      ],
+      "panel_size_px_annotated": [
+        956,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 13,
+          "solid_rects_sub30": 11,
+          "solid_rects_whole_mult": 1,
+          "solid_objects_total": 17,
+          "solid_objects_whole_1x1": 3,
+          "solid_objects_subblock_scaled": 14,
+          "solid_whole_1x1_pct": 17.6,
+          "solid_area_blocks": 6.5,
+          "solid_scale_hist": {
+            "0.25x1.00": 3,
+            "0.50x1.00": 3,
+            "0.25x0.75": 3,
+            "1.00x1.00": 3,
+            "0.50x0.25": 3,
+            "1.00x0.25": 1,
+            "0.25x0.25": 1
+          },
+          "solid_components_total": 5,
+          "solid_speck_components_lt1blk": 4,
+          "hazards_total": 12,
+          "hazards_std_30x30_oid8": 7,
+          "hazards_saws": 2,
+          "hazards_non30_rect": 3,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 6,
+          "hazards_oid_hist": {
+            "8": 7,
+            "135": 1,
+            "61": 1,
+            "218": 1,
+            "187": 1,
+            "1735": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 0.7692,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 2.4732,
+            "speck_share": 0.2308,
+            "slivers_per_10": 0.9893,
+            "hazard_grounded_share": 0.5833,
+            "hazard_near_sliver_share": 0.1667,
+            "hazard_gap_unclear_share": 0.6,
+            "land_2b_share": 0.0769,
+            "route_land_min": 2.25,
+            "ship_framed_share": 0.0,
+            "levels": 1.0,
+            "pins_per_10": 2.9679,
+            "solid_per_10": 1.6076,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -5.9921,
+          "rule_single_continuity": 0.5385,
+          "rule_composite_v1": 2.8215
+        },
+        "check": {
+          "dt_s": 0.969,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 5,
+          "pace_target": 5.1307,
+          "pace_gap": 0.1307,
+          "min_window_ms": 125.0,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 125.0,
+            "tap_window_median_ms": 154.2,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 224,
+                "x_local": 290.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 154.2,
+                "own_obstacle_ms": 154.2,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 428,
+                "x_local": 555.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 125.0,
+                "own_obstacle_ms": 241.7,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 492,
+                "x_local": 638.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 684,
+                "x_local": 888.0,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 125.0,
+                "own_obstacle_ms": 125.0,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 844,
+                "x_local": 1095.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 8998.51,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 8997.99,
+        "ticks_survived": 1008,
+        "orig_ticks": 1008,
+        "max_abs_dy_on_shared_ticks": 8.03,
+        "activated_oids": []
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 1,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 1,
+          "solid_objects_total": 5,
+          "solid_objects_whole_1x1": 5,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 5.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 5
+          },
+          "solid_components_total": 1,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 8,
+          "hazards_std_30x30_oid8": 8,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 8,
+          "hazards_oid_hist": {
+            "8": 8
+          },
+          "orbs_count": 0,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 1.0,
+            "top_run_3b_share": 1.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.1429,
+            "land_2b_share": 1.0,
+            "route_land_min": 5.0,
+            "ship_framed_share": 0.0,
+            "levels": 1.0,
+            "pins_per_10": 1.9786,
+            "solid_per_10": 1.2366,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 4.6528,
+          "rule_single_continuity": 2.0,
+          "rule_composite_v1": 4.2006
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 8998.51,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 8997.99,
+          "ticks_survived": 1008,
+          "orig_ticks": 1008,
+          "max_abs_dy_on_shared_ticks": 8.03,
+          "activated_oids": [],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 5,
+            "min_required_window_ms": 100.0,
+            "required_windows_ms": [
+              141.7,
+              279.2,
+              520.8,
+              100.0,
+              237.5
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 5,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 4,
+              "tap_window_min_ms": 100.0,
+              "tap_window_median_ms": 141.7,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 217,
+                  "x_local": 281.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 141.7,
+                  "own_obstacle_ms": 141.7,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 432,
+                  "x_local": 560.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 137.5,
+                  "own_obstacle_ms": 266.7,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 495,
+                  "x_local": 642.6,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 3,
+                  "tick": 684,
+                  "x_local": 888.0,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 100.0,
+                  "own_obstacle_ms": 100.0,
+                  "passes": true
+                },
+                {
+                  "index": 4,
+                  "tick": 853,
+                  "x_local": 1107.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 237.5,
+                  "own_obstacle_ms": 237.5,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 0.835,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 5,
+          "pace_target": 5.1307,
+          "pace_gap": 0.1307,
+          "min_window_ms": 100.0,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 100.0,
+            "tap_window_median_ms": 141.7,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 217,
+                "x_local": 281.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 141.7,
+                "own_obstacle_ms": 141.7,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 437,
+                "x_local": 567.3,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 137.5,
+                "own_obstacle_ms": 258.3,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 497,
+                "x_local": 645.2,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 684,
+                "x_local": 888.0,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 100.0,
+                "own_obstacle_ms": 100.0,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 853,
+                "x_local": 1107.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 4,
+        "hazard_dropped_reasons": {
+          "ungrounded": 2,
+          "saw": 2
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 61,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              18.0
+            ],
+            "orig_pos": [
+              8523.68,
+              176.5
+            ],
+            "orig_rot": 180,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 218,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              20.0,
+              19.0
+            ],
+            "orig_pos": [
+              8576.18,
+              144.0
+            ],
+            "orig_rot": 180,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 187,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              61.0,
+              61.0
+            ],
+            "orig_pos": [
+              8853.68,
+              142.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 21.870001,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 1735,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              52.0,
+              53.0
+            ],
+            "orig_pos": [
+              8891.18,
+              157.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 17.51,
+            "action": "dropped_saw"
+          }
+        ]
+      }
+    },
+    "pixelland_s07": {
+      "song": "pixelland",
+      "section_index": 7,
+      "baseline_candidate": 5,
+      "mode": "cube",
+      "time_span": [
+        29.023,
+        33.17
+      ],
+      "panel_size_px_clean": [
+        958,
+        310
+      ],
+      "panel_size_px_annotated": [
+        958,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 17,
+          "solid_rects_sub30": 17,
+          "solid_rects_whole_mult": 0,
+          "solid_objects_total": 30,
+          "solid_objects_whole_1x1": 0,
+          "solid_objects_subblock_scaled": 30,
+          "solid_whole_1x1_pct": 0.0,
+          "solid_area_blocks": 7.38,
+          "solid_scale_hist": {
+            "0.25x1.00": 11,
+            "0.50x1.00": 5,
+            "0.25x0.25": 4,
+            "0.25x0.75": 4,
+            "0.25x0.50": 2,
+            "0.50x0.25": 2,
+            "0.50x0.75": 1,
+            "0.50x0.50": 1
+          },
+          "solid_components_total": 5,
+          "solid_speck_components_lt1blk": 2,
+          "hazards_total": 7,
+          "hazards_std_30x30_oid8": 2,
+          "hazards_saws": 2,
+          "hazards_non30_rect": 3,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 3,
+          "hazards_oid_hist": {
+            "218": 2,
+            "8": 2,
+            "1735": 1,
+            "187": 1,
+            "61": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 0.0,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 2.4689,
+            "speck_share": 0.1271,
+            "slivers_per_10": 0.2469,
+            "hazard_grounded_share": 0.4286,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.2,
+            "land_2b_share": 0.0,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 0.0,
+            "pins_per_10": 1.9751,
+            "solid_per_10": 1.8208,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -11.8444,
+          "rule_single_continuity": -0.1271,
+          "rule_composite_v1": 2.3803
+        },
+        "check": {
+          "dt_s": 1.265,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 4,
+          "pace_target": 5.7021,
+          "pace_gap": 1.7021,
+          "min_window_ms": 333.3,
+          "why": null,
+          "activated_oids": [
+            20
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 2,
+            "tap_window_min_ms": 141.7,
+            "tap_window_median_ms": 175.0,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 206,
+                "x_local": 267.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 175.0,
+                "own_obstacle_ms": 383.3,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 253,
+                "x_local": 328.5,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 636,
+                "x_local": 825.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 141.7,
+                "own_obstacle_ms": 337.5,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 686,
+                "x_local": 890.6,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 10290.32,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 10290.11,
+        "ticks_survived": 1008,
+        "orig_ticks": 1008,
+        "max_abs_dy_on_shared_ticks": 11.07,
+        "activated_oids": [
+          8
+        ]
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 3,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 3,
+          "solid_objects_total": 14,
+          "solid_objects_whole_1x1": 14,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 14.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 14
+          },
+          "solid_components_total": 3,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 4,
+          "hazards_std_30x30_oid8": 4,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 4,
+          "hazards_oid_hist": {
+            "8": 4
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 1.0,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 0.6667,
+            "route_land_min": 2.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 1.2345,
+            "solid_per_10": 3.4565,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 1.6977,
+          "rule_single_continuity": 1.0,
+          "rule_composite_v1": 3.6029
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 10290.32,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 10290.11,
+          "ticks_survived": 1008,
+          "orig_ticks": 1008,
+          "max_abs_dy_on_shared_ticks": 11.07,
+          "activated_oids": [
+            8
+          ],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 304.2,
+            "required_windows_ms": [
+              304.2,
+              537.5,
+              329.2,
+              425.0
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 4,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 191.7,
+              "tap_window_median_ms": 220.8,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 196,
+                  "x_local": 254.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 220.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 261,
+                  "x_local": 338.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 287.5,
+                  "own_obstacle_ms": 287.5,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 632,
+                  "x_local": 820.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 191.7,
+                  "own_obstacle_ms": 341.7,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 683,
+                  "x_local": 886.7,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 1.374,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 5.7021,
+          "pace_gap": 1.7021,
+          "min_window_ms": 220.8,
+          "why": null,
+          "activated_oids": [
+            8
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 2,
+            "tap_window_min_ms": 191.7,
+            "tap_window_median_ms": 220.8,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 206,
+                "x_local": 267.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 220.8,
+                "own_obstacle_ms": 220.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 266,
+                "x_local": 345.3,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 643,
+                "x_local": 834.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 191.7,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 715,
+                "x_local": 928.2,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 3,
+        "hazard_dropped_reasons": {
+          "saw": 2,
+          "ungrounded": 1
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 1735,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              52.0,
+              53.0
+            ],
+            "orig_pos": [
+              9080.49,
+              157.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 17.51,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              9342.99,
+              225.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 187,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              61.0,
+              61.0
+            ],
+            "orig_pos": [
+              9425.49,
+              240.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": 21.870001,
+            "action": "dropped_saw"
+          }
+        ]
+      }
+    },
+    "werq_s00": {
+      "song": "werq",
+      "section_index": 0,
+      "baseline_candidate": 1,
+      "mode": "cube",
+      "time_span": [
+        0.0,
+        3.611
+      ],
+      "panel_size_px_clean": [
+        373,
+        310
+      ],
+      "panel_size_px_annotated": [
+        373,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 34,
+          "solid_rects_sub30": 33,
+          "solid_rects_whole_mult": 0,
+          "solid_objects_total": 52,
+          "solid_objects_whole_1x1": 3,
+          "solid_objects_subblock_scaled": 49,
+          "solid_whole_1x1_pct": 5.8,
+          "solid_area_blocks": 15.69,
+          "solid_scale_hist": {
+            "0.25x1.00": 15,
+            "0.25x0.75": 9,
+            "0.25x0.25": 5,
+            "0.25x0.50": 5,
+            "0.50x0.75": 4,
+            "0.50x1.00": 4,
+            "0.50x0.25": 3,
+            "1.00x1.00": 3,
+            "0.75x1.00": 3,
+            "0.75x0.25": 1
+          },
+          "solid_components_total": 8,
+          "solid_speck_components_lt1blk": 5,
+          "hazards_total": 6,
+          "hazards_std_30x30_oid8": 2,
+          "hazards_saws": 2,
+          "hazards_non30_rect": 2,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 2,
+          "hazards_oid_hist": {
+            "8": 2,
+            "1735": 2,
+            "458": 1,
+            "218": 1
+          },
+          "orbs_count": 1,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.7809,
+            "top_run_3b_share": 0.0408,
+            "notches_per_10": 13.7894,
+            "speck_share": 0.0996,
+            "slivers_per_10": 2.0684,
+            "hazard_grounded_share": 0.0,
+            "hazard_near_sliver_share": 0.3333,
+            "hazard_gap_unclear_share": 0.5,
+            "land_2b_share": 0.037,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 0.0,
+            "pins_per_10": 6.2053,
+            "solid_per_10": 10.8161,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -9.5657,
+          "rule_single_continuity": 0.7221,
+          "rule_composite_v1": 1.9839
+        },
+        "check": {
+          "dt_s": 1.143,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 3,
+          "pace_target": 4.9651,
+          "pace_gap": 1.9651,
+          "min_window_ms": 237.5,
+          "why": null,
+          "activated_oids": [
+            33
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 3,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 2,
+            "tap_window_min_ms": 91.7,
+            "tap_window_median_ms": 154.2,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 426,
+                "x_local": 553.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 91.7,
+                "own_obstacle_ms": 1129.2,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 461,
+                "x_local": 598.5,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 649,
+                "x_local": 842.6,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 154.2,
+                "own_obstacle_ms": 154.2,
+                "passes": true
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 1161.93,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 1080.12,
+        "ticks_survived": 896,
+        "orig_ticks": 896,
+        "max_abs_dy_on_shared_ticks": 151.41,
+        "activated_oids": [
+          7,
+          11
+        ]
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 3,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 3,
+          "solid_objects_total": 28,
+          "solid_objects_whole_1x1": 28,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 28.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 28
+          },
+          "solid_components_total": 2,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 1,
+          "hazards_std_30x30_oid8": 1,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 1,
+          "hazards_oid_hist": {
+            "8": 1
+          },
+          "orbs_count": 1,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 1.0,
+            "top_run_3b_share": 1.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 1.0,
+            "route_land_min": 4.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 2.7579,
+            "solid_per_10": 19.3052,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 5.5028,
+          "rule_single_continuity": 2.0,
+          "rule_composite_v1": 4.3965
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 1161.93,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 1080.12,
+          "ticks_survived": 896,
+          "orig_ticks": 896,
+          "max_abs_dy_on_shared_ticks": 151.41,
+          "activated_oids": [
+            7,
+            11
+          ],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 1,
+            "min_required_window_ms": 391.7,
+            "required_windows_ms": [
+              391.7
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 2,
+              "optional_cube_presses": 1,
+              "ordinary_taps_compared": 1,
+              "tap_window_min_ms": 241.7,
+              "tap_window_median_ms": 241.7,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 426,
+                  "x_local": 553.1,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 241.7,
+                  "own_obstacle_ms": 1179.2,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 473,
+                  "x_local": 614.1,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 2,
+                  "tick": 601,
+                  "x_local": 780.2,
+                  "required": false,
+                  "class": "optional",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 0.924,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 1,
+          "pace_target": 4.9651,
+          "pace_gap": 3.9651,
+          "min_window_ms": 329.2,
+          "why": null,
+          "activated_oids": [
+            7,
+            11
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 2,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 1,
+            "tap_window_min_ms": 241.7,
+            "tap_window_median_ms": 241.7,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 426,
+                "x_local": 553.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 241.7,
+                "own_obstacle_ms": 1150.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 466,
+                "x_local": 605.0,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 5,
+        "hazard_dropped_reasons": {
+          "ungrounded": 2,
+          "saw": 2,
+          "clearance_blocked": 1
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              675.0,
+              22.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 458,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              13.0,
+              12.0
+            ],
+            "orig_pos": [
+              705.0,
+              20.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 1735,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              52.0,
+              53.0
+            ],
+            "orig_pos": [
+              825.0,
+              247.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 17.51,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 218,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              20.0,
+              19.0
+            ],
+            "orig_pos": [
+              952.5,
+              84.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 1735,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              52.0,
+              53.0
+            ],
+            "orig_pos": [
+              1035.0,
+              225.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": 17.51,
+            "action": "dropped_saw"
+          }
+        ]
+      }
+    },
+    "werq_s01": {
+      "song": "werq",
+      "section_index": 1,
+      "baseline_candidate": 4,
+      "mode": "cube",
+      "time_span": [
+        3.611,
+        7.221
+      ],
+      "panel_size_px_clean": [
+        834,
+        310
+      ],
+      "panel_size_px_annotated": [
+        834,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 24,
+          "solid_rects_sub30": 24,
+          "solid_rects_whole_mult": 0,
+          "solid_objects_total": 37,
+          "solid_objects_whole_1x1": 0,
+          "solid_objects_subblock_scaled": 37,
+          "solid_whole_1x1_pct": 0.0,
+          "solid_area_blocks": 8.24,
+          "solid_scale_hist": {
+            "0.25x1.00": 20,
+            "0.25x0.25": 6,
+            "0.25x0.75": 4,
+            "0.50x0.25": 2,
+            "0.50x1.00": 2,
+            "0.25x0.50": 1,
+            "0.99x0.50": 1,
+            "0.24x1.00": 1
+          },
+          "solid_components_total": 8,
+          "solid_speck_components_lt1blk": 4,
+          "hazards_total": 12,
+          "hazards_std_30x30_oid8": 9,
+          "hazards_saws": 1,
+          "hazards_non30_rect": 2,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 8,
+          "hazards_oid_hist": {
+            "8": 9,
+            "187": 1,
+            "1725": 1,
+            "919": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.0,
+            "top_run_3b_share": 0.1667,
+            "notches_per_10": 3.7146,
+            "speck_share": 0.0909,
+            "slivers_per_10": 0.2857,
+            "hazard_grounded_share": 0.8333,
+            "hazard_near_sliver_share": 0.25,
+            "hazard_gap_unclear_share": 0.1,
+            "land_2b_share": 0.0952,
+            "route_land_min": 6.0,
+            "ship_framed_share": 0.0,
+            "levels": 0.0,
+            "pins_per_10": 4.0003,
+            "solid_per_10": 2.3573,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -9.7102,
+          "rule_single_continuity": 0.0758,
+          "rule_composite_v1": 2.7511
+        },
+        "check": {
+          "dt_s": 0.834,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 5,
+          "pace_target": 4.9638,
+          "pace_gap": 0.0362,
+          "min_window_ms": 145.8,
+          "why": null,
+          "activated_oids": [
+            35
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 141.7,
+            "tap_window_median_ms": 154.2,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 125,
+                "x_local": 162.3,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 141.7,
+                "own_obstacle_ms": 225.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 190,
+                "x_local": 246.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 376,
+                "x_local": 488.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 145.8,
+                "own_obstacle_ms": 145.8,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 548,
+                "x_local": 711.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 154.2,
+                "own_obstacle_ms": 154.2,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 695,
+                "x_local": 902.3,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 275.0,
+                "own_obstacle_ms": 275.0,
+                "passes": true
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 2285.47,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 2204.92,
+        "ticks_survived": 941,
+        "orig_ticks": 941,
+        "max_abs_dy_on_shared_ticks": 0.0,
+        "activated_oids": [
+          11
+        ]
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 2,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 2,
+          "solid_objects_total": 4,
+          "solid_objects_whole_1x1": 4,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 4.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 4
+          },
+          "solid_components_total": 2,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 8,
+          "hazards_std_30x30_oid8": 8,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 8,
+          "hazards_oid_hist": {
+            "8": 8
+          },
+          "orbs_count": 0,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.0,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 0.5,
+            "route_land_min": 6.0,
+            "ship_framed_share": 0.0,
+            "levels": 1.0,
+            "pins_per_10": 2.8574,
+            "solid_per_10": 1.1429,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -0.7958,
+          "rule_single_continuity": 0.0,
+          "rule_composite_v1": 3.4464
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 2285.47,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 2204.92,
+          "ticks_survived": 941,
+          "orig_ticks": 941,
+          "max_abs_dy_on_shared_ticks": 0.0,
+          "activated_oids": [
+            11
+          ],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 5,
+            "min_required_window_ms": 141.7,
+            "required_windows_ms": [
+              270.8,
+              520.8,
+              141.7,
+              237.5,
+              237.5
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 5,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 4,
+              "tap_window_min_ms": 141.7,
+              "tap_window_median_ms": 237.5,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 129,
+                  "x_local": 167.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 175.0,
+                  "own_obstacle_ms": 262.5,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 192,
+                  "x_local": 249.3,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 2,
+                  "tick": 375,
+                  "x_local": 486.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 141.7,
+                  "own_obstacle_ms": 141.7,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 549,
+                  "x_local": 712.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 237.5,
+                  "own_obstacle_ms": 237.5,
+                  "passes": true
+                },
+                {
+                  "index": 4,
+                  "tick": 688,
+                  "x_local": 893.2,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 237.5,
+                  "own_obstacle_ms": 237.5,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 0.716,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 5,
+          "pace_target": 4.9638,
+          "pace_gap": 0.0362,
+          "min_window_ms": 141.7,
+          "why": null,
+          "activated_oids": [
+            9,
+            11
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 141.7,
+            "tap_window_median_ms": 237.5,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 133,
+                "x_local": 172.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 175.0,
+                "own_obstacle_ms": 254.2,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 194,
+                "x_local": 251.9,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 375,
+                "x_local": 486.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 141.7,
+                "own_obstacle_ms": 141.7,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 549,
+                "x_local": 712.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 688,
+                "x_local": 893.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 4,
+        "hazard_dropped_reasons": {
+          "duplicate_overlap": 3,
+          "saw": 1
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              1320.12,
+              15.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_duplicate_overlap"
+          },
+          {
+            "orig_oid": 187,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              61.0,
+              61.0
+            ],
+            "orig_pos": [
+              1417.62,
+              187.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 21.870001,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              1860.12,
+              7.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_duplicate_overlap"
+          },
+          {
+            "orig_oid": 919,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              25.0,
+              6.0
+            ],
+            "orig_pos": [
+              2145.12,
+              5.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_duplicate_overlap"
+          }
+        ]
+      }
+    },
+    "werq_s02": {
+      "song": "werq",
+      "section_index": 2,
+      "baseline_candidate": 0,
+      "mode": "cube",
+      "time_span": [
+        7.221,
+        10.832
+      ],
+      "panel_size_px_clean": [
+        845,
+        310
+      ],
+      "panel_size_px_annotated": [
+        845,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 17,
+          "solid_rects_sub30": 16,
+          "solid_rects_whole_mult": 0,
+          "solid_objects_total": 23,
+          "solid_objects_whole_1x1": 1,
+          "solid_objects_subblock_scaled": 22,
+          "solid_whole_1x1_pct": 4.3,
+          "solid_area_blocks": 5.81,
+          "solid_scale_hist": {
+            "0.25x1.00": 7,
+            "0.25x0.25": 4,
+            "0.25x0.75": 3,
+            "0.25x0.50": 2,
+            "0.50x1.00": 2,
+            "1.00x1.00": 1,
+            "1.00x0.25": 1,
+            "0.50x0.25": 1,
+            "0.50x0.50": 1,
+            "0.50x0.75": 1
+          },
+          "solid_components_total": 7,
+          "solid_speck_components_lt1blk": 5,
+          "hazards_total": 19,
+          "hazards_std_30x30_oid8": 7,
+          "hazards_saws": 4,
+          "hazards_non30_rect": 8,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 7,
+          "hazards_oid_hist": {
+            "8": 7,
+            "1735": 2,
+            "187": 2,
+            "61": 2,
+            "1726": 1,
+            "919": 1,
+            "39": 1,
+            "244": 1,
+            "1725": 1,
+            "458": 1
+          },
+          "orbs_count": 1,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 0.0,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 3.0985,
+            "speck_share": 0.2473,
+            "slivers_per_10": 0.845,
+            "hazard_grounded_share": 0.5789,
+            "hazard_near_sliver_share": 0.2105,
+            "hazard_gap_unclear_share": 0.4444,
+            "land_2b_share": 0.0,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 0.0,
+            "pins_per_10": 5.6336,
+            "solid_per_10": 1.6373,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -8.397,
+          "rule_single_continuity": -0.2473,
+          "rule_composite_v1": 2.3076
+        },
+        "check": {
+          "dt_s": 0.946,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 5,
+          "pace_target": 4.9651,
+          "pace_gap": 0.0349,
+          "min_window_ms": 100.0,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 58.3,
+            "tap_window_median_ms": 125.0,
+            "taps_under_17_ticks": 1,
+            "share_under_17_ticks": 0.333,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 163,
+                "x_local": 211.6,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 220.8,
+                "own_obstacle_ms": 350.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 212,
+                "x_local": 275.2,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 456,
+                "x_local": 592.0,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 58.3,
+                "own_obstacle_ms": 112.5,
+                "passes": false
+              },
+              {
+                "index": 3,
+                "tick": 520,
+                "x_local": 675.1,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 4,
+                "tick": 688,
+                "x_local": 893.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 125.0,
+                "own_obstacle_ms": 125.0,
+                "passes": true
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": true,
+        "dead": false,
+        "reached_x_clear": true,
+        "resting_at_exit": true,
+        "last_x_world": 3331.08,
+        "last_y_world": 15.0,
+        "last_on_ground": true,
+        "x_clear_world": 3330.03,
+        "ticks_survived": 880,
+        "orig_ticks": 880,
+        "max_abs_dy_on_shared_ticks": 15.0,
+        "activated_oids": []
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 3,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 3,
+          "solid_objects_total": 7,
+          "solid_objects_whole_1x1": 7,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 7.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 7
+          },
+          "solid_components_total": 2,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 10,
+          "hazards_std_30x30_oid8": 10,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 10,
+          "hazards_oid_hist": {
+            "8": 10
+          },
+          "orbs_count": 1,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 0.5714,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 0.9,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.125,
+            "land_2b_share": 1.0,
+            "route_land_min": 2.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 3.0985,
+            "solid_per_10": 1.9718,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 0.1876,
+          "rule_single_continuity": 0.5714,
+          "rule_composite_v1": 3.6333
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 3331.08,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 3330.03,
+          "ticks_survived": 880,
+          "orig_ticks": 880,
+          "max_abs_dy_on_shared_ticks": 15.0,
+          "activated_oids": [],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 145.8,
+            "required_windows_ms": [
+              220.8,
+              145.8,
+              454.2,
+              145.8
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 4,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 79.2,
+              "tap_window_median_ms": 145.8,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 170,
+                  "x_local": 220.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 220.8,
+                  "own_obstacle_ms": 220.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 457,
+                  "x_local": 593.3,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 79.2,
+                  "own_obstacle_ms": 233.3,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 512,
+                  "x_local": 664.7,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 3,
+                  "tick": 688,
+                  "x_local": 893.2,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 145.8,
+                  "own_obstacle_ms": 145.8,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 0.774,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 4.9651,
+          "pace_gap": 0.9651,
+          "min_window_ms": 145.8,
+          "why": null,
+          "activated_oids": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 79.2,
+            "tap_window_median_ms": 145.8,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 170,
+                "x_local": 220.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 220.8,
+                "own_obstacle_ms": 220.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 457,
+                "x_local": 593.3,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 79.2,
+                "own_obstacle_ms": 233.3,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 512,
+                "x_local": 664.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 688,
+                "x_local": 893.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 145.8,
+                "own_obstacle_ms": 145.8,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 9,
+        "hazard_dropped_reasons": {
+          "saw": 4,
+          "ungrounded": 3,
+          "clearance_blocked": 2
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 1735,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              52.0,
+              53.0
+            ],
+            "orig_pos": [
+              2384.92,
+              120.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": 17.51,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              2512.42,
+              15.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 187,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              61.0,
+              61.0
+            ],
+            "orig_pos": [
+              2542.42,
+              187.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 21.870001,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 919,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              25.0,
+              6.0
+            ],
+            "orig_pos": [
+              2609.92,
+              5.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 1735,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              52.0,
+              53.0
+            ],
+            "orig_pos": [
+              2744.92,
+              142.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 17.51,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 187,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              61.0,
+              61.0
+            ],
+            "orig_pos": [
+              2782.42,
+              112.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": 21.870001,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 244,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              17.0
+            ],
+            "orig_pos": [
+              3209.92,
+              214.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 1725,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              13.0
+            ],
+            "orig_pos": [
+              3224.92,
+              6.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 458,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              13.0,
+              12.0
+            ],
+            "orig_pos": [
+              3307.42,
+              117.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          }
+        ]
+      }
+    },
+    "werq_s03": {
+      "song": "werq",
+      "section_index": 3,
+      "baseline_candidate": 7,
+      "mode": "cube",
+      "time_span": [
+        10.832,
+        14.443
+      ],
+      "panel_size_px_clean": [
+        834,
+        310
+      ],
+      "panel_size_px_annotated": [
+        834,
+        336
+      ],
+      "original": {
+        "counts": {
+          "solid_rects": 80,
+          "solid_rects_sub30": 78,
+          "solid_rects_whole_mult": 0,
+          "solid_objects_total": 140,
+          "solid_objects_whole_1x1": 3,
+          "solid_objects_subblock_scaled": 137,
+          "solid_whole_1x1_pct": 2.1,
+          "solid_area_blocks": 37.19,
+          "solid_scale_hist": {
+            "0.25x1.00": 51,
+            "0.25x0.25": 25,
+            "0.50x1.00": 17,
+            "0.25x0.50": 12,
+            "0.25x0.75": 10,
+            "0.50x0.25": 6,
+            "0.75x1.00": 5,
+            "0.50x0.50": 4,
+            "0.50x0.75": 3,
+            "1.00x1.00": 3,
+            "0.75x0.25": 2,
+            "1.00x0.75": 1,
+            "1.00x0.25": 1
+          },
+          "solid_components_total": 18,
+          "solid_speck_components_lt1blk": 9,
+          "hazards_total": 15,
+          "hazards_std_30x30_oid8": 2,
+          "hazards_saws": 2,
+          "hazards_non30_rect": 11,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 5,
+          "hazards_oid_hist": {
+            "9": 3,
+            "8": 2,
+            "1725": 2,
+            "458": 2,
+            "61": 2,
+            "88": 1,
+            "39": 1,
+            "187": 1,
+            "368": 1
+          },
+          "orbs_count": 0,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.5227,
+            "top_run_3b_share": 0.2373,
+            "notches_per_10": 10.2842,
+            "speck_share": 0.0975,
+            "slivers_per_10": 1.9997,
+            "hazard_grounded_share": 0.5333,
+            "hazard_near_sliver_share": 0.2,
+            "hazard_gap_unclear_share": 0.6154,
+            "land_2b_share": 0.0339,
+            "route_land_min": 0.25,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 4.8564,
+            "solid_per_10": 10.6235,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": -9.0013,
+          "rule_single_continuity": 0.6625,
+          "rule_composite_v1": 2.3345
+        },
+        "check": {
+          "dt_s": 2.378,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "presses": 4,
+          "pace_target": 4.9651,
+          "pace_gap": 0.9651,
+          "min_window_ms": 216.7,
+          "why": null,
+          "activated_oids": [
+            3,
+            64
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 87.5,
+            "tap_window_median_ms": 129.2,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 51,
+                "x_local": 66.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 87.5,
+                "own_obstacle_ms": 250.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 141,
+                "x_local": 183.1,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 377,
+                "x_local": 489.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 129.2,
+                "own_obstacle_ms": 129.2,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 795,
+                "x_local": 1032.1,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 137.5,
+                "own_obstacle_ms": 137.5,
+                "passes": true
+              }
+            ]
+          },
+          "matches_cached_judged": true
+        }
+      },
+      "hag45_intermediate_same_input": {
+        "alive_full_inputs": false,
+        "dead": true,
+        "reached_x_clear": false,
+        "resting_at_exit": false,
+        "last_x_world": 3836.93,
+        "last_y_world": 92.09,
+        "last_on_ground": false,
+        "x_clear_world": 4455.15,
+        "ticks_survived": 403,
+        "orig_ticks": 928,
+        "max_abs_dy_on_shared_ticks": 22.5,
+        "activated_oids": [
+          2
+        ]
+      },
+      "hag46_canonicalized": {
+        "empty_guard_ok": true,
+        "minimal_edits_over_hag45": [],
+        "further_hazards_removed_vs_hag45": 0,
+        "counts": {
+          "solid_rects": 13,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 13,
+          "solid_objects_total": 55,
+          "solid_objects_whole_1x1": 55,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 55.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 55
+          },
+          "solid_components_total": 7,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 7,
+          "hazards_std_30x30_oid8": 7,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 7,
+          "hazards_oid_hist": {
+            "8": 7
+          },
+          "orbs_count": 0,
+          "pads_count": 2,
+          "readability_features": {
+            "big_piece_share": 0.8182,
+            "top_run_3b_share": 0.3846,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 0.8571,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.3333,
+            "land_2b_share": 0.4667,
+            "route_land_min": 1.0,
+            "ship_framed_share": 0.0,
+            "levels": 4.0,
+            "pins_per_10": 2.5711,
+            "solid_per_10": 15.712,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 1.6408,
+          "rule_single_continuity": 1.2028,
+          "rule_composite_v1": 3.6062
+        },
+        "same_input_replay": {
+          "alive_full_inputs": false,
+          "dead": true,
+          "reached_x_clear": false,
+          "resting_at_exit": false,
+          "last_x_world": 3836.93,
+          "last_y_world": 92.09,
+          "last_on_ground": false,
+          "x_clear_world": 4455.15,
+          "ticks_survived": 403,
+          "orig_ticks": 928,
+          "max_abs_dy_on_shared_ticks": 22.5,
+          "activated_oids": [
+            2
+          ],
+          "comfortable_on_surviving_orig_inputs": null
+        },
+        "check": {
+          "dt_s": 0.87,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 4.9651,
+          "pace_gap": 0.9651,
+          "min_window_ms": 162.5,
+          "why": null,
+          "activated_oids": [
+            2,
+            27
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 2,
+            "tap_window_min_ms": 133.3,
+            "tap_window_median_ms": 141.7,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 57,
+                "x_local": 74.0,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 133.3,
+                "own_obstacle_ms": 295.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 133,
+                "x_local": 172.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 2,
+                "tick": 355,
+                "x_local": 460.9,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 141.7,
+                "own_obstacle_ms": 175.0,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 407,
+                "x_local": 528.4,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        },
+        "hazards_removed_count": 8,
+        "hazard_dropped_reasons": {
+          "clearance_blocked": 1,
+          "saw": 2,
+          "duplicate_overlap": 2,
+          "ungrounded": 3
+        },
+        "hazards_removed": [
+          {
+            "orig_oid": 8,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              30.0
+            ],
+            "orig_pos": [
+              3532.53,
+              82.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_clearance_blocked"
+          },
+          {
+            "orig_oid": 88,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              44.0,
+              85.0
+            ],
+            "orig_pos": [
+              3562.53,
+              270.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": 32.299999,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 9,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              27.0
+            ],
+            "orig_pos": [
+              3585.03,
+              2.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_duplicate_overlap"
+          },
+          {
+            "orig_oid": 187,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              61.0,
+              61.0
+            ],
+            "orig_pos": [
+              3660.03,
+              225.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": 21.870001,
+            "action": "dropped_saw"
+          },
+          {
+            "orig_oid": 1725,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              13.0
+            ],
+            "orig_pos": [
+              3667.53,
+              51.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 9,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              27.0
+            ],
+            "orig_pos": [
+              3817.53,
+              2.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_duplicate_overlap"
+          },
+          {
+            "orig_oid": 61,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              18.0
+            ],
+            "orig_pos": [
+              4125.03,
+              4.0
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          },
+          {
+            "orig_oid": 9,
+            "orig_type": "Hazard",
+            "orig_wh": [
+              30.0,
+              27.0
+            ],
+            "orig_pos": [
+              4162.53,
+              2.5
+            ],
+            "orig_rot": 0,
+            "orig_radius": null,
+            "action": "dropped_ungrounded"
+          }
+        ]
+      }
+    }
+  },
+  "aggregate": {
+    "total_heldout_sections": 10,
+    "whole_1x1_100pct": 10,
+    "all_hazards_grounded_oid8": 10,
+    "empty_guard_ok": 10,
+    "same_input_alive": 8,
+    "same_input_alive_and_resting": 8,
+    "fresh_check_pass": 10,
+    "fresh_check_fair": 10,
+    "fresh_check_active": 10,
+    "fresh_check_pass_fair_active": 10,
+    "fresh_taps_zero_under_17": 10,
+    "rule_a_triggered": 0,
+    "rule_b_triggered": 0,
+    "total_orig_hazards": 113,
+    "total_kept_hazards": 62,
+    "total_lost_hazards": 51
+  },
+  "ram_end": {
+    "free_gb": 1.334,
+    "total_gb": 16.648,
+    "load_pct": 91
+  },
+  "elapsed_s": 37.89
+}

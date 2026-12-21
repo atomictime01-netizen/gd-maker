@@ -1,0 +1,3777 @@
+{
+  "schema": "hag54.direct_whole_block_pilot/1",
+  "provenance": {
+    "pilot_hag54_sha256": "31a6c4e709259c4320c6191c8fa0b3e93ddc94e7828d2224c60021b0051645bb",
+    "whole_block_v1_sha256": "0390c2da0b615180a8a9e812f668825868247d8299fee3095821c5d41d47a6ea",
+    "stage1_folder": "C:\\Users\\atomi\\OneDrive\\Documents\\ClaudeCodePro\\sonora-root\\gd-maker\\runs\\s7_v2\\trained",
+    "stage1_weights_sha256": "55c724fc56f64fd8041a6d57a0fa70b0b248dd8519d56bc9ba089bc2f746b869",
+    "model_config_sha256": "2ee1e05e1c5dc59c4580f3afa8e460d03eeb3187c03669d024afacd035cc87d0",
+    "pool_source": "C:\\Users\\atomi\\OneDrive\\Documents\\ClaudeCodePro\\sonora-root\\gd-maker\\.agent-workflow\\deliverables\\TASK-012\\matched_candidates\\pixelland.json.gz",
+    "hag50_metrics_source": "C:\\Users\\atomi\\HarnessAgents\\hive\\agents\\mira-mxtw2kso\\scratch\\HAG-50\\metrics.json",
+    "simcore_dll": "C:\\Users\\atomi\\AppData\\Local\\gdmaker\\simcore\\gdsim_736907be1139.dll",
+    "base_seed": 20261219,
+    "max_candidates_per_section": 4,
+    "stage1_temperature": 1.0,
+    "stage1_top_p": 1.0,
+    "fallback_counted_as_success": false
+  },
+  "ram_start": {
+    "free_gb": 4.94,
+    "total_gb": 16.648,
+    "load_pct": 70
+  },
+  "sections": {
+    "pixelland_s02": {
+      "section_index": 2,
+      "request": {
+        "segment": 0,
+        "start": 8.292,
+        "end": 12.439,
+        "mode": "cube",
+        "transition": "steady",
+        "steps": 95,
+        "yq": 2,
+        "cond": {
+          "mode": 0,
+          "speed": 1,
+          "band": 2,
+          "mini": 0,
+          "upside": 0,
+          "int": 2,
+          "cad": 1,
+          "tr": 0,
+          "entry": 0,
+          "length": 5
+        }
+      },
+      "pace_target": 4.5617,
+      "c0": 2610.0,
+      "best_tier1_candidate": 3,
+      "tier1_passing_candidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "tier1_pass_count": 4,
+      "candidates_evaluated": 4,
+      "hag50_baseline": {
+        "counts": {
+          "solid_rects": 13,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 13,
+          "solid_objects_total": 47,
+          "solid_objects_whole_1x1": 47,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 47.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 47
+          },
+          "solid_components_total": 7,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 8,
+          "hazards_std_30x30_oid8": 8,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 8,
+          "hazards_oid_hist": {
+            "8": 8
+          },
+          "orbs_count": 1,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 0.8723,
+            "top_run_3b_share": 0.5926,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 0.7,
+            "route_land_min": 1.0,
+            "ship_framed_share": 0.0,
+            "levels": 4.0,
+            "pins_per_10": 2.2393,
+            "solid_per_10": 11.694,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 3.424,
+          "rule_single_continuity": 1.4649,
+          "rule_composite_v1": 3.876
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 3859.52,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 3830.74,
+          "ticks_survived": 1030,
+          "orig_ticks": 1030,
+          "max_abs_dy_on_shared_ticks": 61.06,
+          "activated_oids": [],
+          "activated_triggers": [],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 220.8,
+            "required_windows_ms": [
+              237.5,
+              220.8,
+              404.2,
+              425.0
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 5,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 204.2,
+              "tap_window_median_ms": 220.8,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 2,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 73,
+                  "x_local": 94.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 237.5,
+                  "own_obstacle_ms": 237.5,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 213,
+                  "x_local": 276.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 220.8,
+                  "own_obstacle_ms": 220.8,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 381,
+                  "x_local": 494.6,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 204.2,
+                  "own_obstacle_ms": 929.2,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 442,
+                  "x_local": 573.8,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 4,
+                  "tick": 512,
+                  "x_local": 664.7,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 1.275,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 5,
+          "pace_target": 4.5617,
+          "pace_gap": 0.4383,
+          "min_window_ms": 220.8,
+          "why": null,
+          "activated_triggers": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 5,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 204.2,
+            "tap_window_median_ms": 220.8,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 73,
+                "x_local": 94.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 237.5,
+                "own_obstacle_ms": 237.5,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 213,
+                "x_local": 276.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 220.8,
+                "own_obstacle_ms": 220.8,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 381,
+                "x_local": 494.6,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 204.2,
+                "own_obstacle_ms": 912.5,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 438,
+                "x_local": 568.6,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 4,
+                "tick": 507,
+                "x_local": 658.2,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        }
+      },
+      "hag54_best": {
+        "candidate_index": 3,
+        "status": "PASS",
+        "tier1_pass": true,
+        "failure_reasons": [],
+        "route_provenance": {
+          "section_seed": 20261221,
+          "candidate_index": 3,
+          "stage1_sample_s": 0.297,
+          "steps": 95,
+          "yq_min": 2,
+          "yq_max": 18,
+          "press_starts": [
+            {
+              "step": 20,
+              "yq": 2
+            },
+            {
+              "step": 37,
+              "yq": 2
+            },
+            {
+              "step": 68,
+              "yq": 6
+            },
+            {
+              "step": 73,
+              "yq": 15
+            },
+            {
+              "step": 81,
+              "yq": 9
+            }
+          ],
+          "trigger_tokens": [
+            {
+              "step": 40,
+              "act": "orb_yellow",
+              "yq": 9
+            }
+          ]
+        },
+        "invariants": {
+          "whole_1x1_100pct": true,
+          "all_hazards_grounded_oid8": true,
+          "no_dormant_triggers_intended": true,
+          "no_dormant_triggers_fresh": true
+        },
+        "counts": {
+          "solid_rects": 3,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 3,
+          "solid_objects_total": 30,
+          "solid_objects_whole_1x1": 30,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 30.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 30
+          },
+          "solid_components_total": 2,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 8,
+          "hazards_std_30x30_oid8": 8,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 8,
+          "hazards_oid_hist": {
+            "8": 8
+          },
+          "orbs_count": 1,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 1.0,
+            "top_run_3b_share": 1.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.1429,
+            "land_2b_share": 1.0,
+            "route_land_min": 6.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 2.25,
+            "solid_per_10": 7.5,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 4.9226,
+          "rule_single_continuity": 2.0,
+          "rule_composite_v1": 4.3065
+        },
+        "intended_replay": {
+          "alive_full_inputs": true,
+          "reached_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 5797.81,
+          "dead": false,
+          "activated_triggers": [
+            {
+              "oid": 36,
+              "category": "orb",
+              "type": "YellowJumpRing",
+              "x_world": 3195.0,
+              "y": 96.0
+            }
+          ],
+          "comfortable_on_intended_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 291.7,
+            "required_windows_ms": [
+              300.0,
+              291.7,
+              375.0,
+              291.7
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 4,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 291.7,
+              "tap_window_median_ms": 300.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 204,
+                  "x_local": 264.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 300.0,
+                  "own_obstacle_ms": 300.0,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 435,
+                  "x_local": 564.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 304.2,
+                  "own_obstacle_ms": 425.0,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 484,
+                  "x_local": 628.4,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 3,
+                  "tick": 782,
+                  "x_local": 1015.2,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 291.7,
+                  "own_obstacle_ms": 291.7,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "fresh_check": {
+          "dt_s": 3.8,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 4.5617,
+          "pace_gap": 0.5617,
+          "min_window_ms": 291.7,
+          "why": null,
+          "unfair": null,
+          "activated_triggers": [
+            {
+              "oid": 36,
+              "category": "orb",
+              "type": "YellowJumpRing",
+              "x_world": 3195.0,
+              "y": 96.0
+            }
+          ],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 3,
+            "tap_window_min_ms": 291.7,
+            "tap_window_median_ms": 300.0,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 1,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 204,
+                "x_local": 264.8,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 300.0,
+                "own_obstacle_ms": 300.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 431,
+                "x_local": 559.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 304.2,
+                "own_obstacle_ms": 425.0,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 479,
+                "x_local": 621.9,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 782,
+                "x_local": 1015.2,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 291.7,
+                "own_obstacle_ms": 291.7,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "build_audit": {
+          "ok": true,
+          "c0": 2610.0,
+          "c1_grid": 3810.0,
+          "grid_cols": 40,
+          "events_used": [
+            {
+              "kind": "jump",
+              "step": 20,
+              "bx": 7,
+              "h_here": 0,
+              "h_after": 2,
+              "act": "press_start"
+            },
+            {
+              "kind": "jump_orb",
+              "step": 37,
+              "bx": 16,
+              "orb_oid": 36,
+              "orb_act": "orb_yellow",
+              "h_after": 4,
+              "act": "press_start+orb_yellow"
+            },
+            {
+              "kind": "jump",
+              "step": 68,
+              "bx": 31,
+              "h_here": 1,
+              "h_after": 3,
+              "act": "press_start"
+            }
+          ],
+          "ignored_tokens": [
+            {
+              "step": 73,
+              "bx": 34,
+              "act": "press_start",
+              "reason": "outside_safe_margin"
+            },
+            {
+              "step": 81,
+              "bx": 38,
+              "act": "press_start",
+              "reason": "outside_safe_margin"
+            }
+          ],
+          "plan_presses": [
+            {
+              "type": "jump",
+              "x_world": 2830.0,
+              "bx": 7,
+              "cur_h": 0,
+              "next_h": 1,
+              "resolved_tick": 236
+            },
+            {
+              "type": "jump",
+              "x_world": 3100.0,
+              "bx": 16,
+              "cur_h": 1,
+              "next_h": 1,
+              "resolved_tick": 444
+            },
+            {
+              "type": "orb",
+              "x_world": 3195.0,
+              "y": 96.0,
+              "bx": 19,
+              "oid": 36,
+              "resolved_tick": 518
+            },
+            {
+              "type": "jump",
+              "x_world": 3550.0,
+              "bx": 31,
+              "cur_h": 2,
+              "next_h": 1,
+              "resolved_tick": 791
+            }
+          ],
+          "beat_offsets_blocks": [
+            2.56,
+            1.06,
+            1.16,
+            0.09
+          ],
+          "hazards_placed": 8,
+          "placed_spike_cols": [
+            8,
+            17,
+            18,
+            20,
+            21,
+            22,
+            32,
+            33
+          ],
+          "skipped_spike_cols": [],
+          "triggers_emitted": [
+            {
+              "oid": 36,
+              "type": "YellowJumpRing",
+              "x_world": 3195.0,
+              "y": 96.0
+            }
+          ]
+        }
+      },
+      "all_candidates": [
+        {
+          "candidate_index": 0,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261221,
+            "candidate_index": 0,
+            "stage1_sample_s": 0.267,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 32,
+            "press_starts": [
+              {
+                "step": 25,
+                "yq": 2
+              },
+              {
+                "step": 37,
+                "yq": 2
+              },
+              {
+                "step": 47,
+                "yq": 7
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 76,
+                "act": "pad_blue",
+                "yq": 2
+              },
+              {
+                "step": 82,
+                "act": "grav_flip",
+                "yq": 29
+              },
+              {
+                "step": 90,
+                "act": "grav_flip",
+                "yq": 18
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 2,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 2,
+            "solid_objects_total": 8,
+            "solid_objects_whole_1x1": 8,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 8.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 8
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 3,
+            "hazards_std_30x30_oid8": 3,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 3,
+            "hazards_oid_hist": {
+              "8": 3
+            },
+            "orbs_count": 0,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 0.625,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.0,
+              "land_2b_share": 1.0,
+              "route_land_min": 3.0,
+              "ship_framed_share": 0.0,
+              "levels": 1.0,
+              "pins_per_10": 0.75,
+              "solid_per_10": 2.0,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 8.2019,
+            "rule_single_continuity": 1.625,
+            "rule_composite_v1": 4.0521
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 5797.81,
+            "dead": false,
+            "activated_triggers": [],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 2,
+              "min_required_window_ms": 295.8,
+              "required_windows_ms": [
+                295.8,
+                345.8
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "alive",
+                "required_cube_presses": 2,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 2,
+                "tap_window_min_ms": 295.8,
+                "tap_window_median_ms": 345.8,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 0,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 274,
+                    "x_local": 355.7,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 295.8,
+                    "own_obstacle_ms": 295.8,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 429,
+                    "x_local": 556.9,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 345.8,
+                    "own_obstacle_ms": 345.8,
+                    "passes": true
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 1.887,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 2,
+            "pace_target": 4.5617,
+            "pace_gap": 2.5617,
+            "min_window_ms": 295.8,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 2,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 2,
+              "tap_window_min_ms": 295.8,
+              "tap_window_median_ms": 345.8,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 274,
+                  "x_local": 355.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 429,
+                  "x_local": 556.9,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 345.8,
+                  "own_obstacle_ms": 345.8,
+                  "passes": true
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 2610.0,
+            "c1_grid": 3810.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 25,
+                "bx": 10,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 37,
+                "bx": 16,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 76,
+                "bx": 35,
+                "act": "pad_blue",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 82,
+                "bx": 38,
+                "act": "grav_flip",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 90,
+                "bx": 42,
+                "act": "grav_flip",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 47,
+                "bx": 21,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=22)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 2920.0,
+                "bx": 10,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 306
+              },
+              {
+                "type": "jump",
+                "x_world": 3100.0,
+                "bx": 16,
+                "cur_h": 1,
+                "next_h": 1,
+                "resolved_tick": 444
+              }
+            ],
+            "beat_offsets_blocks": [
+              0.44,
+              1.06
+            ],
+            "hazards_placed": 3,
+            "placed_spike_cols": [
+              11,
+              17,
+              18
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": []
+          }
+        },
+        {
+          "candidate_index": 1,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261221,
+            "candidate_index": 1,
+            "stage1_sample_s": 0.264,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 19,
+            "press_starts": [
+              {
+                "step": 17,
+                "yq": 2
+              },
+              {
+                "step": 30,
+                "yq": 2
+              },
+              {
+                "step": 39,
+                "yq": 2
+              },
+              {
+                "step": 55,
+                "yq": 2
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 74,
+                "act": "orb_red",
+                "yq": 2
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 3,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 3,
+            "solid_objects_total": 34,
+            "solid_objects_whole_1x1": 34,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 34.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 34
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 4,
+            "hazards_std_30x30_oid8": 4,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 4,
+            "hazards_oid_hist": {
+              "8": 4
+            },
+            "orbs_count": 0,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 1.0,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.0,
+              "land_2b_share": 1.0,
+              "route_land_min": 5.0,
+              "ship_framed_share": 0.0,
+              "levels": 2.0,
+              "pins_per_10": 1.0,
+              "solid_per_10": 8.5,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 9.1539,
+            "rule_single_continuity": 2.0,
+            "rule_composite_v1": 4.25
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 5797.81,
+            "dead": false,
+            "activated_triggers": [],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 3,
+              "min_required_window_ms": 291.7,
+              "required_windows_ms": [
+                295.8,
+                391.7,
+                291.7
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "alive",
+                "required_cube_presses": 3,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 3,
+                "tap_window_min_ms": 291.7,
+                "tap_window_median_ms": 295.8,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 0,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 181,
+                    "x_local": 235.0,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 295.8,
+                    "own_obstacle_ms": 295.8,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 331,
+                    "x_local": 429.7,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 391.7,
+                    "own_obstacle_ms": 391.7,
+                    "passes": true
+                  },
+                  {
+                    "index": 2,
+                    "tick": 643,
+                    "x_local": 834.8,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 291.7,
+                    "own_obstacle_ms": 291.7,
+                    "passes": true
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 3.361,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_target": 4.5617,
+            "pace_gap": 1.5617,
+            "min_window_ms": 291.7,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 3,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 291.7,
+              "tap_window_median_ms": 295.8,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 181,
+                  "x_local": 235.0,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 331,
+                  "x_local": 429.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 391.7,
+                  "own_obstacle_ms": 391.7,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 643,
+                  "x_local": 834.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 291.7,
+                  "own_obstacle_ms": 291.7,
+                  "passes": true
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 2610.0,
+            "c1_grid": 3810.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 17,
+                "bx": 6,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 30,
+                "bx": 12,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 55,
+                "bx": 25,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 74,
+                "bx": 34,
+                "act": "orb_red",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 39,
+                "bx": 17,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=18)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 2800.0,
+                "bx": 6,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 213
+              },
+              {
+                "type": "jump",
+                "x_world": 2980.0,
+                "bx": 12,
+                "cur_h": 1,
+                "next_h": 2,
+                "resolved_tick": 352
+              },
+              {
+                "type": "jump",
+                "x_world": 3370.0,
+                "bx": 25,
+                "cur_h": 2,
+                "next_h": 1,
+                "resolved_tick": 652
+              }
+            ],
+            "beat_offsets_blocks": [
+              1.83,
+              2.44,
+              0.71
+            ],
+            "hazards_placed": 4,
+            "placed_spike_cols": [
+              7,
+              13,
+              26,
+              27
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": []
+          }
+        },
+        {
+          "candidate_index": 2,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261221,
+            "candidate_index": 2,
+            "stage1_sample_s": 0.279,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 15,
+            "press_starts": [
+              {
+                "step": 13,
+                "yq": 2
+              },
+              {
+                "step": 23,
+                "yq": 6
+              },
+              {
+                "step": 34,
+                "yq": 3
+              },
+              {
+                "step": 38,
+                "yq": 10
+              },
+              {
+                "step": 42,
+                "yq": 7
+              },
+              {
+                "step": 55,
+                "yq": 2
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 61,
+                "act": "grav_flip",
+                "yq": 9
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 3,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 3,
+            "solid_objects_total": 34,
+            "solid_objects_whole_1x1": 34,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 34.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 34
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 4,
+            "hazards_std_30x30_oid8": 4,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 4,
+            "hazards_oid_hist": {
+              "8": 4
+            },
+            "orbs_count": 0,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 1.0,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.0,
+              "land_2b_share": 1.0,
+              "route_land_min": 6.0,
+              "ship_framed_share": 0.0,
+              "levels": 2.0,
+              "pins_per_10": 1.0,
+              "solid_per_10": 8.5,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 9.8481,
+            "rule_single_continuity": 2.0,
+            "rule_composite_v1": 4.25
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 5797.81,
+            "dead": false,
+            "activated_triggers": [],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 3,
+              "min_required_window_ms": 291.7,
+              "required_windows_ms": [
+                295.8,
+                391.7,
+                291.7
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "alive",
+                "required_cube_presses": 3,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 3,
+                "tap_window_min_ms": 291.7,
+                "tap_window_median_ms": 295.8,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 0,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 135,
+                    "x_local": 175.3,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 295.8,
+                    "own_obstacle_ms": 295.8,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 377,
+                    "x_local": 489.4,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 391.7,
+                    "own_obstacle_ms": 391.7,
+                    "passes": true
+                  },
+                  {
+                    "index": 2,
+                    "tick": 643,
+                    "x_local": 834.8,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 291.7,
+                    "own_obstacle_ms": 291.7,
+                    "passes": true
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 3.456,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_target": 4.5617,
+            "pace_gap": 1.5617,
+            "min_window_ms": 291.7,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 3,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 291.7,
+              "tap_window_median_ms": 295.8,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 135,
+                  "x_local": 175.3,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 377,
+                  "x_local": 489.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 391.7,
+                  "own_obstacle_ms": 391.7,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 643,
+                  "x_local": 834.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 291.7,
+                  "own_obstacle_ms": 291.7,
+                  "passes": true
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 2610.0,
+            "c1_grid": 3810.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 13,
+                "bx": 4,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 34,
+                "bx": 14,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 55,
+                "bx": 25,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 61,
+                "bx": 28,
+                "act": "grav_flip",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 23,
+                "bx": 9,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=10)"
+              },
+              {
+                "step": 38,
+                "bx": 16,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=20)"
+              },
+              {
+                "step": 42,
+                "bx": 18,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=20)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 2740.0,
+                "bx": 4,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 167
+              },
+              {
+                "type": "jump",
+                "x_world": 3040.0,
+                "bx": 14,
+                "cur_h": 1,
+                "next_h": 2,
+                "resolved_tick": 398
+              },
+              {
+                "type": "jump",
+                "x_world": 3370.0,
+                "bx": 25,
+                "cur_h": 2,
+                "next_h": 1,
+                "resolved_tick": 652
+              }
+            ],
+            "beat_offsets_blocks": [
+              0.17,
+              0.94,
+              0.71
+            ],
+            "hazards_placed": 4,
+            "placed_spike_cols": [
+              5,
+              15,
+              26,
+              27
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": []
+          }
+        },
+        {
+          "candidate_index": 3,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261221,
+            "candidate_index": 3,
+            "stage1_sample_s": 0.297,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 18,
+            "press_starts": [
+              {
+                "step": 20,
+                "yq": 2
+              },
+              {
+                "step": 37,
+                "yq": 2
+              },
+              {
+                "step": 68,
+                "yq": 6
+              },
+              {
+                "step": 73,
+                "yq": 15
+              },
+              {
+                "step": 81,
+                "yq": 9
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 40,
+                "act": "orb_yellow",
+                "yq": 9
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 3,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 3,
+            "solid_objects_total": 30,
+            "solid_objects_whole_1x1": 30,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 30.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 30
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 8,
+            "hazards_std_30x30_oid8": 8,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 8,
+            "hazards_oid_hist": {
+              "8": 8
+            },
+            "orbs_count": 1,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 1.0,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.1429,
+              "land_2b_share": 1.0,
+              "route_land_min": 6.0,
+              "ship_framed_share": 0.0,
+              "levels": 2.0,
+              "pins_per_10": 2.25,
+              "solid_per_10": 7.5,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 4.9226,
+            "rule_single_continuity": 2.0,
+            "rule_composite_v1": 4.3065
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 5797.81,
+            "dead": false,
+            "activated_triggers": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 3195.0,
+                "y": 96.0
+              }
+            ],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 4,
+              "min_required_window_ms": 291.7,
+              "required_windows_ms": [
+                300.0,
+                291.7,
+                375.0,
+                291.7
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "dead",
+                "required_cube_presses": 4,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 3,
+                "tap_window_min_ms": 291.7,
+                "tap_window_median_ms": 300.0,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 1,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 204,
+                    "x_local": 264.8,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 300.0,
+                    "own_obstacle_ms": 300.0,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 435,
+                    "x_local": 564.7,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 304.2,
+                    "own_obstacle_ms": 425.0,
+                    "passes": true
+                  },
+                  {
+                    "index": 2,
+                    "tick": 484,
+                    "x_local": 628.4,
+                    "required": true,
+                    "class": "hold",
+                    "tap_ms": null,
+                    "own_obstacle_ms": null,
+                    "passes": null
+                  },
+                  {
+                    "index": 3,
+                    "tick": 782,
+                    "x_local": 1015.2,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 291.7,
+                    "own_obstacle_ms": 291.7,
+                    "passes": true
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 3.8,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 4,
+            "pace_target": 4.5617,
+            "pace_gap": 0.5617,
+            "min_window_ms": 291.7,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 3195.0,
+                "y": 96.0
+              }
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 4,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 3,
+              "tap_window_min_ms": 291.7,
+              "tap_window_median_ms": 300.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 204,
+                  "x_local": 264.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 300.0,
+                  "own_obstacle_ms": 300.0,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 431,
+                  "x_local": 559.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 304.2,
+                  "own_obstacle_ms": 425.0,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 479,
+                  "x_local": 621.9,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 3,
+                  "tick": 782,
+                  "x_local": 1015.2,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 291.7,
+                  "own_obstacle_ms": 291.7,
+                  "passes": true
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 2610.0,
+            "c1_grid": 3810.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 20,
+                "bx": 7,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump_orb",
+                "step": 37,
+                "bx": 16,
+                "orb_oid": 36,
+                "orb_act": "orb_yellow",
+                "h_after": 4,
+                "act": "press_start+orb_yellow"
+              },
+              {
+                "kind": "jump",
+                "step": 68,
+                "bx": 31,
+                "h_here": 1,
+                "h_after": 3,
+                "act": "press_start"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 73,
+                "bx": 34,
+                "act": "press_start",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 81,
+                "bx": 38,
+                "act": "press_start",
+                "reason": "outside_safe_margin"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 2830.0,
+                "bx": 7,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 236
+              },
+              {
+                "type": "jump",
+                "x_world": 3100.0,
+                "bx": 16,
+                "cur_h": 1,
+                "next_h": 1,
+                "resolved_tick": 444
+              },
+              {
+                "type": "orb",
+                "x_world": 3195.0,
+                "y": 96.0,
+                "bx": 19,
+                "oid": 36,
+                "resolved_tick": 518
+              },
+              {
+                "type": "jump",
+                "x_world": 3550.0,
+                "bx": 31,
+                "cur_h": 2,
+                "next_h": 1,
+                "resolved_tick": 791
+              }
+            ],
+            "beat_offsets_blocks": [
+              2.56,
+              1.06,
+              1.16,
+              0.09
+            ],
+            "hazards_placed": 8,
+            "placed_spike_cols": [
+              8,
+              17,
+              18,
+              20,
+              21,
+              22,
+              32,
+              33
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": [
+              {
+                "oid": 36,
+                "type": "YellowJumpRing",
+                "x_world": 3195.0,
+                "y": 96.0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "pixelland_s05": {
+      "section_index": 5,
+      "request": {
+        "segment": 0,
+        "start": 20.731,
+        "end": 24.877,
+        "mode": "cube",
+        "transition": "build",
+        "steps": 95,
+        "yq": 2,
+        "cond": {
+          "mode": 0,
+          "speed": 1,
+          "band": 2,
+          "mini": 0,
+          "upside": 0,
+          "int": 3,
+          "cad": 1,
+          "tr": 1,
+          "entry": 0,
+          "length": 5
+        }
+      },
+      "pace_target": 5.1307,
+      "c0": 6480.0,
+      "best_tier1_candidate": 0,
+      "tier1_passing_candidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "tier1_pass_count": 4,
+      "candidates_evaluated": 4,
+      "hag50_baseline": {
+        "counts": {
+          "solid_rects": 6,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 6,
+          "solid_objects_total": 15,
+          "solid_objects_whole_1x1": 15,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 15.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 15
+          },
+          "solid_components_total": 4,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 6,
+          "hazards_std_30x30_oid8": 6,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 6,
+          "hazards_oid_hist": {
+            "8": 6
+          },
+          "orbs_count": 0,
+          "pads_count": 1,
+          "readability_features": {
+            "big_piece_share": 0.7333,
+            "top_run_3b_share": 0.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 0.8333,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 0.5,
+            "route_land_min": 1.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 1.7339,
+            "solid_per_10": 3.7154,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 0.6674,
+          "rule_single_continuity": 0.7333,
+          "rule_composite_v1": 3.3973
+        },
+        "same_input_replay": {
+          "alive_full_inputs": true,
+          "dead": false,
+          "reached_x_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 7706.7,
+          "last_y_world": 15.0,
+          "last_on_ground": true,
+          "x_clear_world": 7706.18,
+          "ticks_survived": 1008,
+          "orig_ticks": 1008,
+          "max_abs_dy_on_shared_ticks": 19.39,
+          "activated_oids": [],
+          "activated_triggers": [],
+          "comfortable_on_surviving_orig_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 141.7,
+            "required_windows_ms": [
+              225.0,
+              141.7,
+              141.7,
+              425.0
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 5,
+              "optional_cube_presses": 1,
+              "ordinary_taps_compared": 4,
+              "tap_window_min_ms": 141.7,
+              "tap_window_median_ms": 225.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 70,
+                  "x_local": 90.9,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 225.0,
+                  "own_obstacle_ms": 225.0,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 276,
+                  "x_local": 358.3,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 241.7,
+                  "own_obstacle_ms": 1554.2,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 449,
+                  "x_local": 582.9,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 141.7,
+                  "own_obstacle_ms": 141.7,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 588,
+                  "x_local": 763.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 141.7,
+                  "own_obstacle_ms": 141.7,
+                  "passes": true
+                },
+                {
+                  "index": 4,
+                  "tick": 761,
+                  "x_local": 988.0,
+                  "required": false,
+                  "class": "optional",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                },
+                {
+                  "index": 5,
+                  "tick": 812,
+                  "x_local": 1054.2,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          }
+        },
+        "check": {
+          "dt_s": 1.558,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 5,
+          "pace_target": 5.1307,
+          "pace_gap": 0.1307,
+          "min_window_ms": 141.7,
+          "why": null,
+          "activated_triggers": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "dead",
+            "required_cube_presses": 6,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 12.5,
+            "tap_window_median_ms": 225.0,
+            "taps_under_17_ticks": 1,
+            "share_under_17_ticks": 0.25,
+            "hold_only_presses": 2,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 70,
+                "x_local": 90.9,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 225.0,
+                "own_obstacle_ms": 225.0,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 330,
+                "x_local": 428.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 12.5,
+                "own_obstacle_ms": 1266.7,
+                "passes": false
+              },
+              {
+                "index": 2,
+                "tick": 398,
+                "x_local": 516.7,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              },
+              {
+                "index": 3,
+                "tick": 588,
+                "x_local": 763.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 141.7,
+                "own_obstacle_ms": 141.7,
+                "passes": true
+              },
+              {
+                "index": 4,
+                "tick": 766,
+                "x_local": 994.5,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 329.2,
+                "own_obstacle_ms": 920.8,
+                "passes": true
+              },
+              {
+                "index": 5,
+                "tick": 815,
+                "x_local": 1058.1,
+                "required": true,
+                "class": "hold",
+                "tap_ms": null,
+                "own_obstacle_ms": null,
+                "passes": null
+              }
+            ]
+          }
+        }
+      },
+      "hag54_best": {
+        "candidate_index": 0,
+        "status": "PASS",
+        "tier1_pass": true,
+        "failure_reasons": [],
+        "route_provenance": {
+          "section_seed": 20261224,
+          "candidate_index": 0,
+          "stage1_sample_s": 0.27,
+          "steps": 95,
+          "yq_min": 2,
+          "yq_max": 11,
+          "press_starts": [
+            {
+              "step": 19,
+              "yq": 2
+            },
+            {
+              "step": 41,
+              "yq": 2
+            },
+            {
+              "step": 49,
+              "yq": 6
+            },
+            {
+              "step": 56,
+              "yq": 2
+            },
+            {
+              "step": 69,
+              "yq": 2
+            }
+          ],
+          "trigger_tokens": []
+        },
+        "invariants": {
+          "whole_1x1_100pct": true,
+          "all_hazards_grounded_oid8": true,
+          "no_dormant_triggers_intended": true,
+          "no_dormant_triggers_fresh": true
+        },
+        "counts": {
+          "solid_rects": 4,
+          "solid_rects_sub30": 0,
+          "solid_rects_whole_mult": 4,
+          "solid_objects_total": 35,
+          "solid_objects_whole_1x1": 35,
+          "solid_objects_subblock_scaled": 0,
+          "solid_whole_1x1_pct": 100.0,
+          "solid_area_blocks": 35.0,
+          "solid_scale_hist": {
+            "1.00x1.00": 35
+          },
+          "solid_components_total": 3,
+          "solid_speck_components_lt1blk": 0,
+          "hazards_total": 6,
+          "hazards_std_30x30_oid8": 6,
+          "hazards_saws": 0,
+          "hazards_non30_rect": 0,
+          "hazards_sideways_90_270": 0,
+          "hazards_strictly_grounded": 6,
+          "hazards_oid_hist": {
+            "8": 6
+          },
+          "orbs_count": 0,
+          "pads_count": 0,
+          "readability_features": {
+            "big_piece_share": 1.0,
+            "top_run_3b_share": 1.0,
+            "notches_per_10": 0.0,
+            "speck_share": 0.0,
+            "slivers_per_10": 0.0,
+            "hazard_grounded_share": 1.0,
+            "hazard_near_sliver_share": 0.0,
+            "hazard_gap_unclear_share": 0.0,
+            "land_2b_share": 1.0,
+            "route_land_min": 4.0,
+            "ship_framed_share": 0.0,
+            "levels": 2.0,
+            "pins_per_10": 1.5,
+            "solid_per_10": 8.75,
+            "flat": 0.0
+          }
+        },
+        "scores": {
+          "ranker": 7.4569,
+          "rule_single_continuity": 2.0,
+          "rule_composite_v1": 4.2917
+        },
+        "intended_replay": {
+          "alive_full_inputs": true,
+          "reached_clear": true,
+          "resting_at_exit": true,
+          "last_x_world": 9667.06,
+          "dead": false,
+          "activated_triggers": [],
+          "comfortable_on_intended_inputs": {
+            "ok": true,
+            "required_presses": 4,
+            "min_required_window_ms": 291.7,
+            "required_windows_ms": [
+              295.8,
+              391.7,
+              350.0,
+              291.7
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 4,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 4,
+              "tap_window_min_ms": 291.7,
+              "tap_window_median_ms": 350.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 200,
+                  "x_local": 259.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 465,
+                  "x_local": 603.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 391.7,
+                  "own_obstacle_ms": 391.7,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 655,
+                  "x_local": 850.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 350.0,
+                  "own_obstacle_ms": 350.0,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 801,
+                  "x_local": 1039.9,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 291.7,
+                  "own_obstacle_ms": 291.7,
+                  "passes": true
+                }
+              ]
+            }
+          }
+        },
+        "fresh_check": {
+          "dt_s": 3.733,
+          "pass": true,
+          "fair": true,
+          "active": true,
+          "resting_at_exit": true,
+          "presses": 4,
+          "pace_target": 5.1307,
+          "pace_gap": 1.1307,
+          "min_window_ms": 291.7,
+          "why": null,
+          "unfair": null,
+          "activated_triggers": [],
+          "short_tap": {
+            "all_4_tick_taps_status": "alive",
+            "required_cube_presses": 4,
+            "optional_cube_presses": 0,
+            "ordinary_taps_compared": 4,
+            "tap_window_min_ms": 291.7,
+            "tap_window_median_ms": 350.0,
+            "taps_under_17_ticks": 0,
+            "share_under_17_ticks": 0.0,
+            "hold_only_presses": 0,
+            "per_press": [
+              {
+                "index": 0,
+                "tick": 200,
+                "x_local": 259.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 295.8,
+                "own_obstacle_ms": 295.8,
+                "passes": true
+              },
+              {
+                "index": 1,
+                "tick": 465,
+                "x_local": 603.7,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 391.7,
+                "own_obstacle_ms": 391.7,
+                "passes": true
+              },
+              {
+                "index": 2,
+                "tick": 655,
+                "x_local": 850.4,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 350.0,
+                "own_obstacle_ms": 350.0,
+                "passes": true
+              },
+              {
+                "index": 3,
+                "tick": 801,
+                "x_local": 1039.9,
+                "required": true,
+                "class": "tap",
+                "tap_ms": 291.7,
+                "own_obstacle_ms": 291.7,
+                "passes": true
+              }
+            ]
+          }
+        },
+        "build_audit": {
+          "ok": true,
+          "c0": 6480.0,
+          "c1_grid": 7680.0,
+          "grid_cols": 40,
+          "events_used": [
+            {
+              "kind": "jump",
+              "step": 19,
+              "bx": 7,
+              "h_here": 0,
+              "h_after": 2,
+              "act": "press_start"
+            },
+            {
+              "kind": "jump",
+              "step": 41,
+              "bx": 18,
+              "h_here": 0,
+              "h_after": 2,
+              "act": "press_start"
+            },
+            {
+              "kind": "jump",
+              "step": 56,
+              "bx": 26,
+              "h_here": 0,
+              "h_after": 2,
+              "act": "press_start"
+            },
+            {
+              "kind": "jump",
+              "step": 69,
+              "bx": 32,
+              "h_here": 0,
+              "h_after": 2,
+              "act": "press_start"
+            }
+          ],
+          "ignored_tokens": [
+            {
+              "step": 82,
+              "bx": 39,
+              "act": "speed_change",
+              "reason": "unsupported_in_cube_whole_block_v1"
+            },
+            {
+              "step": 49,
+              "bx": 22,
+              "act": "press_start",
+              "reason": "too_close_to_prev(min_bx=24)"
+            }
+          ],
+          "plan_presses": [
+            {
+              "type": "jump",
+              "x_world": 6700.0,
+              "bx": 7,
+              "cur_h": 0,
+              "next_h": 1,
+              "resolved_tick": 232
+            },
+            {
+              "type": "jump",
+              "x_world": 7030.0,
+              "bx": 18,
+              "cur_h": 1,
+              "next_h": 2,
+              "resolved_tick": 486
+            },
+            {
+              "type": "jump",
+              "x_world": 7270.0,
+              "bx": 26,
+              "cur_h": 2,
+              "next_h": 2,
+              "resolved_tick": 671
+            },
+            {
+              "type": "jump",
+              "x_world": 7450.0,
+              "bx": 32,
+              "cur_h": 2,
+              "next_h": 1,
+              "resolved_tick": 810
+            }
+          ],
+          "beat_offsets_blocks": [
+            2.64,
+            2.51,
+            0.11,
+            0.73
+          ],
+          "hazards_placed": 6,
+          "placed_spike_cols": [
+            8,
+            19,
+            27,
+            28,
+            33,
+            34
+          ],
+          "skipped_spike_cols": [],
+          "triggers_emitted": []
+        }
+      },
+      "all_candidates": [
+        {
+          "candidate_index": 0,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261224,
+            "candidate_index": 0,
+            "stage1_sample_s": 0.27,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 11,
+            "press_starts": [
+              {
+                "step": 19,
+                "yq": 2
+              },
+              {
+                "step": 41,
+                "yq": 2
+              },
+              {
+                "step": 49,
+                "yq": 6
+              },
+              {
+                "step": 56,
+                "yq": 2
+              },
+              {
+                "step": 69,
+                "yq": 2
+              }
+            ],
+            "trigger_tokens": []
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 4,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 4,
+            "solid_objects_total": 35,
+            "solid_objects_whole_1x1": 35,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 35.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 35
+            },
+            "solid_components_total": 3,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 6,
+            "hazards_std_30x30_oid8": 6,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 6,
+            "hazards_oid_hist": {
+              "8": 6
+            },
+            "orbs_count": 0,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 1.0,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.0,
+              "land_2b_share": 1.0,
+              "route_land_min": 4.0,
+              "ship_framed_share": 0.0,
+              "levels": 2.0,
+              "pins_per_10": 1.5,
+              "solid_per_10": 8.75,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 7.4569,
+            "rule_single_continuity": 2.0,
+            "rule_composite_v1": 4.2917
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 9667.06,
+            "dead": false,
+            "activated_triggers": [],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 4,
+              "min_required_window_ms": 291.7,
+              "required_windows_ms": [
+                295.8,
+                391.7,
+                350.0,
+                291.7
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "alive",
+                "required_cube_presses": 4,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 4,
+                "tap_window_min_ms": 291.7,
+                "tap_window_median_ms": 350.0,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 0,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 200,
+                    "x_local": 259.7,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 295.8,
+                    "own_obstacle_ms": 295.8,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 465,
+                    "x_local": 603.7,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 391.7,
+                    "own_obstacle_ms": 391.7,
+                    "passes": true
+                  },
+                  {
+                    "index": 2,
+                    "tick": 655,
+                    "x_local": 850.4,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 350.0,
+                    "own_obstacle_ms": 350.0,
+                    "passes": true
+                  },
+                  {
+                    "index": 3,
+                    "tick": 801,
+                    "x_local": 1039.9,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 291.7,
+                    "own_obstacle_ms": 291.7,
+                    "passes": true
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 3.733,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 4,
+            "pace_target": 5.1307,
+            "pace_gap": 1.1307,
+            "min_window_ms": 291.7,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 4,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 4,
+              "tap_window_min_ms": 291.7,
+              "tap_window_median_ms": 350.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 200,
+                  "x_local": 259.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 465,
+                  "x_local": 603.7,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 391.7,
+                  "own_obstacle_ms": 391.7,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 655,
+                  "x_local": 850.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 350.0,
+                  "own_obstacle_ms": 350.0,
+                  "passes": true
+                },
+                {
+                  "index": 3,
+                  "tick": 801,
+                  "x_local": 1039.9,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 291.7,
+                  "own_obstacle_ms": 291.7,
+                  "passes": true
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 6480.0,
+            "c1_grid": 7680.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 19,
+                "bx": 7,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 41,
+                "bx": 18,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 56,
+                "bx": 26,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 69,
+                "bx": 32,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 82,
+                "bx": 39,
+                "act": "speed_change",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 49,
+                "bx": 22,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=24)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 6700.0,
+                "bx": 7,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 232
+              },
+              {
+                "type": "jump",
+                "x_world": 7030.0,
+                "bx": 18,
+                "cur_h": 1,
+                "next_h": 2,
+                "resolved_tick": 486
+              },
+              {
+                "type": "jump",
+                "x_world": 7270.0,
+                "bx": 26,
+                "cur_h": 2,
+                "next_h": 2,
+                "resolved_tick": 671
+              },
+              {
+                "type": "jump",
+                "x_world": 7450.0,
+                "bx": 32,
+                "cur_h": 2,
+                "next_h": 1,
+                "resolved_tick": 810
+              }
+            ],
+            "beat_offsets_blocks": [
+              2.64,
+              2.51,
+              0.11,
+              0.73
+            ],
+            "hazards_placed": 6,
+            "placed_spike_cols": [
+              8,
+              19,
+              27,
+              28,
+              33,
+              34
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": []
+          }
+        },
+        {
+          "candidate_index": 1,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261224,
+            "candidate_index": 1,
+            "stage1_sample_s": 0.271,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 19,
+            "press_starts": [
+              {
+                "step": 7,
+                "yq": 3
+              },
+              {
+                "step": 27,
+                "yq": 2
+              },
+              {
+                "step": 39,
+                "yq": 2
+              },
+              {
+                "step": 57,
+                "yq": 7
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 43,
+                "act": "orb_yellow",
+                "yq": 10
+              },
+              {
+                "step": 66,
+                "act": "grav_flip",
+                "yq": 7
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 2,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 2,
+            "solid_objects_total": 8,
+            "solid_objects_whole_1x1": 8,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 8.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 8
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 6,
+            "hazards_std_30x30_oid8": 6,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 6,
+            "hazards_oid_hist": {
+              "8": 6
+            },
+            "orbs_count": 1,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 0.625,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.2,
+              "land_2b_share": 1.0,
+              "route_land_min": 3.0,
+              "ship_framed_share": 0.0,
+              "levels": 1.0,
+              "pins_per_10": 1.75,
+              "solid_per_10": 2.0,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 4.6964,
+            "rule_single_continuity": 1.625,
+            "rule_composite_v1": 4.0687
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 9667.06,
+            "dead": false,
+            "activated_triggers": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 7095.0,
+                "y": 96.0
+              }
+            ],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 3,
+              "min_required_window_ms": 291.7,
+              "required_windows_ms": [
+                300.0,
+                291.7,
+                375.0
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "dead",
+                "required_cube_presses": 3,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 2,
+                "tap_window_min_ms": 300.0,
+                "tap_window_median_ms": 304.2,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 1,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 292,
+                    "x_local": 379.1,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 300.0,
+                    "own_obstacle_ms": 300.0,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 454,
+                    "x_local": 589.4,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 304.2,
+                    "own_obstacle_ms": 425.0,
+                    "passes": true
+                  },
+                  {
+                    "index": 2,
+                    "tick": 503,
+                    "x_local": 653.0,
+                    "required": true,
+                    "class": "hold",
+                    "tap_ms": null,
+                    "own_obstacle_ms": null,
+                    "passes": null
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 2.503,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_target": 5.1307,
+            "pace_gap": 2.1307,
+            "min_window_ms": 300.0,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 7095.0,
+                "y": 96.0
+              }
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 3,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 2,
+              "tap_window_min_ms": 300.0,
+              "tap_window_median_ms": 304.2,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 292,
+                  "x_local": 379.1,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 300.0,
+                  "own_obstacle_ms": 300.0,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 450,
+                  "x_local": 584.2,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 304.2,
+                  "own_obstacle_ms": 425.0,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 498,
+                  "x_local": 646.5,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 6480.0,
+            "c1_grid": 7680.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 27,
+                "bx": 11,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump_orb",
+                "step": 39,
+                "bx": 17,
+                "orb_oid": 36,
+                "orb_act": "orb_yellow",
+                "h_after": 4,
+                "act": "press_start+orb_yellow"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 7,
+                "bx": 1,
+                "act": "press_start",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 66,
+                "bx": 31,
+                "act": "grav_flip",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 57,
+                "bx": 26,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=27)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 6820.0,
+                "bx": 11,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 325
+              },
+              {
+                "type": "jump",
+                "x_world": 7000.0,
+                "bx": 17,
+                "cur_h": 1,
+                "next_h": 1,
+                "resolved_tick": 463
+              },
+              {
+                "type": "orb",
+                "x_world": 7095.0,
+                "y": 96.0,
+                "bx": 20,
+                "oid": 36,
+                "resolved_tick": 536
+              }
+            ],
+            "beat_offsets_blocks": [
+              1.26,
+              1.87,
+              0.34
+            ],
+            "hazards_placed": 6,
+            "placed_spike_cols": [
+              12,
+              18,
+              19,
+              21,
+              22,
+              23
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": [
+              {
+                "oid": 36,
+                "type": "YellowJumpRing",
+                "x_world": 7095.0,
+                "y": 96.0
+              }
+            ]
+          }
+        },
+        {
+          "candidate_index": 2,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261224,
+            "candidate_index": 2,
+            "stage1_sample_s": 0.269,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 24,
+            "press_starts": [
+              {
+                "step": 31,
+                "yq": 16
+              },
+              {
+                "step": 48,
+                "yq": 19
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 4,
+                "act": "pad_yellow",
+                "yq": 4
+              },
+              {
+                "step": 42,
+                "act": "orb_yellow",
+                "yq": 13
+              },
+              {
+                "step": 52,
+                "act": "orb_yellow",
+                "yq": 8
+              },
+              {
+                "step": 80,
+                "act": "orb_dash",
+                "yq": 18
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 2,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 2,
+            "solid_objects_total": 11,
+            "solid_objects_whole_1x1": 11,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 11.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 11
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 6,
+            "hazards_std_30x30_oid8": 6,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 6,
+            "hazards_oid_hist": {
+              "8": 6
+            },
+            "orbs_count": 1,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 0.7273,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.2,
+              "land_2b_share": 1.0,
+              "route_land_min": 3.0,
+              "ship_framed_share": 0.0,
+              "levels": 1.0,
+              "pins_per_10": 1.75,
+              "solid_per_10": 2.75,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 4.678,
+            "rule_single_continuity": 1.7273,
+            "rule_composite_v1": 4.0943
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 9667.06,
+            "dead": false,
+            "activated_triggers": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 7245.0,
+                "y": 96.0
+              }
+            ],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 3,
+              "min_required_window_ms": 291.7,
+              "required_windows_ms": [
+                295.8,
+                291.7,
+                375.0
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "dead",
+                "required_cube_presses": 3,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 2,
+                "tap_window_min_ms": 295.8,
+                "tap_window_median_ms": 308.3,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 1,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 339,
+                    "x_local": 440.1,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 295.8,
+                    "own_obstacle_ms": 295.8,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 570,
+                    "x_local": 740.0,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 308.3,
+                    "own_obstacle_ms": 425.0,
+                    "passes": true
+                  },
+                  {
+                    "index": 2,
+                    "tick": 619,
+                    "x_local": 803.6,
+                    "required": true,
+                    "class": "hold",
+                    "tap_ms": null,
+                    "own_obstacle_ms": null,
+                    "passes": null
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 2.897,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_target": 5.1307,
+            "pace_gap": 2.1307,
+            "min_window_ms": 295.8,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 7245.0,
+                "y": 96.0
+              }
+            ],
+            "short_tap": {
+              "all_4_tick_taps_status": "dead",
+              "required_cube_presses": 3,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 2,
+              "tap_window_min_ms": 295.8,
+              "tap_window_median_ms": 308.3,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 1,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 339,
+                  "x_local": 440.1,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 565,
+                  "x_local": 733.5,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 308.3,
+                  "own_obstacle_ms": 425.0,
+                  "passes": true
+                },
+                {
+                  "index": 2,
+                  "tick": 613,
+                  "x_local": 795.8,
+                  "required": true,
+                  "class": "hold",
+                  "tap_ms": null,
+                  "own_obstacle_ms": null,
+                  "passes": null
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 6480.0,
+            "c1_grid": 7680.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 31,
+                "bx": 13,
+                "h_here": 4,
+                "h_after": 4,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump_orb",
+                "step": 48,
+                "bx": 22,
+                "orb_oid": 36,
+                "orb_act": "orb_yellow",
+                "h_after": 3,
+                "act": "press_start+orb_yellow"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 4,
+                "bx": 0,
+                "act": "pad_yellow",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 80,
+                "bx": 38,
+                "act": "orb_dash",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 91,
+                "bx": 43,
+                "act": "speed_change",
+                "reason": "unsupported_in_cube_whole_block_v1"
+              },
+              {
+                "step": 42,
+                "bx": 17,
+                "act": "synth_jump+orb_yellow",
+                "reason": "too_close_to_prev(min_bx=19)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 6880.0,
+                "bx": 13,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 371
+              },
+              {
+                "type": "jump",
+                "x_world": 7150.0,
+                "bx": 22,
+                "cur_h": 1,
+                "next_h": 1,
+                "resolved_tick": 579
+              },
+              {
+                "type": "orb",
+                "x_world": 7245.0,
+                "y": 96.0,
+                "bx": 25,
+                "oid": 36,
+                "resolved_tick": 652
+              }
+            ],
+            "beat_offsets_blocks": [
+              2.13,
+              1.49,
+              0.72
+            ],
+            "hazards_placed": 6,
+            "placed_spike_cols": [
+              14,
+              23,
+              24,
+              26,
+              27,
+              28
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": [
+              {
+                "oid": 36,
+                "type": "YellowJumpRing",
+                "x_world": 7245.0,
+                "y": 96.0
+              }
+            ]
+          }
+        },
+        {
+          "candidate_index": 3,
+          "status": "PASS",
+          "tier1_pass": true,
+          "failure_reasons": [],
+          "route_provenance": {
+            "section_seed": 20261224,
+            "candidate_index": 3,
+            "stage1_sample_s": 0.315,
+            "steps": 95,
+            "yq_min": 2,
+            "yq_max": 16,
+            "press_starts": [
+              {
+                "step": 34,
+                "yq": 2
+              },
+              {
+                "step": 45,
+                "yq": 2
+              },
+              {
+                "step": 57,
+                "yq": 2
+              },
+              {
+                "step": 62,
+                "yq": 10
+              },
+              {
+                "step": 81,
+                "yq": 6
+              },
+              {
+                "step": 94,
+                "yq": 12
+              }
+            ],
+            "trigger_tokens": [
+              {
+                "step": 4,
+                "act": "pad_yellow",
+                "yq": 2
+              }
+            ]
+          },
+          "invariants": {
+            "whole_1x1_100pct": true,
+            "all_hazards_grounded_oid8": true,
+            "no_dormant_triggers_intended": true,
+            "no_dormant_triggers_fresh": true
+          },
+          "counts": {
+            "solid_rects": 2,
+            "solid_rects_sub30": 0,
+            "solid_rects_whole_mult": 2,
+            "solid_objects_total": 13,
+            "solid_objects_whole_1x1": 13,
+            "solid_objects_subblock_scaled": 0,
+            "solid_whole_1x1_pct": 100.0,
+            "solid_area_blocks": 13.0,
+            "solid_scale_hist": {
+              "1.00x1.00": 13
+            },
+            "solid_components_total": 2,
+            "solid_speck_components_lt1blk": 0,
+            "hazards_total": 3,
+            "hazards_std_30x30_oid8": 3,
+            "hazards_saws": 0,
+            "hazards_non30_rect": 0,
+            "hazards_sideways_90_270": 0,
+            "hazards_strictly_grounded": 3,
+            "hazards_oid_hist": {
+              "8": 3
+            },
+            "orbs_count": 0,
+            "pads_count": 0,
+            "readability_features": {
+              "big_piece_share": 0.7692,
+              "top_run_3b_share": 1.0,
+              "notches_per_10": 0.0,
+              "speck_share": 0.0,
+              "slivers_per_10": 0.0,
+              "hazard_grounded_share": 1.0,
+              "hazard_near_sliver_share": 0.0,
+              "hazard_gap_unclear_share": 0.0,
+              "land_2b_share": 1.0,
+              "route_land_min": 3.0,
+              "ship_framed_share": 0.0,
+              "levels": 1.0,
+              "pins_per_10": 0.75,
+              "solid_per_10": 3.25,
+              "flat": 0.0
+            }
+          },
+          "scores": {
+            "ranker": 8.564,
+            "rule_single_continuity": 1.7692,
+            "rule_composite_v1": 4.0881
+          },
+          "intended_replay": {
+            "alive_full_inputs": true,
+            "reached_clear": true,
+            "resting_at_exit": true,
+            "last_x_world": 9667.06,
+            "dead": false,
+            "activated_triggers": [],
+            "comfortable_on_intended_inputs": {
+              "ok": true,
+              "required_presses": 2,
+              "min_required_window_ms": 295.8,
+              "required_windows_ms": [
+                295.8,
+                350.0
+              ],
+              "short_tap": {
+                "all_4_tick_taps_status": "alive",
+                "required_cube_presses": 2,
+                "optional_cube_presses": 0,
+                "ordinary_taps_compared": 2,
+                "tap_window_min_ms": 295.8,
+                "tap_window_median_ms": 350.0,
+                "taps_under_17_ticks": 0,
+                "share_under_17_ticks": 0.0,
+                "hold_only_presses": 0,
+                "per_press": [
+                  {
+                    "index": 0,
+                    "tick": 385,
+                    "x_local": 499.8,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 295.8,
+                    "own_obstacle_ms": 295.8,
+                    "passes": true
+                  },
+                  {
+                    "index": 1,
+                    "tick": 655,
+                    "x_local": 850.4,
+                    "required": true,
+                    "class": "tap",
+                    "tap_ms": 350.0,
+                    "own_obstacle_ms": 350.0,
+                    "passes": true
+                  }
+                ]
+              }
+            }
+          },
+          "fresh_check": {
+            "dt_s": 2.918,
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 2,
+            "pace_target": 5.1307,
+            "pace_gap": 3.1307,
+            "min_window_ms": 295.8,
+            "why": null,
+            "unfair": null,
+            "activated_triggers": [],
+            "short_tap": {
+              "all_4_tick_taps_status": "alive",
+              "required_cube_presses": 2,
+              "optional_cube_presses": 0,
+              "ordinary_taps_compared": 2,
+              "tap_window_min_ms": 295.8,
+              "tap_window_median_ms": 350.0,
+              "taps_under_17_ticks": 0,
+              "share_under_17_ticks": 0.0,
+              "hold_only_presses": 0,
+              "per_press": [
+                {
+                  "index": 0,
+                  "tick": 385,
+                  "x_local": 499.8,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 295.8,
+                  "own_obstacle_ms": 295.8,
+                  "passes": true
+                },
+                {
+                  "index": 1,
+                  "tick": 655,
+                  "x_local": 850.4,
+                  "required": true,
+                  "class": "tap",
+                  "tap_ms": 350.0,
+                  "own_obstacle_ms": 350.0,
+                  "passes": true
+                }
+              ]
+            }
+          },
+          "build_audit": {
+            "ok": true,
+            "c0": 6480.0,
+            "c1_grid": 7680.0,
+            "grid_cols": 40,
+            "events_used": [
+              {
+                "kind": "jump",
+                "step": 34,
+                "bx": 15,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              },
+              {
+                "kind": "jump",
+                "step": 57,
+                "bx": 26,
+                "h_here": 0,
+                "h_after": 2,
+                "act": "press_start"
+              }
+            ],
+            "ignored_tokens": [
+              {
+                "step": 4,
+                "bx": 0,
+                "act": "pad_yellow",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 81,
+                "bx": 38,
+                "act": "press_start",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 94,
+                "bx": 45,
+                "act": "press_start",
+                "reason": "outside_safe_margin"
+              },
+              {
+                "step": 45,
+                "bx": 20,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=21)"
+              },
+              {
+                "step": 62,
+                "bx": 29,
+                "act": "press_start",
+                "reason": "too_close_to_prev(min_bx=32)"
+              }
+            ],
+            "plan_presses": [
+              {
+                "type": "jump",
+                "x_world": 6940.0,
+                "bx": 15,
+                "cur_h": 0,
+                "next_h": 1,
+                "resolved_tick": 417
+              },
+              {
+                "type": "jump",
+                "x_world": 7270.0,
+                "bx": 26,
+                "cur_h": 1,
+                "next_h": 1,
+                "resolved_tick": 671
+              }
+            ],
+            "beat_offsets_blocks": [
+              0.13,
+              0.11
+            ],
+            "hazards_placed": 3,
+            "placed_spike_cols": [
+              16,
+              27,
+              28
+            ],
+            "skipped_spike_cols": [],
+            "triggers_emitted": []
+          }
+        }
+      ]
+    }
+  },
+  "ram_end": {
+    "free_gb": 4.906,
+    "total_gb": 16.648,
+    "load_pct": 70
+  },
+  "elapsed_s": 148.42
+}

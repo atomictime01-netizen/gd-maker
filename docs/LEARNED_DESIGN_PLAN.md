@@ -1345,3 +1345,490 @@ Nothing yet. Open gates before any default change or fine-tuning: the independen
 frozen files, and a person's look at `human_review/` (clean, annotated and blinded A/B sheets with `blind_key.json`).
 On this evidence the ranker is not better than the composite rule for choosing among s7 candidates, whatever its
 synthetic score; with these candidates even the best choice is still fragments.
+
+## 19. A whole-block cube builder from stage-1 routes: reproduced, frozen, ten held-out sections, a joined preview (TASK-013, 2026-12-20; local CPU only)
+
+Why: §16 to §18 say the grid model draws fragments. An outside pilot (HAG-54 to HAG-60, evidence copied to
+`desktop-evidence/`) skipped the grid: it reads a stage-1 route of the v2 model and draws the section itself, as
+ordinary 30-unit blocks and standard spikes (object 8) that stand on the ground or on a block. Its second version
+adds jumps until the press count reaches the section's target and places jumps on sixteenths of the section. This
+task brought that builder into the repository unchanged, reproduced it, froze it, ran it on the ten sections the
+first version had been judged on, measured what the pilot had not (press times against the song, whether each jump
+is needed), and joined 33 seconds of Pixelland. **Experimental: wired into nothing, no default changed, nobody has
+played any of it. TASK-012 stays `HUMAN_INPUT_REQUIRED`.** Files: `.agent-workflow/deliverables/TASK-013/`.
+
+### 19.1 What was built
+
+- `gdmaker/learned/whole_block_v2.py`: the pilot's file, byte for byte (SHA-256 `eae0cab9…f2db`, equal to
+  `desktop-evidence/HAG-60/whole_block_v2.py`); its function is still called `build_whole_block_v1`. Not imported by
+  `assemble_v2`, `song_v2`, `infer_v2` or `generate_level.py` (a test checks that).
+- `scripts/wb_v2_eval.py` (`repro`, `freeze`, `ten`): the pilot's runner with paths inside the repository, one saved
+  file a section, a memory check before each. The pass rule is the pilot's: every block whole, every spike a grounded
+  standard spike, the builder's own presses survive and end standing, a fresh search passes band sm with a required
+  press and ends standing, no ordinary tap under 17 ticks, every orb and pad used on both routes. A section without a
+  passing candidate gets no piece; there is no flat stand-in.
+- `scripts/wb_v2_report.py` (`compare`, `join`, `card`) and `tests/test_whole_block_v2.py` (13 tests).
+
+### 19.2 Reproduction and freeze
+
+`[VERIFIED 2026-12-20 scripts/wb_v2_eval.py repro -> hag60_repro_metrics.json]` Pixelland sections 2 and 5, seed
+20261219, 4 candidates, temperature 1.0, top_p 1.0: 8 of 8 candidates pass; the chosen pieces have 5 presses each,
+tightest window 291.7 ms, press gaps 0.4383 and 0.1307; all blocks whole, all spikes grounded standard spikes, no
+unused trigger. Every value of the pilot's `metrics.json` that is not a run time is equal (request, place, the four
+candidates' counts, routes, checks and scores). Then `freeze` wrote `frozen_manifest.json` (builder, runner, stage-1
+weights `55c724fc…`, model config `2ee1e05e…`, both request files, the rule weights' manifest) before the ten
+sections ran; `ten`, `compare` and `join` refuse to run when one of them changed. Nothing was tuned afterwards.
+
+### 19.3 Ten held-out sections against the first version (HAG-56)
+
+`[VERIFIED 2026-12-20 scripts/wb_v2_eval.py ten (613 s), scripts/wb_v2_report.py compare -> wb_v2_vs_hag56_10sec.json,
+wb_v2_vs_hag56_summary.md]` Pixelland sections 0, 1, 3, 4, 6, 7 and Werq 0 to 3. Both versions drew the same forty
+routes (40 of 40 candidates have the same press and trigger tokens), so the difference is the press scheduling alone.
+
+| chosen piece of each section | v1 (HAG-56) | v2 |
+|---|---|---|
+| sections with a passing candidate (flat stand-ins: none) | 10 of 10 | 10 of 10 |
+| candidates passing every gate | 31 of 40 | 33 of 40 |
+| builder's presses survive and end standing; fresh search fair, active, standing | 10, 10 | 10, 10 |
+| sections without an ordinary tap under 17 ticks | 10 | 10 |
+| alive with every press as a 4-tick tap | 9 | 6 |
+| presses that only work held | 1 | 5 |
+| press count, mean absolute error (bar 0.75) | 2.22 | **0.85** |
+| press count, largest error (bar 1.50) | 4.13 | **3.97** |
+| mean tightest window | 298 ms | 293 ms |
+| spikes (all grounded standard spikes) | 44 | 66 |
+| steady or busy sections with four spikes or more | 8 of 9 | 7 of 9 |
+| tallest block top 1 / 2 / 3 blocks | 3 / 7 / 0 pieces | 2 / 7 / 1 |
+
+- The scheduling does what it was built for where the route leaves room: eight sections come within 0.44 of a press of
+  their target. **Both press-count bars are still missed**, because of two sections: Pixelland 0 (2 presses for a
+  target of 5.1) and Werq 0 (1 for 5.0), whose content starts two seconds into the song so that much of the stretch
+  is lead-in. The builder adds at most one jump per six columns of room.
+- The seven failing candidates of v2: four routes with no usable event inside the margins, three with an orb or pad
+  the fresh search does not use. Tokens left out over all forty: 76 outside the safe margin, 35 too close to the
+  event before, 23 of a kind the builder does not draw (gravity, size, speed, blue and pink pads and orbs), 8 without
+  room to land before the exit. Each is saved with its step and reason.
+- **More presses cost short-tap room.** Five presses in four chosen pieces only work held (v1: one), and four chosen
+  pieces die when every press is a 4-tick tap (v1: one). The pilot's gate counts ordinary taps under 17 ticks (none),
+  not hold-only presses.
+- **Every jump is needed.** Each of the builder's presses taken out alone and the piece replayed: all 17 added jumps
+  and all 24 jumps the route asked for kill the player when left out. The spikes are what makes them so.
+
+### 19.4 The presses are not on the music
+
+`[VERIFIED 2026-12-20, same files; beats and onsets from gdmaker.music.build_timeline, cached in music/]` Press time =
+the tick of the press in the replay, the level starting with the song. Each press against the nearest beat,
+half-beat, onset and accent (an onset in the strongest third of the onsets within 4 s of it), next to the share a
+random moment of the section reaches.
+
+| the 41 builder presses of the ten chosen v2 pieces | median distance | within 35 ms (chance) | within 70 ms (chance) |
+|---|---|---|---|
+| beat | 132 ms | 15% (14%) | 27% (28%) |
+| half-beat | 67 ms | 20% (28%) | 51% (56%) |
+| any onset | 83 ms | 22% (23%) | 39% (45%) |
+| accent | 334 ms | 2% (8%) | 7% (16%) |
+| the builder's own lattice | 33 ms | 51% (29%) | 78% (57%) |
+
+The 17 added jumps alone: half-beat 60 ms median, 29% within 35 ms (chance 28%); accent 6% (8%). The fresh search's
+presses and v1's are the same picture. **"Half-beat scheduling" is a lattice of the section, not of the song:** a
+section's sixteenths have about a half-beat's length (259 ms against 261 ms on Pixelland), but sections start where
+sonora's sections start, not on a beat, so the lattice lies 8 to 121 ms (median per section) from the real half-beats;
+and the builder places the obstacle's column on the lattice, not the press. No statement about sync can be made for
+this builder beyond "not better than chance".
+
+### 19.5 Thirty-three seconds of Pixelland, joined
+
+`[VERIFIED 2026-12-20 scripts/wb_v2_report.py join (683 s) -> artifacts/generated/pixelland_wb_v2_30s/, copy in the
+deliverables]` The eight cube sections (0 to 33.2 s) joined by song_v2's rule, without editing song_v2: each section
+is built from the place the level so far leaves the player, its four candidates judged again there, the best passing
+one replayed inside the level so far, and taken only if the player stands at its end. All eight sections got a piece
+from the builder on the first choice; no flat stand-in.
+
+- File `pixelland_wb_v2_30s.gdlvl`, song ID 1600005, 316 objects: 260 ordinary blocks (all 1 x 1), 55 standard
+  spikes, 1 pink pad; no object class outside the allow-list.
+- Read back from disk: the stitched inputs of the fresh searches and the builder's own stitched presses both run past
+  the goal (35 presses each). `validate_quick`, band sm: pass, no violation: **playable (sm) in the simulator.**
+- Short taps on the joined level: 0 of 31 ordinary taps under 17 ticks, tightest 191.7 ms, median 295.8 ms; **4
+  presses only work held** (at 10.5, 15.4, 30.2 and 31.4 s), so the level dies when every press is a 4-tick tap and
+  `passes_playtest_checks` is false. `actual_player_feedback`: unplayed.
+- Presses against the song over the whole level: half-beat 26% within 35 ms (chance 27%), beat 14% (14%).
+- What the picture shows (`preview_clean.png`, `preview_annotated.png` with path, presses, section starts, beats and
+  accents): rising steps of whole blocks with one or two spikes on each, readable where the s7 grid drew lumps; the
+  same step-and-spike shape in every section; two seconds of flat ground at the start, most of section 1 flat, and a
+  flat run of several blocks at every section change.
+
+### 19.6 What this decides
+
+Nothing about defaults. The builder is a much more readable cube stretch than anything the grid model drew, it
+reproduces, and it holds its gates on held-out sections. Against the bars of the handover it misses the press count
+(0.85 and 3.97 against 0.75 and 1.50), it adds hold-only presses, and its jumps have no measurable relation to the
+music. Open: a person's look at the previews and, if the developer wants, a try of the level with
+`playtest_card.md`; whether to anchor the lattice on real beats and place the press (not the column) on it; what to
+do with a section whose stretch is mostly lead-in; variety between sections.
+
+## 20. Whole-block builder v3: the press on a real beat, every press a short tap (TASK-014, 2026-12-20; local CPU only)
+
+Why: §19 ended with three faults of the second builder: its jumps were no closer to the song than chance (it put the
+obstacle's column on sixteenths of the section, and sections do not start on beats), the added jumps brought presses
+that only work held, and the playtest check failed on the joined preview. This task built a third builder that
+starts from the other end: first the moment of the song, then the blocks. **Experimental: wired into nothing, no
+default changed, nobody has played any of it. v2's files and deliverables are untouched (their hashes are in v3's
+freeze). TASK-012 stays `HUMAN_INPUT_REQUIRED`.** Files: `.agent-workflow/deliverables/TASK-014/`.
+
+### 20.1 What was built
+
+- `gdmaker/learned/whole_block_v3.py` (`build_whole_block_v3`). It reads the same stage-1 route events as v2
+  (`whole_block_v2.extract_route_events`, imported, not copied) and then:
+  1. **Slots.** Every beat of the song and every middle between two beats at which the player is inside the
+     section's safe part is a slot. The player's place at a time needs no search at a fixed speed
+     (x = start + speed x time), so a slot is a time, a tick and an x at once.
+  2. **Schedule.** Route events keep their order and each gets a slot; jumps are added until the press count
+     reaches the section's target. A dynamic programme picks the cheapest assignment: a beat with a strong onset
+     within 35 ms costs 0, a plain beat 0.25, a half-beat with a strong onset 0.6, a plain half-beat 1.0; moving a
+     route event away from where the route had it costs 0.25 per half-beat squared; two presses are at least one
+     flight apart (0.48 s after a jump, 0.60 after a pink pad, 0.78 after another pad, 0.97 after a jump to an orb).
+     If the target does not fit, fewer jumps are added; a route event that fits nowhere is logged
+     (`no_musical_slot`). A route without usable events is still a failure, never a section of added jumps alone.
+  3. **Terrain around the press.** Each jump becomes one of four shapes, chosen from the route's own height at
+     that moment (also for added jumps, which v2 always built one block high): a step up, a spike on the ground, a
+     two-column gap between decks, one block down over a spike. The take-off column is the one that puts the press
+     in the middle of the range in which a 4-tick tap clears that shape (table below), so a press anywhere in a
+     column has at least 16 ticks on both sides. Pads and orbs of the route keep v2's geometry; an orb is pressed
+     where the jump passes it, which is the one press not on a slot.
+  4. **Spikes with room.** A spike is kept only if the piece still plays with each nearby press 10 ticks earlier
+     and 10 ticks later, all presses being 4-tick taps.
+  5. **Only needed presses.** A press the piece can be finished without is taken out of the route again.
+- `scripts/wb_v3_eval.py` (`dev`, `freeze`, `run`): v2's runner imported, with a stricter pass rule. On top of v2's
+  gates the builder's own route must be alive with every press as a 4-tick tap, have no hold-only press (reason
+  `hold_only_press_detected`) and no tap under 17 ticks. Among passing candidates the choice is by the builder's own
+  press count, then the widest tightest tap window, then the rule score. No flat stand-in.
+- `scripts/wb_v3_report.py` (`compare`, `join`, `card`) and `tests/test_whole_block_v3.py` (13 tests).
+
+Where a 4-tick tap may lie in front of each shape `[VERIFIED 2026-12-20 simulator sweep at 1x, scratch script; x of
+the tap relative to the start of the take-off column]`:
+
+| shape | tap range, units | ticks | flight, ticks |
+|---|---|---|---|
+| step up one block (wall two columns on) | -76 to +45 | 94 | 89 |
+| the same with a spike on the ground before the wall | -76 to +15 | 71 | 89 |
+| one spike on the ground two columns on | -28 to +45 | 57 | 103 |
+| two spikes (columns 2 and 3) | +1 to +45 | 35 | 103 |
+| gap of two columns between decks, spikes in it | -63 to +45 | 84 | 103 |
+| one block down over a spike two columns on | -45 to +45 | 70 | 114 |
+| one block down, spike only in the next column | no press needed: walking off clears it | | |
+| two blocks down over spikes (v2's layout) | no press needed in any variant | | 123 |
+
+So v2's two-block step down never forced its jump, and v3 does not build one.
+
+### 20.2 Development, freeze
+
+The builder was tried on Pixelland sections 2 and 5 only (the two development sections of the outside pilot):
+8 of 8 candidates passed on the first run and nothing was tuned afterwards. One decision was taken there, before
+the freeze: **which route the tap rule is applied to.** On v3's pieces the search's own route still shows hold-only
+presses (1 or 2 a piece), because the search presses when it likes, often early and held into the landing. That
+says what the search did, not what the level asks: the builder's route proves the piece can be finished with short
+taps, each with room. The gate is therefore on the builder's route, and the search's route is reported next to it.
+`freeze` then wrote `frozen_manifest.json` (both builders, both runners, stage-1 weights, model config, request
+files, rule weights, both songs' beat and onset files, and the builder's settings); `run`, `compare` and `join`
+refuse to run when one of them changed.
+
+### 20.3 Ten held-out sections, three builders
+
+`[VERIFIED 2026-12-20 scripts/wb_v3_eval.py run (288 s for twelve sections), scripts/wb_v3_report.py compare ->
+wb_v3_vs_v2_vs_hag56_10sec.json, wb_v3_vs_v2_vs_hag56_summary.md]` Same sections, seeds and settings as §19.3; 40
+of 40 candidates have the same stage-1 press and trigger tokens as v2's.
+
+| | v1 (HAG-56) | v2 | v3 |
+|---|---|---|---|
+| candidates passing every gate | 31 of 40 | 33 of 40 | 35 of 40 |
+| sections with a passing piece (flat stand-ins: none) | 10 | 10 | 10 |
+| route measured | the search's | the search's | **the builder's** (the search's) |
+| alive with every press as a 4-tick tap | 9 | 6 | **10** (5) |
+| presses that only work held | 1 | 5 | **0** (10) |
+| taps under 17 ticks | 0 | 0 | **0** (0) |
+| tightest tap window, ms | 291.7 | 195.8 | **187.5** (158.3) |
+| presses in the ten pieces | 27 | 41 | **39** (38) |
+| press count, mean absolute error, ten sections | 2.22 | 0.85 | **1.03** (1.13) |
+| press count, largest error, ten sections | 4.13 | 3.97 | **3.97** (3.97) |
+| press count, mean absolute error, eight body sections | 1.77 | 0.17 | **0.41** (0.53) |
+| press count, largest error, eight body sections | 2.70 | 0.44 | **0.97** (1.28) |
+| spikes, all standing on something | 44 | 66 | 62 |
+| steady or busy sections with 4 spikes or more | 8 of 9 | 7 of 9 | 7 of 9 |
+| all blocks whole, no unused orb or pad | 10, 10 | 10, 10 | 10, 10 |
+| pieces by tallest block top (1 / 2 / 3 blocks) | 3 / 7 / 0 | 2 / 7 / 1 | 2 / 2 / 6 |
+
+v3's five rejections: four routes without a usable event (the same four as v1 and v2) and one orb the search did
+not use. No candidate was rejected by the new tap rules: the builder already refuses a spike that takes a tap's
+room. The eight body sections leave out Pixelland 0 and Werq 0, whose content starts 2 s into the song.
+
+**The press count got a little worse than v2's** (0.41 against 0.17 on the body sections; three sections are one
+press short). A press now needs a free beat or half-beat a full flight after the one before, and a press that is not
+needed is taken out; v2 could put a jump on any sixteenth. All 39 presses are needed (16 added, 23 from the route).
+
+**The search's route on v3's pieces has more hold-only presses than on v2's** (10 against 5). This is the number
+that speaks against v3 and it is reported, not gated: see §20.2 for why, and §20.6 for what would settle it.
+
+### 20.4 The presses are on the music
+
+`[VERIFIED 2026-12-20 same files]` Each press of the chosen pieces against the song, next to the share a random
+moment of the section would reach:
+
+| presses | n | within 35 ms of a beat (chance) | of a beat or half-beat (chance) | of an onset (chance) | of a strong onset (chance) |
+|---|---|---|---|---|---|
+| **v3, the builder's presses** | 39 | **84.6% (13.8%)** | **94.9% (27.7%)** | 74.4% (23.1%) | 25.6% (8.3%) |
+| v3, added jumps only | 16 | 93.8% (13.8%) | 100% (27.8%) | 81.2% (22.8%) | 37.5% (8.7%) |
+| v3, jumps the route asked for | 23 | 78.3% (13.8%) | 91.3% (27.7%) | 69.6% (23.4%) | 17.4% (8.1%) |
+| v3, the search's presses on the same pieces | 39 | 43.6% (13.8%) | 46.2% (27.7%) | 35.9% (23.1%) | 12.8% (8.3%) |
+| v2, the builder's presses | 41 | 14.6% (13.8%) | 19.5% (27.8%) | 22.0% (22.8%) | 2.4% (8.2%) |
+| v1, the search's presses | 27 | 11.1% (13.8%) | 18.5% (27.8%) | 22.2% (23.2%) | 11.1% (8.2%) |
+
+33 of the 39 presses are on a beat, 3 on a half-beat, 3 are orb presses in mid-jump (the only ones off the grid;
+within 70 ms the half-beat share is 100%). Median distance to the nearest beat: 0.0 ms (v2: 131.8). This is by
+construction, so the number proves the mechanism works and nothing more: **whether it feels on the music is a
+question for a player.** Two cautions. sonora's beats lag the true onsets by about 18 ms (CLAUDE.md), and the
+presses sit on the detected beats, not 18 ms before them. And to reach its beat a route event was moved by 120 ms in
+the median and by up to 868 ms: the route's own timing is only loosely kept.
+
+Even the search's free route lands on beats three times as often as chance on these pieces: the obstacles now sit
+where a beat's jump clears them.
+
+### 20.5 Thirty-three seconds of Pixelland, joined
+
+`[VERIFIED 2026-12-20 scripts/wb_v3_report.py join (221 s) -> artifacts/generated/pixelland_wb_v3_30s/, copy in the
+deliverables]` Eight sections, each built from the place the level so far leaves the player; in every section the
+first candidate in the frozen order joined. The joined route is the builder's taps. 340 objects: 281 ordinary
+blocks, 57 standard spikes, one yellow pad, one yellow orb; no object class unchecked in the game.
+
+| | v2 preview (§19.5) | v3 preview |
+|---|---|---|
+| read back from the file and replayed past the goal | alive | alive (35 presses, none held longer than 4 ticks) |
+| validator, band sm (its own search) | playable | playable |
+| alive with every press as a 4-tick tap | no (dies) | yes |
+| presses that only work held | 4 | 0 |
+| taps under 17 ticks | 0 of 31 | 0 of 35 |
+| tightest tap window | 191.7 ms | 187.5 ms (median 304.2) |
+| `passes_playtest_checks` | false | **true** |
+| presses within 35 ms of a beat (chance) | no closer than chance | 97.1% (13.5%) |
+| ... of a beat or half-beat (chance) | | 100% (27.0%) |
+| ... of a strong onset (chance) | | 28.6% (9.3%) |
+
+34 of the 35 presses are on beats, one is the orb press. `sim_playable` true, `passes_playtest_checks` true,
+`actual_player_feedback` unplayed: three separate statements. The search's own route through the same level also
+replays past the goal.
+
+What the picture shows (`preview_annotated.png`): from section 2 on, rows of low platforms with spike pairs between
+them, a jump on every beat for four or five beats, then a rest at the section change. Shapes used: 17 steps up, 12
+deck gaps, 4 steps down, one pad, one orb jump; no spike on bare ground made it into this level. It reads as one
+idea repeated; it is denser and more regular than v2's preview, and less varied than a designed level.
+
+### 20.6 What this decides
+
+Nothing about defaults. Against the task's bars: alive with every press as a 4-tick tap on all ten sections and the
+preview, no hold-only press and no tap under 17 ticks on the builder's route, beat and half-beat shares far above
+chance, `passes_playtest_checks` true. Not gained: the press count (a little worse than v2), variety (two shapes
+carry the preview), and the route's own timing (events are moved to beats).
+
+Open, in the order they matter:
+
+1. **A playtest of the two previews, A (v2) and B (v3)**, with `playtest_card.md`. Everything in §20.4 is a
+   construction; only a player can say whether a tap on every beat with these shapes feels like the song.
+2. Whether the gate should also ask the search's route for zero hold-only presses. It would reject most pieces of
+   every builder so far; a better test is a search restricted to short taps, which does not exist yet.
+3. Variety: the schedule prefers beats so strongly that half-beats and rests inside a section are rare; shapes
+   follow the route's height, which mostly climbs.
+4. The 18 ms beat lag, and sections whose stretch is mostly lead-in (unchanged from §19).
+
+## 21. Real cube sections written as structures, drawn again from the words alone (TASK-015, 2026-12-20; local CPU only)
+
+Why: §16 and §18 to §20 all ended at the same wall. The s7 grid draws lumps, and the hand-written builders draw a
+few shapes over and over. Before anything is trained again, the thing to be learned needs a form that keeps what a
+real section is made of. This task asks one question: **can a rated cube section be written as a short list of
+structures, drawn again from that list alone, and still be the same section to play?** It is stage 1 of 3: no
+training, no GPU, nothing uploaded, wired into nothing. **TASK-012 stays `HUMAN_INPUT_REQUIRED`; the next stage
+(TASK-016) waits for an independent review of this one.** Files: `.agent-workflow/deliverables/TASK-015/`. Level
+geometry stays in `data/learned/cube_struct_v1/` (git-ignored).
+
+### 21.1 The sections (`scripts/cube_struct_audit.py`)
+
+Source: the 8,554 cube sections screened in `runs/astra/cube_audit/` (read only), joined with the section dataset.
+`[VERIFIED 2026-12-20 cube_struct_audit.py index, duplicates]`
+
+| | easy | normal | hard |
+|---|---|---|---|
+| training rows, standard / other | 310 / 204 | 625 / 593 | 2,903 / 3,009 |
+| validation rows, standard / other | 39 / 27 | 97 / 92 | 321 / 334 |
+| training rows set aside as near-duplicates | 32 | 38 | 94 |
+| training rows left (of them standard) | 482 (278) | 1,180 (589) | 5,818 (2,824) |
+
+- "Standard" = 1x, normal size, normal gravity. All 8,554 rows joined and their signatures agree; no creator is in
+  both splits (1,932 training, 244 validation creators).
+- **Near-duplicates:** 403 pairs, 61 of them across the splits, in 89 clusters. The largest cluster has 93 sections
+  from 72 levels and matches sections of the game's own first levels: remakes. Validation keeps its rows, the 164
+  matching training rows are set aside. Mirrored or re-scaled copies are not found.
+- **What is unknown stays unknown.** Stored rectangles are merged collision surfaces, so block borders and block
+  scales of the source are `unknown`. A neighbouring section that was never played is `unknown`, not a rest (4,229 of
+  8,554 sections before, 4,850 after). The stored `ms` is the smallest rounded window of the dataset build and may
+  need a held button.
+- **Clutter flag, advisory, used by nothing:** raised only when three things come together: small floating pieces the
+  route never uses, abrupt size changes among them, and take-offs or landings that are blurred by such a piece or lie
+  on a floor level for less than a block. Spikes, small pieces or varied sizes alone never raise it. Limits are the
+  75th percentile of 90 training sections with a floor. Easy A and Easy B: not flagged; 90 other training sections:
+  0 flagged; the opening of `pixelland_s7_direct_v1`: flagged (4 of 21 stretches, three of them the first 60 blocks).
+  **The "blurred" part was redefined after it failed to react to that opening,** so the opening is a development
+  case, not evidence; the 90 sections had no part in the limits, but a flag that never fires on them says nothing yet
+  about how often it would be right. `[VERIFIED 2026-12-20 cube_struct_audit.py clutter]`
+
+### 21.2 The words (`gdmaker/learned/cube_struct.py`)
+
+- A section becomes a head (speed, size, gravity, entry height, length) and one phrase a structure, left to right.
+  Solids are named by their part in the terrain (pillar, platform, stone, deck, ledge, overhead), objects by collision
+  type, and a row of equal hazards is one phrase ("bed").
+- A place is a grid step plus, when the grid is off by more than a tolerance, a fine offset in half units. Sizes are
+  real sizes, never grid cells. A solid may say that it touches an earlier one, so that no gap opens between them.
+- The renderer reads words only. Scenery more than six blocks above or below the original's route is left out and
+  counted; so are object types seen fewer than five times in training.
+- Left and right edges within 1.5 units of each other are drawn together outwards; heights are never touched. Two
+  earlier rules that moved edges inwards or changed a top broke sections, Easy A among them.
+- 114 object types; only 4 of them have been checked in the game. Everything below is about the simulator.
+
+### 21.3 Which grid, chosen on training sections only (`cube_struct_eval.py study`, `study_report`)
+
+182 training sections: Easy A, Easy B and 60 a band, half for choosing and half for confirming. For each, one fresh
+search of the **original**; the same button presses are then replayed on the rebuilt section. A new route on the
+rebuilt section never counts. Criteria were set before the study: survival and short taps 97% (each band 93%), solid
+overlap and hazard match 93% (90%), both references survive.
+
+| setting | same route survives, choosing / confirming half | 4-tick taps kept | solid overlap | hazard match | words, all sections | faithful |
+|---|---|---|---|---|---|---|
+| source coordinates (control) | 100% / 100% | 100% / 100% | 0.998 / 0.999 | 0.996 / 1.000 | 67,073 | yes |
+| 30 units | 73.3% / 80.0% | 73.0% / 78.9% | 0.937 / 0.940 | 0.825 / 0.866 | 67,073 | no |
+| 15 units | 82.2% / 92.2% | 83.2% / 93.3% | 0.968 / 0.968 | 0.978 / 0.987 | 67,073 | no |
+| 30 units, offsets over 2 units written | 96.7% / 96.7% | 100% / 96.7% | 0.991 / 0.994 | 0.996 / 1.000 | 70,015 | no |
+| 15 units, offsets over 2 units written | 95.6% / 97.8% | 98.9% / 96.7% | 0.989 / 0.993 | 0.996 / 1.000 | 69,170 | no |
+| **30 units, offsets over 1 unit written** | **100% / 100%** | **100% / 100%** | 0.995 / 0.997 | 0.996 / 1.000 | 70,533 | **yes, chosen** |
+| 15 units, offsets over 1 unit written | 98.9% / 100% | 98.9% / 100% | 0.993 / 0.996 | 0.996 / 1.000 | 69,807 | yes |
+
+`[VERIFIED 2026-12-20 resolution_study.json]` A plain block grid breaks a quarter of real sections and a plain
+half-block grid one in eight, as §14 and §15 of M5_REDESIGN found in another way. Writing the few offsets that matter
+costs 5% more words and breaks none of the 180. So the block grid is right as a **language**, not as a rounding.
+
+"4-tick taps" here means: a tap of 4 ticks at each tick where the button really did something on the original's route,
+at the same ticks on both versions. Simply cutting each press of the route to 4 ticks was tried first and rejected: a
+press held in the air and acting at the landing is lost that way, and 36 of 40 **originals** died on it. Both numbers
+are in the files.
+
+**Freeze.** `frozen_manifest.json` holds the SHA-256 of both scripts, the screened list, the joined sections and the
+type table, the matching rules, the bars and twelve validation sections for pictures. It was written twice: the first
+was void because a change of default values had altered the plain grids of the study (a unit test caught it). No
+validation section had been run by then, and settings, rules, bars and picture sections are the same in both.
+
+### 21.4 Held-out result: every bar met on the standard sections (`cube_struct_eval.py val`)
+
+910 validation sections, no creator shared with training, the 457 standard ones first. One fresh search of each
+original, then the same presses on the version drawn from words. `[VERIFIED 2026-12-20
+reconstruction_val_summary.json; simulator only, nothing here was played]`
+
+| 457 standard sections | all | easy (39) | normal (97) | hard (321) | bar, all / each band |
+|---|---|---|---|---|---|
+| original has a fresh verified route | 100% | 100% | 100% | 100% | 90 / 85% |
+| the same route survives on the rebuilt section | 97.2% (444) | 94.9% (37) | 99.0% (96) | 96.9% (311) | 95 / 90% |
+| 4-tick taps still work (447 originals where they do) | 98.9% | 100% | 100% | 98.4% | 95 / 90% |
+| solid overlap near the route | 0.996 | 0.996 | 0.998 | 0.996 | 0.90 / 0.85 |
+| hazard match, one to one | 1.000 | 1.000 | 1.000 | 0.9995 | 0.90 / 0.85 |
+
+- The other 453 sections (other speed, small, upside down; no bar applies): 97.6% survive (442), taps 99.1%, overlap
+  0.995, hazards 1.000.
+- Easy has 39 sections: one more failure there moves the share by 2.6 points. Its 94.9% meets the band's bar of 90%
+  and says little more.
+- **Mechanics, standard sections:** pads 792 of 792, orbs 348 of 348, portals 597 of 597, hazards 11,795 of 11,823;
+  the same pads and orbs are used in 450 of 456 sections; 3,320 of 3,321 landing places are kept where the player
+  lives; 22,876 of 22,893 columns with a ceiling over the route keep it.
+- The section that could not be written is a failure in the survival share. It has no shape or tap to measure, so it
+  is missing from the other three shares; counted as zero there, every bar would still be met.
+
+### 21.5 The 13 failures, and what was not changed
+
+Each was rebuilt again with other settings, for diagnosis only. **Nothing was changed after validation was seen.**
+`[VERIFIED 2026-12-20 scratch script on the 13 sections]`
+
+| cause | sections | evidence |
+|---|---|---|
+| an offset of one unit or less was dropped | 6 | survives when every offset is written |
+| edges drawn together (within 1.5 units) | 5 | survives in source coordinates without that step |
+| entry height rounded to half a unit (169.4) | 1 | dies in every setting; the rounding is the only loss left `[ASSUMPTION]` |
+| entry below the ground (-45) | 1 | the words have no negative height; four training sections have the same |
+
+The training sample of 182 showed none of these: a fault in one section of forty is easy to miss there. The obvious
+next setting (every offset written, no drawing together, signed entry height at a tenth of a unit) costs about 4% more
+words by the training figures. It is a new setting: it needs its own training check and its own freeze, and these 457
+sections have now been looked at.
+
+### 21.6 Words for all 8,554 sections (`cube_struct_report.py extract`, `audit`, `summary`)
+
+- 8,549 of 8,554 written and readable by the renderer; the 5 left out start below the ground (easy 1 of 580, hard 4 of
+  6,567). 2,292 are kept whole, because the dataset's own presses die on replay and give no route to cut around.
+  Only the 910 validation and 182 training sections were replayed after drawing; the rest were drawn, not played.
+- Words a section: median 277, one in ten over 752, one in a hundred over 2,636, longest 17,479. Structures: median
+  34, 95th percentile 131. The long ones are outlines made of dozens of slivers: the first easy picture that fails has
+  3,772 words for 6.7 seconds.
+- Training vocabulary: 1,349 words, 531 of them seen fewer than ten times; 27 of 909 validation sections hold a word
+  training never had. 73,247 of 322,026 objects are of a type checked in the game.
+- **The level's band says little about a section.** Required presses a second, median: easy 1.04, normal 1.04, hard
+  1.05; tightest fresh window, validation: 163, 167, 163 ms; hazards a second 6.1, 6.7, 7.0. A model told only "easy"
+  would learn next to nothing from it. `[VERIFIED 2026-12-20 dataset_audit.json]`
+
+### 21.7 What this decides
+
+- Yes: real cube sections survive being written as structures and drawn again, in the simulator, on creators no choice
+  was based on.
+- It does **not** show that a model can write such a list, that a new list would be playable or good to look at, or
+  that anything here plays the same in the game. A copy that is faithful is the floor under a generator, not one.
+- Before training (recommendation, not started): decide about the new setting of §21.5 on training sections; cap the
+  length or leave out sliver outlines; give the model measured local difficulty instead of the level's band.
+
+## 22. Learning Cube structures on the CPU (TASK-016, 2026-12-21)
+
+The frozen NumPy model has 780,728 parameters. The fit, development and validation sets contained 3,244, 297 and 457 sections. One validation section could not be encoded. On the remaining 456, lower average negative log likelihood per word means better prediction.
+
+| Training sections | 810 | 1,621 | 3,244 | Full n-gram baseline |
+|---|---:|---:|---:|---:|
+| Loss | 1.708 | 1.490 | 1.369 | 1.872 |
+
+The full model won in each band. Predicting the second half from the real history scored 1.364 versus 1.404 with the history reordered and 1.745 with another section's history. This establishes contextual prediction. It leaves the quality of generated routes open.
+
+Each of five arms used 36 matched requests. Of 36 full-model samples, 34 decoded, 24 decoded without a route, ten played and seven required input, accepted short taps and exited in Cube. Six of those seven met the 17-tick threshold. Three also used only game-checked object IDs by the audit's object counts (Easy 3 and 5, Normal 17). This is a preliminary screen only. Sample 24 triggered the near-copy rule and had no passing active route. Do not discard it from the denominator.
+
+The n-gram yielded one basic pass, altered history nine, unrestricted sampling three and real sections 25. With only 36 requests per arm, generation has yet to show a gameplay advantage from the correct history. The model supplied the structures without inserted obstacles. The requested local difficulty uses a press-rate class, so this experiment does not establish learned music alignment.
+
+Before a joined preview, diagnose the 24 search failures, then measure a frozen sampling policy on fresh Normal requests. Compare against baseline and altered history, retain failed attempts, reject near-copies and verify exits and landings. Keep TASK-017 conditional. See [full measurements](../.agent-workflow/deliverables/TASK-016/lm_eval_summary.md).
+
+### 22.1 How it was built (`gdmaker/learned/cube_struct_lm.py`, `scripts/cube_struct_lm_eval.py`)
+
+- **Words:** TASK-015's frozen `g30_fine1` words. Vocabulary: the 888 words seen at least twice in the fit sections, others are `<unk>` (40 validation words in 20 sections). The 13 header words (band, speed, phase, spawn height, length) are given and never scored.
+- **Model:** a causal transformer with hand-written forward and backward passes in NumPy: 2 layers, width 160, 4 heads, feed-forward 640, rotary positions, 780,728 parameters. Two extra inputs: a learned class for band x local difficulty, and four numbers derived only from earlier words (blocks left, last solid top, gap, near the end). Local difficulty = the section's stored required presses a second, cut at the fit sections' terciles (0.83 and 1.24 a second); no press, time or route is a model input. `[VERIFIED 2026-12-20 tests/test_cube_struct_lm.py: finite-difference gradients with and without dropout, KV cache equal to the full pass]`
+- **Data:** 3,244 fit sections (958 creators) and 297 dev sections (108 other training creators), no quarantined row, no shared creator with the 457 validation sections. Each epoch has the same number of sections of each band and at most 4 sections of one creator and band. 25% and 50% are nested subsets with the same mix.
+- **Training:** Adam (weight decay 0.02), learning rate 3e-3 with warm-up and cosine decay, dropout 0.2, 4,000 steps of about 2,048 scored words for every share; the step that was best on dev is kept. 100%: 39 min, 50%: 26 min, 25%: 31 min on the 6-core CPU, OpenBLAS limited to 4 threads (faster here than 6), lowest free RAM 1.04 GB. Settings came from four 10-minute pilots on dev; dropout 0.2 itself was not piloted.
+- **Baseline:** interpolated Kneser-Ney n-gram with the same band x difficulty class, best of 45 settings on dev (order 24, discount 0.98, class kept for 13 context words).
+- **Sampling:** temperature 1.0, top_p 0.95, chosen on 18 dev headers per setting by a rule fixed beforehand; every arm except `lm_100_plain` uses it. Nothing is added, removed or drawn again: unreadable, never-ending and unpassable samples stay in the denominator. Settings and weights were hashed (`frozen_manifest.json`) before validation was scored.
+
+### 22.2 Most failed samples die at their first block (entry diagnostic, 2026-12-21)
+
+30 of the 180 samples had no route and a search that reached less than 10% of the section: `lm_100` 11, `lm_100_plain` 9, altered history 9, n-gram 1, real sections 0. Each was replayed from the start with the button released and with it held. `[VERIFIED 2026-12-21 a read-only replay of the saved samples; nothing was sampled or changed]`
+
+| | Early failures (30) | Later failures (37) | Real sections (35) |
+|---|---:|---:|---:|
+| Dead within 2 blocks, released and held | 23 | 0 | 0 |
+| A solid where the player appears | 11 | 2 | 0 |
+| Died on a hazard (released) | 10 | 22 | - |
+
+The model writes the first structures without placing them against the spawn height the header gives: a wall through the player, spikes at the starting spot, no floor under the cube. The same headers give the real sections no such trouble. Proposed next diagnostic, before a joined preview: count on every raw sample a solid overlapping the spawn, a hazard within one block of the spawn at the player's height, and death within two blocks for released and held input, beside the same counts on real sections. Two ways to act on it, for Gemini to choose: give the model the support the player starts on (TASK-015 keeps the platform under the feet from 30 units before the start) as context words, or sample the entry with a geometry check and report that yield apart from the raw one.
+
+### 22.3 Reading the numbers
+
+- "Good" (route, a required press, 4-tick taps, ends as a cube) does not include the 17-tick window: `lm_100` hard sample 35 passes with a 4 ms tightest window.
+- The strict screen in Astra's cross-check (at least 70 ms, only game-checked object IDs, no near-copy flag) leaves the model 3 of 36 and the real sections 3 of 36. The ID part removes 22 of the 25 good real sections, so it is a safety screen, not a quality bar. The model's 3 are flat ground with spikes; 2 of the real 3 have platforms or pillars.
+- The model's only good sample with solids and a window over 70 ms is Normal 14 (221 ms): floating steps over a spike floor. It shares 22% of its 8-word runs and a 43-word run with level 159932 section 13, which has the same idea; the near-copy rule does not flag it.
+- The near-copy flag on `lm_100` hard 24 is a row of spike groups on flat ground: 9 picture windows and 5% shared 8-word runs. A simple pattern, not one section copied.
+- The `real` arm writes the real sections through the model's vocabulary; real 11 holds a word seen only once in fit and became unreadable. Real sections are 25 good of 35 readable for that reason, not because the section is broken.
+- With another section's history the model wrote as many good sections as with its own (9 against 7): context helps prediction (1.364 against 1.745) but not yet generation.
+- The n-gram breaks early: 14 of its 29 unreadable samples break at the first word after the header or point before the first solid. It does not know where in the sentence it is.

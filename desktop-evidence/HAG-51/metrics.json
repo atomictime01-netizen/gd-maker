@@ -1,0 +1,1033 @@
+{
+  "schema": "hag51.three_regressions_variants/1",
+  "run_hag51_sha256": "b9f51834af15f4b663fb0f3ceeb545d6118b53d3500631e0a9fa702607c56ce8",
+  "ram_start": {
+    "free_gb": 5.022,
+    "total_gb": 16.648,
+    "load_pct": 69
+  },
+  "variants_tested": [
+    "V1_top_backed",
+    "V2_overhang_trim",
+    "V3_v1_plus_v2",
+    "V4_v3_plus_bufcol"
+  ],
+  "cases": {
+    "pixelland_s00": {
+      "song": "pixelland",
+      "section_index": 0,
+      "baseline_candidate": 4,
+      "orig_presses": 4,
+      "pace_target": 5.1307,
+      "orig_pace_gap": 1.1307,
+      "orig_min_window_ms": 75.0,
+      "orig_hazards": 9,
+      "orig_active_triggers": [],
+      "hag48_ref": {
+        "hazards": 5,
+        "same_alive_rest": false,
+        "presses": 4,
+        "pace_gap": 1.1307,
+        "min_win_ms": 95.8,
+        "taps_under_17": 0
+      },
+      "hag50_ref": {
+        "hazards": 6,
+        "same_alive_rest": false,
+        "presses": 3,
+        "pace_gap": 2.1307,
+        "min_win_ms": 270.8,
+        "taps_under_17": 0
+      },
+      "variants": {
+        "V1_top_backed": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": false,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": false,
+            "cadence_le_orig_gap": true,
+            "fresh_pass_fair_active": false,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "11/11",
+          "hazards_oid8": 7,
+          "hazards_lost": 2,
+          "hazard_dropped_reasons": {
+            "ungrounded": 2
+          },
+          "same_input": {
+            "alive": false,
+            "resting_at_exit": true,
+            "last_x": 745.2,
+            "last_y": 15.0,
+            "max_abs_dy": 63.31,
+            "activated": [],
+            "comfortable": null
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": false,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 4,
+            "pace_gap": 1.1307,
+            "min_window_ms": 8.3,
+            "taps_under_17": 2,
+            "tap_min_ms": 8.3,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.2932,
+          "dormant_pad_changes": [],
+          "minimal_edits": []
+        },
+        "V2_overhang_trim": {
+          "flags": {
+            "top_backed": false,
+            "no_upstream_ext": false,
+            "overhang_trim": true,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": false,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": true
+          },
+          "solids_1x1": "13/13",
+          "hazards_oid8": 6,
+          "hazards_lost": 3,
+          "hazard_dropped_reasons": {
+            "ungrounded": 3
+          },
+          "same_input": {
+            "alive": false,
+            "resting_at_exit": true,
+            "last_x": 745.2,
+            "last_y": 15.0,
+            "max_abs_dy": 63.31,
+            "activated": [],
+            "comfortable": null
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_gap": 2.1307,
+            "min_window_ms": 270.8,
+            "taps_under_17": 0,
+            "tap_min_ms": 158.3,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.3326,
+          "dormant_pad_changes": [],
+          "minimal_edits": []
+        },
+        "V3_v1_plus_v2": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": true,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": false,
+            "cadence_le_orig_gap": true,
+            "fresh_pass_fair_active": false,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "11/11",
+          "hazards_oid8": 7,
+          "hazards_lost": 2,
+          "hazard_dropped_reasons": {
+            "ungrounded": 2
+          },
+          "same_input": {
+            "alive": false,
+            "resting_at_exit": true,
+            "last_x": 745.2,
+            "last_y": 15.0,
+            "max_abs_dy": 63.31,
+            "activated": [],
+            "comfortable": null
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": false,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 4,
+            "pace_gap": 1.1307,
+            "min_window_ms": 8.3,
+            "taps_under_17": 2,
+            "tap_min_ms": 8.3,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.2932,
+          "dormant_pad_changes": [],
+          "minimal_edits": []
+        },
+        "V4_v3_plus_bufcol": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": true,
+            "buffer_center_col": true
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": false,
+            "cadence_le_orig_gap": true,
+            "fresh_pass_fair_active": false,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "11/11",
+          "hazards_oid8": 7,
+          "hazards_lost": 2,
+          "hazard_dropped_reasons": {
+            "ungrounded": 2
+          },
+          "same_input": {
+            "alive": false,
+            "resting_at_exit": true,
+            "last_x": 745.2,
+            "last_y": 15.0,
+            "max_abs_dy": 63.31,
+            "activated": [],
+            "comfortable": null
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": false,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 4,
+            "pace_gap": 1.1307,
+            "min_window_ms": 8.3,
+            "taps_under_17": 2,
+            "tap_min_ms": 8.3,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.2932,
+          "dormant_pad_changes": [],
+          "minimal_edits": []
+        }
+      }
+    },
+    "werq_s00": {
+      "song": "werq",
+      "section_index": 0,
+      "baseline_candidate": 1,
+      "orig_presses": 3,
+      "pace_target": 4.9651,
+      "orig_pace_gap": 1.9651,
+      "orig_min_window_ms": 237.5,
+      "orig_hazards": 6,
+      "orig_active_triggers": [
+        {
+          "oid": 36,
+          "category": "orb",
+          "type": "YellowJumpRing",
+          "x_world": 855.0,
+          "y": 67.5
+        }
+      ],
+      "hag48_ref": {
+        "hazards": 1,
+        "same_alive_rest": true,
+        "presses": 1,
+        "pace_gap": 3.9651,
+        "min_win_ms": 329.2,
+        "taps_under_17": 0
+      },
+      "hag50_ref": {
+        "hazards": 2,
+        "same_alive_rest": true,
+        "presses": 2,
+        "pace_gap": 2.9651,
+        "min_win_ms": 391.7,
+        "taps_under_17": 1
+      },
+      "variants": {
+        "V1_top_backed": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": false,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "28/28",
+          "hazards_oid8": 2,
+          "hazards_lost": 4,
+          "hazard_dropped_reasons": {
+            "duplicate_overlap": 1,
+            "saw": 2,
+            "clearance_blocked": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 1161.93,
+            "last_y": 15.0,
+            "max_abs_dy": 29.4,
+            "activated": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 855.0,
+                "y": 67.5
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 391.7,
+              "taps_under_17": 1
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 2,
+            "pace_gap": 2.9651,
+            "min_window_ms": 391.7,
+            "taps_under_17": 1,
+            "tap_min_ms": 62.5,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.8152,
+          "dormant_pad_changes": [
+            {
+              "oid": 35,
+              "pos": [
+                727.5,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            },
+            {
+              "oid": 35,
+              "pos": [
+                735.0,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            }
+          ],
+          "minimal_edits": []
+        },
+        "V2_overhang_trim": {
+          "flags": {
+            "top_backed": false,
+            "no_upstream_ext": false,
+            "overhang_trim": true,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "28/28",
+          "hazards_oid8": 2,
+          "hazards_lost": 4,
+          "hazard_dropped_reasons": {
+            "duplicate_overlap": 1,
+            "saw": 2,
+            "clearance_blocked": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 1161.93,
+            "last_y": 15.0,
+            "max_abs_dy": 29.4,
+            "activated": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 855.0,
+                "y": 67.5
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 391.7,
+              "taps_under_17": 1
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 2,
+            "pace_gap": 2.9651,
+            "min_window_ms": 391.7,
+            "taps_under_17": 1,
+            "tap_min_ms": 62.5,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.8152,
+          "dormant_pad_changes": [
+            {
+              "oid": 35,
+              "pos": [
+                727.5,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            },
+            {
+              "oid": 35,
+              "pos": [
+                735.0,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            }
+          ],
+          "minimal_edits": []
+        },
+        "V3_v1_plus_v2": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": true,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "28/28",
+          "hazards_oid8": 2,
+          "hazards_lost": 4,
+          "hazard_dropped_reasons": {
+            "duplicate_overlap": 1,
+            "saw": 2,
+            "clearance_blocked": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 1161.93,
+            "last_y": 15.0,
+            "max_abs_dy": 29.4,
+            "activated": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 855.0,
+                "y": 67.5
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 391.7,
+              "taps_under_17": 1
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 2,
+            "pace_gap": 2.9651,
+            "min_window_ms": 391.7,
+            "taps_under_17": 1,
+            "tap_min_ms": 62.5,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.8152,
+          "dormant_pad_changes": [
+            {
+              "oid": 35,
+              "pos": [
+                727.5,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            },
+            {
+              "oid": 35,
+              "pos": [
+                735.0,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            }
+          ],
+          "minimal_edits": []
+        },
+        "V4_v3_plus_bufcol": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": true,
+            "buffer_center_col": true
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": false
+          },
+          "solids_1x1": "28/28",
+          "hazards_oid8": 2,
+          "hazards_lost": 4,
+          "hazard_dropped_reasons": {
+            "duplicate_overlap": 1,
+            "saw": 2,
+            "clearance_blocked": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 1161.93,
+            "last_y": 15.0,
+            "max_abs_dy": 29.4,
+            "activated": [
+              {
+                "oid": 36,
+                "category": "orb",
+                "type": "YellowJumpRing",
+                "x_world": 855.0,
+                "y": 67.5
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 391.7,
+              "taps_under_17": 1
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 2,
+            "pace_gap": 2.9651,
+            "min_window_ms": 391.7,
+            "taps_under_17": 1,
+            "tap_min_ms": 62.5,
+            "all_4_tick_taps": "dead",
+            "activated": []
+          },
+          "rule_composite_v1": 3.8152,
+          "dormant_pad_changes": [
+            {
+              "oid": 35,
+              "pos": [
+                727.5,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            },
+            {
+              "oid": 35,
+              "pos": [
+                735.0,
+                99.5
+              ],
+              "action": "dropped_dormant_buried_in_solid"
+            }
+          ],
+          "minimal_edits": []
+        }
+      }
+    },
+    "werq_s03": {
+      "song": "werq",
+      "section_index": 3,
+      "baseline_candidate": 7,
+      "orig_presses": 4,
+      "pace_target": 4.9651,
+      "orig_pace_gap": 0.9651,
+      "orig_min_window_ms": 216.7,
+      "orig_hazards": 15,
+      "orig_active_triggers": [
+        {
+          "oid": 140,
+          "category": "pad",
+          "type": "PinkJumpPad",
+          "x_world": 3495.03,
+          "y": 47.0
+        },
+        {
+          "oid": 35,
+          "category": "pad",
+          "type": "YellowJumpPad",
+          "x_world": 3892.53,
+          "y": 137.0
+        }
+      ],
+      "hag48_ref": {
+        "hazards": 7,
+        "same_alive_rest": false,
+        "presses": 4,
+        "pace_gap": 0.9651,
+        "min_win_ms": 162.5,
+        "taps_under_17": 0
+      },
+      "hag50_ref": {
+        "hazards": 11,
+        "same_alive_rest": true,
+        "presses": 3,
+        "pace_gap": 1.9651,
+        "min_win_ms": 204.2,
+        "taps_under_17": 0
+      },
+      "variants": {
+        "V1_top_backed": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": false,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": true
+          },
+          "solids_1x1": "54/54",
+          "hazards_oid8": 11,
+          "hazards_lost": 4,
+          "hazard_dropped_reasons": {
+            "saw": 2,
+            "ungrounded": 2
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 4518.51,
+            "last_y": 15.0,
+            "max_abs_dy": 110.44,
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 204.2,
+              "taps_under_17": 0
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_gap": 1.9651,
+            "min_window_ms": 204.2,
+            "taps_under_17": 0,
+            "tap_min_ms": 100.0,
+            "all_4_tick_taps": "dead",
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ]
+          },
+          "rule_composite_v1": 3.9059,
+          "dormant_pad_changes": [],
+          "minimal_edits": [
+            {
+              "rule": "buffer_catch_snap",
+              "reason": "same_input died at x=3744.8 after y_top=37.5",
+              "blocks_added": [
+                [
+                  11,
+                  1
+                ]
+              ],
+              "blocks_removed": []
+            }
+          ]
+        },
+        "V2_overhang_trim": {
+          "flags": {
+            "top_backed": false,
+            "no_upstream_ext": false,
+            "overhang_trim": true,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": true
+          },
+          "solids_1x1": "52/52",
+          "hazards_oid8": 12,
+          "hazards_lost": 3,
+          "hazard_dropped_reasons": {
+            "saw": 2,
+            "ungrounded": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 4518.51,
+            "last_y": 15.0,
+            "max_abs_dy": 110.44,
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 204.2,
+              "taps_under_17": 0
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_gap": 1.9651,
+            "min_window_ms": 204.2,
+            "taps_under_17": 0,
+            "tap_min_ms": 100.0,
+            "all_4_tick_taps": "dead",
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ]
+          },
+          "rule_composite_v1": 3.8544,
+          "dormant_pad_changes": [],
+          "minimal_edits": [
+            {
+              "rule": "buffer_catch_snap",
+              "reason": "same_input died at x=3744.8 after y_top=37.5",
+              "blocks_added": [
+                [
+                  11,
+                  1
+                ]
+              ],
+              "blocks_removed": []
+            }
+          ]
+        },
+        "V3_v1_plus_v2": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": true,
+            "buffer_center_col": false
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": true
+          },
+          "solids_1x1": "52/52",
+          "hazards_oid8": 12,
+          "hazards_lost": 3,
+          "hazard_dropped_reasons": {
+            "saw": 2,
+            "ungrounded": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 4518.51,
+            "last_y": 15.0,
+            "max_abs_dy": 110.44,
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 204.2,
+              "taps_under_17": 0
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_gap": 1.9651,
+            "min_window_ms": 204.2,
+            "taps_under_17": 0,
+            "tap_min_ms": 100.0,
+            "all_4_tick_taps": "dead",
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ]
+          },
+          "rule_composite_v1": 3.8544,
+          "dormant_pad_changes": [],
+          "minimal_edits": [
+            {
+              "rule": "buffer_catch_snap",
+              "reason": "same_input died at x=3744.8 after y_top=37.5",
+              "blocks_added": [
+                [
+                  11,
+                  1
+                ]
+              ],
+              "blocks_removed": []
+            }
+          ]
+        },
+        "V4_v3_plus_bufcol": {
+          "flags": {
+            "top_backed": true,
+            "no_upstream_ext": true,
+            "overhang_trim": true,
+            "buffer_center_col": true
+          },
+          "all_criteria_met": false,
+          "criteria": {
+            "whole_1x1_and_oid8": true,
+            "spikes_preserved_ge_hag50": true,
+            "active_triggers_preserved": true,
+            "orig_replay_alive_and_rest": true,
+            "cadence_le_orig_gap": false,
+            "fresh_pass_fair_active": true,
+            "ordinary_taps_ge_70ms": true
+          },
+          "solids_1x1": "52/52",
+          "hazards_oid8": 12,
+          "hazards_lost": 3,
+          "hazard_dropped_reasons": {
+            "saw": 2,
+            "ungrounded": 1
+          },
+          "same_input": {
+            "alive": true,
+            "resting_at_exit": true,
+            "last_x": 4518.51,
+            "last_y": 15.0,
+            "max_abs_dy": 110.44,
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ],
+            "comfortable": {
+              "ok": true,
+              "min_required_window_ms": 204.2,
+              "taps_under_17": 0
+            }
+          },
+          "fresh_check": {
+            "pass": true,
+            "fair": true,
+            "active": true,
+            "resting_at_exit": true,
+            "presses": 3,
+            "pace_gap": 1.9651,
+            "min_window_ms": 204.2,
+            "taps_under_17": 0,
+            "tap_min_ms": 100.0,
+            "all_4_tick_taps": "dead",
+            "activated": [
+              {
+                "oid": 140,
+                "category": "pad",
+                "type": "PinkJumpPad",
+                "x_world": 3495.03,
+                "y": 47.0
+              },
+              {
+                "oid": 35,
+                "category": "pad",
+                "type": "YellowJumpPad",
+                "x_world": 3892.53,
+                "y": 137.0
+              }
+            ]
+          },
+          "rule_composite_v1": 3.8544,
+          "dormant_pad_changes": [],
+          "minimal_edits": [
+            {
+              "rule": "buffer_catch_snap",
+              "reason": "same_input died at x=3744.8 after y_top=37.5",
+              "blocks_added": [
+                [
+                  11,
+                  1
+                ]
+              ],
+              "blocks_removed": []
+            }
+          ]
+        }
+      }
+    }
+  },
+  "ram_end": {
+    "free_gb": 4.851,
+    "total_gb": 16.648,
+    "load_pct": 70
+  },
+  "elapsed_s": 26.6
+}

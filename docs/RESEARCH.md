@@ -957,6 +957,83 @@ synthetic proxies; no player judged anything; no default changed.
 - `[ASSUMPTION]` That the score follows what players find readable. Tests: the blind set HAG-20 and a person's look at
   `human_review/`.
 
+### 2.37 A whole-block cube builder from stage-1 routes: reproduction, ten held-out sections, press times against the song (2026-12-20, TASK-013)
+
+Method, tables and hashes: LEARNED_DESIGN_PLAN §19. Files: `.agent-workflow/deliverables/TASK-013/`. Simulator
+statements only; no player judged anything; no default changed.
+
+- `[VERIFIED 2026-12-20 scripts/wb_v2_eval.py repro]` The outside pilot's builder (HAG-60), copied byte for byte into
+  `gdmaker/learned/whole_block_v2.py`, reproduces exactly on Pixelland sections 2 and 5: 8 of 8 candidates pass, every
+  compared value equal to `desktop-evidence/HAG-60/metrics.json`.
+- `[VERIFIED 2026-12-20 scripts/wb_v2_eval.py ten, wb_v2_report.py compare]` Frozen, on the ten sections of HAG-56 and
+  the same forty routes: 10 of 10 sections with a passing piece for both versions; press-count error 0.85 mean and
+  3.97 largest (v1: 2.22 and 4.13; bars 0.75 and 1.50, both missed); 66 spikes against 44; 5 hold-only presses
+  against 1; all 41 builder presses are needed (the player dies without each).
+- `[VERIFIED 2026-12-20, same run]` The builder's presses are no closer to the song than chance: 20% within 35 ms of
+  a half-beat (chance 28%), 15% of a beat (14%), 2% of an accent (8%). Its lattice is sixteenths of the section, which
+  starts where sonora's section starts, not on a beat.
+- `[VERIFIED 2026-12-20 scripts/wb_v2_report.py join]` 33 s of Pixelland from eight builder pieces, no flat stand-in:
+  playable (sm) in the simulator, read back from disk and replayed past the goal; 0 ordinary taps under 17 ticks; 4
+  presses that only work held.
+- `[ASSUMPTION]` That whole blocks with grounded spikes read better to a player than the grid model's fragments.
+  Test: the developer's look at the previews, or a try of the level.
+
+### 2.38 Whole-block builder v3: presses placed on real beats, every press a short tap (2026-12-20, TASK-014)
+
+Question: §2.37 found the second whole-block builder's presses no closer to the song than chance, with presses that
+only work held. Can a builder place the press on a real beat first and draw the blocks around it, and what does that
+cost? Full account: LEARNED_DESIGN_PLAN §20. Files: `.agent-workflow/deliverables/TASK-014/`.
+
+- `[VERIFIED 2026-12-20 simulator sweep, scratch script]` At 1x a 4-tick tap clears a one-block step up anywhere
+  in a 94-tick range before it, a two-column deck gap in 84 ticks, a one-block step down over a spike in 70, a
+  single ground spike in 57, a double in 35. A two-block step down over spikes needs no press at all (walking off
+  clears it), nor does a one-block step down whose only spike is in the next column: v2's step-down jumps were
+  never forced.
+- `[VERIFIED 2026-12-20 scripts/wb_v3_eval.py run; scripts/wb_v3_report.py compare]` Ten held-out sections, same
+  forty stage-1 routes as v1 and v2: 35 of 40 candidates pass (v2 33, v1 31), 10 of 10 sections. On the builder's
+  route: alive with every press as a 4-tick tap 10 of 10, hold-only presses 0, taps under 17 ticks 0, tightest
+  window 187.5 ms. Presses within 35 ms of a beat 84.6% (chance 13.8%), of a beat or half-beat 94.9% (27.7%), of a
+  strong onset 25.6% (8.3%); v2: 14.6%, 19.5%, 2.4%. All 39 presses needed.
+- `[VERIFIED same]` Costs: press count on the eight body sections 0.41 mean, 0.97 largest (v2 0.17, 0.44); route
+  events moved by 120 ms in the median to reach a beat; the simulator's own search still finds hold-only presses on
+  these pieces (10, against 5 on v2's), which is a statement about the search's route, not the builder's.
+- `[VERIFIED 2026-12-20 scripts/wb_v3_report.py join]` Pixelland 0 to 33 s from eight pieces, no flat stand-in:
+  340 objects, replayed from the file past the goal with 35 four-tick taps (34 on beats), playable (sm) in the
+  simulator, 0 hold-only presses, 0 taps under 17 ticks, `passes_playtest_checks` true; not played.
+- `[ASSUMPTION]` That presses on detected beats feel on the music. The alignment is by construction; sonora's
+  beats lag true onsets by about 18 ms. Test: the developer plays previews A (v2) and B (v3).
+
+### 2.39 Real cube sections written as structures and drawn again from the words alone (2026-12-20, TASK-015)
+
+Question: §2.37 and §2.38 drew a few shapes by hand; the s7 grid draws lumps. Does a short list of named structures
+keep what a rated cube section asks of the player? No training. Full account: LEARNED_DESIGN_PLAN §21. Files:
+`.agent-workflow/deliverables/TASK-015/`.
+
+- `[VERIFIED 2026-12-20 scripts/cube_struct_eval.py study]` 182 training sections, the original's presses replayed on
+  the rebuilt section: a plain 30-unit grid keeps 140, a plain 15-unit grid 159, a 30-unit grid with every offset over
+  one unit written 182, for 5% more words.
+- `[VERIFIED 2026-12-20 scripts/cube_struct_eval.py val, frozen before]` 457 standard held-out sections: the same
+  route survives on 444 (97.2%; easy 94.9, normal 99.0, hard 96.9), 4-tick taps on 442 of 447, solid overlap 0.996,
+  hazard match 0.9997. Every bar met. 453 sections at other speeds, sizes or gravity: 442 (97.6%).
+- `[VERIFIED same, diagnosis afterwards]` The 13 failures: six dropped offsets of one unit or less, five edges drawn
+  together, one entry height below the ground, one most likely its rounded entry height. A one-unit change can decide
+  a route: overlap of 0.98 says nothing about survival.
+- `[VERIFIED 2026-12-20 scripts/cube_struct_audit.py duplicates]` 164 of 7,644 training sections are near-copies of, or
+  in one family with, validation sections although no creator is shared; the largest family are remakes of the game's
+  first levels. A creator split alone does not keep copies apart.
+- `[VERIFIED 2026-12-20 dataset_audit.json]` Easy, normal and hard levels do not differ by section: 1.04, 1.04 and 1.05
+  required presses a second in the median.
+- `[ASSUMPTION]` That a model can write such lists. Test: TASK-016, after an independent review of this step.
+
+### 2.40 Structural Cube sequence model (2026-12-21, TASK-016)
+
+The [evaluation](../.agent-workflow/deliverables/TASK-016/lm_eval_summary.md) shows better prediction with larger training subsets and intact context. Raw active short-tap Cube yield was 7/36 versus 1/36 for the n-gram and 9/36 with altered history. Of 12 Normal samples only one combined basic success, a 17-tick minimum and game-checked IDs. Separate predictive improvement from reliable route generation. No player test or GPU run.
+
+- `[VERIFIED 2026-12-21 scripts/cube_struct_lm_eval.py score]` On 456 held-out standard sections, negative log probability a word: 1.369 (100% of the data), 1.490 (50%), 1.708 (25%) against 1.872 for the full n-gram; the full model is better in 97% of sections and in every band (95% intervals over whole levels above zero). The second half after its own first half: 1.364; after another section's: 1.745.
+- `[VERIFIED 2026-12-21 scripts/cube_struct_lm_eval.py audit]` 36 raw samples an arm, nothing filtered: route, a required press, 4-tick taps and a cube exit in 7 (model), 1 (n-gram), 9 (another section's history), 3 (temperature 1, no cut), 25 (real sections, same headers).
+- `[VERIFIED 2026-12-21 replay of the saved samples]` 23 of the 30 samples whose search stopped in the first 10% die within two blocks whatever the input; 11 put a solid where the player appears (real sections: 0). The model does not place its first structures against the spawn (LEARNED_DESIGN_PLAN §22.2).
+- `[ASSUMPTION]` Giving the model the support under the player's feet as context removes most of these failures. Test: the entry counts of §22.2 on fresh raw samples.
+
 ## 3. Reuse / fork / rebuild
 
 | Component | Decision | Source and licence | Why | Risks and mitigations |
@@ -1219,6 +1296,10 @@ Format: context · options · evidence · decision · revisit if.
 
 | Date | What | Command | Result |
 |---|---|---|---|
+| 2026-12-20 | Whole-block cube builder from stage-1 routes: reproduction, ten held-out sections, joined preview (TASK-013) | `scripts\wb_v2_eval.py repro`, `freeze`, `ten --at-most 3` (repeat); `scripts\wb_v2_report.py compare`, `join` | exact parity with HAG-60 (8/8); ten sections: 10/10 pass, press error 0.85 mean / 3.97 max (bars missed), presses on the song no better than chance, 5 hold-only presses; 33 s of Pixelland playable (sm) in the simulator, 4 hold-only presses. LEARNED_DESIGN_PLAN §19 |
+| 2026-12-20 | Whole-block builder v3: presses on real beats, short taps only (TASK-014) | `scripts\wb_v3_eval.py dev`, `freeze`, `run --at-most 3` (repeat); `scripts\wb_v3_report.py compare`, `join` | 10 of 10 held-out sections, 35 of 40 candidates; builder's route: 4-tick taps alive 10 of 10, hold-only 0, under 17 ticks 0; presses within 35 ms of a beat 84.6% (chance 13.8%), beat or half-beat 94.9% (27.7%); press-count error on the eight body sections 0.41 mean (v2 0.17); joined 33 s of Pixelland playable (sm) in the simulator, `passes_playtest_checks` true, not played | LEARNED_DESIGN_PLAN §20; §2.38 |
+| 2026-12-21 | Small NumPy model over the cube structure words, n-gram baseline, 25/50/100%, context test, raw generation (TASK-016) | `scripts\cube_struct_lm_eval.py cohort`, `tune`, `pilot`, `train --share 1.0 / 0.5 / 0.25`, `pick`, `freeze`, `score`, `sample`, `audit --minutes 60`, `copies`; `scripts\cube_struct_lm_report.py summary`, `sheets` | held-out 1.369 against 1.872 (n-gram); good raw samples 7/36 (model), 1/36 (n-gram), 9/36 (other history), 25/36 (real); 23 of 30 early failures die within two blocks; training 26-39 min a share, 0 GPU. LEARNED_DESIGN_PLAN §22 |
+| 2026-12-20 | Cube sections as structures: audit, grid study, held-out reconstruction (TASK-015) | `scripts\cube_struct_audit.py index`, `duplicates`, `clutter`; `scripts\cube_struct_eval.py types`, `study_routes`, `study`, `study_report`, `freeze`, `val`; `scripts\cube_struct_report.py extract`, `audit`, `summary`, `sheets` | 444 of 457 standard held-out sections keep their route, all bars met; 442 of 453 others; see §2.39; about 25 min of route searches for the study, 65 min for validation |
 | 2026-12-20 | Offline readability ranker against two rules (TASK-012) | `scripts\s7_readability_data.py --out runs\readability\v2 --per-family 60 --seed 20261219`; `s7_readability_ranker.py train ... --seed 0`; `s7_readability_compare.py diagnose`, `pool`, `compare` | synthetic pairs: ranker 97.5% / 98.5%, composite rule 93.6% / 93.6%; flat filler still beats 18-67% of drawn cube sections for the ranker alone; matched choices mixed, ship untested; see §2.36; data 8 min, training 2 min, pool 23 min, compare about 12 min |
 | 2026-12-15 | s7 pre-Kaggle hardening (TASK-004) | `scripts\export_pathgrid_data.py --max-levels 40 --cap-per-level 8`; `pytest tests/test_pathgrid_pipeline.py` | TR with any i-1 neighbour: steady 26% (was 91%); zero-press cube sections are about half of played cube sections and are now dropped; packed loader, wall-clock LR, AMP, final attribute pass tested. LEARNED_DESIGN_PLAN §11 |
 | 2026-12-15 | Two-stage s7 pipeline, local only (TASK-003) | `scripts\export_pathgrid_data.py --max-levels 200`, `pathgrid_roundtrip.py`, `pathgrid_cpu_bench.py` | 389 examples, 0 creator overlap, no IDs written; labels assembled back: cube 96.9% pass, ship 97.9%; NumPy chunk 1.9 s (8 steps). Not trained. LEARNED_DESIGN_PLAN §11 |

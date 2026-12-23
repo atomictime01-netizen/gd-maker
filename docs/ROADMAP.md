@@ -1,6 +1,10 @@
 # ROADMAP — plan and status
 
-**21 December 2026 · TASK-016.** Local structural training and five-arm evaluation completed. See [§22](LEARNED_DESIGN_PLAN.md#22-learning-cube-structures-on-the-cpu-task-016-2026-12-21). Keep TASK-017 on hold pending review of usable Normal yield and route failures. 23 of the 30 samples that failed early die within two blocks: the model ignores the spawn height (§22.2). TASK-012 still awaits human input.
+**On hold since 23 December 2026 (developer).** TASK-017 is approved (review 19) and the preview has not been played yet. To resume: play it with its `playtest_card.md`, then decide between a larger model and parking this direction. No new task and no GPU run before that.
+
+**23 December 2026 · TASK-017.** A 33 s Pixelland cube preview whose obstacles were all written by the trained structure model `lm_100` is ready for the developer to try: `artifacts/generated/pixelland_lm100_30s/` (start with `playtest_card.md`). Playable (sm) in the simulator, not played, sparse and not on the beat. See [§23](LEARNED_DESIGN_PLAN.md#23-a-joined-preview-drawn-by-the-structure-model-task-017-2026-12-23). Next: the developer's playtest beside `pixelland_wb_v3_30s`; no GPU run before that. TASK-012 is still `HUMAN_INPUT_REQUIRED`.
+
+**21 December 2026 · TASK-016.** Local structural training and five-arm evaluation completed. See [§22](LEARNED_DESIGN_PLAN.md#22-learning-cube-structures-on-the-cpu-task-016-2026-12-21). TASK-016B to 016E (Astra) tried to improve the model and kept the original weights (§22.4). 23 of the 30 samples that failed early die within two blocks: the model ignores the spawn height (§22.2). TASK-012 still awaits human input.
 
 Milestones are sequential gates (from `MASTER_PROMPT.md` §6). Don't start a milestone until the previous one passes, or until the developer accepts a documented shortfall.
 

@@ -1832,3 +1832,56 @@ The model writes the first structures without placing them against the spawn hei
 - The `real` arm writes the real sections through the model's vocabulary; real 11 holds a word seen only once in fit and became unreadable. Real sections are 25 good of 35 readable for that reason, not because the section is broken.
 - With another section's history the model wrote as many good sections as with its own (9 against 7): context helps prediction (1.364 against 1.745) but not yet generation.
 - The n-gram breaks early: 14 of its 29 unreadable samples break at the first word after the header or point before the first solid. It does not know where in the sentence it is.
+
+### 22.4 What was tried on this model afterwards (TASK-016B to 016E, 2026-12-21)
+
+Another agent (Astra) ran four CPU follow-ups on the frozen model; the records are [ASTRA_RUN.md](ASTRA_RUN.md) (016B), [016C](ASTRA_TASK_016C.md), [016D](ASTRA_TASK_016D.md) and [016E](ASTRA_TASK_016E.md). Their conclusions `[REPORTED those files]`: fine-tuning on the entry, on movement or on simulator feedback did not improve raw generation; choosing among several draws helps, but cannot rescue a request whose draws all fail; keep the original weights. TASK-017 below uses the original weights and best-of-16.
+
+## 23. A joined preview drawn by the structure model (TASK-017, 2026-12-23)
+
+**Result.** The first 33 s of Pixelland as a cube level in which every block, spike, pad and orb was written by `lm_100` (§22). All five sections found a candidate that passes every check, with no flat stand-in. The file replays past its goal, `passes_playtest_checks` is true in the simulator, and nobody has played it. It is sparse and not on the beat: 69% of the ride is on bare ground. `[VERIFIED 2026-12-23 scripts/cube_struct_lm_preview.py build; joined_report.json]`
+
+Files: `artifacts/generated/pixelland_lm100_30s/` (level, report, pictures, `playtest_card.md`), copied to `.agent-workflow/deliverables/TASK-017/`. No GPU, no training, wired into nothing.
+
+### 23.1 What the model did and what code did
+
+- **The model** wrote 16 candidates for each of five sections (temperature 1.0, top_p 0.95, fixed seeds). Every request was the same header (Normal, 1x, start on the ground, 50 blocks) with a local difficulty of low, mid, mid, mid, high.
+- **Code** threw away what failed, chose one candidate, moved it as a whole to its place in the song and left flat ground between sections. It added, moved and removed no obstacle; the report compares the written objects with the ones the words draw.
+- **A candidate must:** end and be readable; stay in its slot; hold no portal; have a way through; survive with every press as a 4-tick tap; leave a cube standing on the ground when the next section begins; need a press; have no hold-only press and no tap under 17 ticks (70.8 ms); and be no near-copy of a training section (TASK-015's rule).
+- **The choice** among those that pass: objects checked in the game first, then the most kinds of structure near the route, then floor heights, then required presses, then the lowest number.
+- The slot, the length asked for and the ways of finding a route were settled on other seeds before the script was hashed (`frozen_manifest.json`). The build ran once.
+
+### 23.2 Yield
+
+| Section | Song | Passing of 16 | Chosen | What it holds | Taps | Shared 8-word runs with the nearest training section |
+|---|---|---:|---:|---|---:|---:|
+| 0 | 2.1-8.3 s | 3 | 1 | long low platform, blocks and spikes overhead | 1 | 5% |
+| 1 | 8.3-14.5 s | 6 | 9 | orb over spikes, a deck, ten floating stones, a pad | 2 | 13% |
+| 2 | 14.5-20.7 s | 6 | 12 | three pairs of spikes on flat ground | 3 | 7% |
+| 3 | 20.7-26.9 s | 4 | 8 | six spikes on flat ground | 5 | 1% |
+| 4 | 26.9-33.2 s | 7 | 13 | platform, then rising stones over a spike floor | 5 | 26% |
+
+26 of 80 passed. Thrown away, by the first check failed: 20 no route, 10 a portal, 7 a tap under 17 ticks, 6 dead with 4-tick taps, 4 outside the slot, 2 never ended, 2 near-copies, 2 not standing at the end, 1 unreadable. The yield is not comparable with §22's 7 of 36: the request here is one easy header, and the checks differ.
+
+### 23.3 Next to the rule-built preview
+
+| | `pixelland_wb_v3_30s` (§20) | `pixelland_lm100_30s` |
+|---|---:|---:|
+| Objects (blocks) | 340 (281) | 113 (66) |
+| Required taps | 35 | 16 |
+| Tightest tap window (median) | 187.5 ms (304.2) | 79.2 ms (145.8) |
+| Taps within 35 ms of a beat (chance) | 97% (14%) | 12% (14%) |
+| Within 35 ms of a beat or half-beat (chance) | 100% (27%) | 31% (27%) |
+
+Both: alive with 4-tick taps, no hold-only press, no tap under 17 ticks. The model has no audio input; its taps meet the beat as often as chance.
+
+### 23.4 What the pictures show
+
+- **Much of what the model draws is not played.** The player stands on 7 of its 25 solid structures. In section 1 the route drops off the deck and runs on the ground under the floating stones: 7.2 s without a tap (from 9.7 s). Passing every check does not mean the drawn structure is used; Astra saw the same (016C, 016D).
+- **The empty ground is mostly the model's own.** It leaves 8 to 24 blocks before its first structure in the chosen sections; code adds 10 to 26 blocks of run-up (26 is the song's lead-in).
+- **Sections 2 and 3 are spikes on flat ground.** Every candidate of theirs with more structure either failed or used an object nobody has checked in the game; the choice rule puts checked objects first. Section 2's candidate 15 had ten pillars, nine taps and six heights, but used object 39; it also shares a run of 78 words, nearly half of what it holds, with one training section.
+- **Section 4 is the best one and the closest to a source:** 26% of its 8-word runs and a run of 37 words are shared with level 159932 section 13, which has the same rising stones over spikes. The near-copy rule does not flag it.
+
+### 23.5 For the next step `[ASSUMPTION: untested]`
+
+The cheapest gains need no training: count how much of the drawn structure the route uses, and prefer candidates where it is high; check object 39 in the game, which opens the richer candidates. Whether a larger model is worth GPU time should wait for the developer's playtest.

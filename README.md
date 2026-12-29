@@ -219,6 +219,6 @@ Want to help build any of those? Check [CONTRIBUTING.md](CONTRIBUTING.md)!
 - **Never upload copied/generated levels to Geometry Dash servers** (especially Copy Mode outputs, which assemble other creators' sections).
 - **Never commit or redistribute** raw datasets (`data/`), decoded third-party levels, or copyrighted audio files.
 - **Third-party code & attributions:** The vendored codec and object tables in `gdmaker/vendor/gdlevelgen/` come from [gd-levelgen](https://github.com/kholkink/gd-levelgen) (MIT). Full attributions and non-commercial notes (e.g., sonora's Essentia models under CC BY-NC-SA 4.0) are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
-- **Project Licence:** See [LICENSE](LICENSE). *(Note for contributors: `LICENSE` is currently set to All Rights Reserved while the repository owner finalizes the open-source license choice.)*
+- **Project License:** Licensed under the [MIT License](LICENSE). Nothing in this license grants rights in third-party datasets, creator levels, song audio, or RobTop Games' Geometry Dash assets.
 
 Geometry Dash belongs to RobTop Games. This project is independent and not affiliated with or endorsed by RobTop Games.

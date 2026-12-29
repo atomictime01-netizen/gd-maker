@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>gd-maker — AI Geometry Dash Level Generation Research</title>
+  <meta name="description" content="Open-source Python + 240 Hz C++ research platform for music-driven, simulator-verified Geometry Dash level generation." />
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-elev: #0e1525;
+      --bg-card: #121b2f;
+      --bg-card-hover: #17233d;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.35);
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.22);
+      --gold: #facc15;
+      --emerald: #34d399;
+      --coral: #fb7185;
+      --violet: #a78bfa;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Ambient grid backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: -2;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      top: -220px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1100px;
+      height: 520px;
+      background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.14), rgba(167, 139, 250, 0.06) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 11, 20, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-size: 1.12rem;
+      color: #fff;
+      text-decoration: none !important;
+    }
+    .brand-cube {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, var(--cyan), #2563eb);
+      border: 2px solid #bae6fd;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 18px var(--cyan-glow);
+      font-size: 13px;
+      font-weight: 900;
+      color: #070b14;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+    .nav-links a { color: var(--text-muted); transition: color 0.15s; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
+      text-decoration: none !important;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      color: #fff;
+      box-shadow: 0 6px 24px rgba(37, 99, 235, 0.35);
+    }
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
+    .btn-sm { padding: 7px 13px; font-size: 0.84rem; border-radius: 8px; }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      position: relative;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #bae6fd;
+    }
+    .pill.gold { background: rgba(250, 204, 21, 0.1); border-color: rgba(250, 204, 21, 0.3); color: #fef08a; }
+    .pill.emerald { background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.3); color: #a7f3d0; }
+    .pill.coral { background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.32); color: #fecdd3; }
+    .pill.violet { background: rgba(167, 139, 250, 0.1); border-color: rgba(167, 139, 250, 0.32); color: #ddd6fe; }
+
+    h1 {
+      font-size: clamp(2.15rem, 4.6vw, 3.55rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-weight: 850;
+      max-width: 820px;
+      margin-bottom: 18px;
+      color: #fff;
+    }
+    h1 span.accent {
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #facc15);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      font-size: 1.12rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin-bottom: 28px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 44px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(18, 27, 47, 0.92), rgba(14, 21, 37, 0.92));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+    .kpi-val {
+      font-size: 1.95rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+      line-height: 1.15;
+    }
+    .kpi-val.cyan { color: var(--cyan); }
+    .kpi-val.emerald { color: var(--emerald); }
+    .kpi-val.gold { color: var(--gold); }
+    .kpi-val.violet { color: var(--violet); }
+    .kpi-label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+    .kpi-note {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+      font-family: var(--mono);
+    }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+      border-top: 1px solid var(--border);
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .sec-kicker {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    h2 {
+      font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+      letter-spacing: -0.025em;
+      color: #fff;
+      line-height: 1.2;
+    }
+    .sec-desc {
+      color: var(--text-muted);
+      max-width: 720px;
+      margin-top: 8px;
+      font-size: 0.98rem;
+    }
+
+    /* Gallery */
+    .gallery-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn:hover { color: #fff; border-color: var(--border-strong); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.16);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.cyan { background: var(--cyan); }
+    .dot.emerald { background: var(--emerald); }
+    .dot.gold { background: var(--gold); }
+    .dot.coral { background: var(--coral); }
+
+    .gallery-stage {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .stage-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      background: rgba(7, 11, 20, 0.55);
+      border-bottom: 1px solid var(--border);
+    }
+    .stage-title {
+      font-weight: 700;
+      color: #fff;
+      font-size: 0.98rem;
+    }
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toggle-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .toggle-opt {
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toggle-opt.active { background: var(--cyan); color: #070b14; }
+    .toggle-opt:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .stage-img-wrap {
+      background: #f6f5f0;
+      padding: 16px;
+      overflow-x: auto;
+      cursor: zoom-in;
+      position: relative;
+      text-align: center;
+    }
+    .stage-img-wrap img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 6px;
+    }
+    .zoom-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 16px;
+      background: rgba(7, 11, 20, 0.78);
+      color: #e2e8f0;
+      font-size: 0.74rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      font-family: var(--mono);
+    }
+    .stage-meta {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+      padding: 20px 22px;
+      border-top: 1px solid var(--border);
+    }
+    .stage-summary { font-size: 0.94rem; color: var(--text); }
+    .stage-summary p { margin-bottom: 10px; }
+    .callout-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .mini-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .mini-stat {
+      background: rgba(7, 11, 20, 0.5);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .mini-stat .k { font-size: 0.73rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+    .mini-stat .v { font-size: 1rem; font-weight: 700; color: #fff; font-family: var(--mono); margin-top: 2px; }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .card h3 {
+      font-size: 1.04rem;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .card .sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .bar-item .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .bar-item .bar-name { color: var(--text); font-weight: 500; }
+    .bar-item .bar-val { font-family: var(--mono); color: #fff; font-weight: 700; white-space: nowrap; }
+    .bar-track {
+      height: 10px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+    .bar-fill.cyan { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+    .bar-fill.emerald { background: linear-gradient(90deg, #059669, #34d399); }
+    .bar-fill.coral { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .bar-fill.gold { background: linear-gradient(90deg, #d97706, #facc15); }
+    .bar-fill.violet { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+    .bar-fill.slate { background: linear-gradient(90deg, #475569, #64748b); }
+    .chart-footnote {
+      margin-top: 14px;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    /* Interactive Physics Lab */
+    .lab-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .lab-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 22px;
+      background: rgba(7, 11, 20, 0.55);
+      border-bottom: 1px solid var(--border);
+    }
+    .lab-canvas-wrap {
+      position: relative;
+      background: #060a13;
+    }
+    #physicsCanvas {
+      width: 100%;
+      height: 270px;
+      display: block;
+    }
+    .lab-bottom {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 18px;
+      padding: 18px 22px;
+      border-top: 1px solid var(--border);
+      align-items: center;
+    }
+    .lab-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    /* Timeline Explorer */
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .tl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tl-step {
+      text-align: left;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .tl-step:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
+    .tl-step.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+    .tl-step .tl-title { font-weight: 700; font-size: 0.93rem; color: #fff; }
+    .tl-step .tl-sub { font-size: 0.79rem; color: var(--text-muted); margin-top: 2px; }
+    .tl-detail {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 24px;
+      position: sticky;
+      top: 84px;
+    }
+    .tl-detail h3 { font-size: 1.25rem; color: #fff; margin: 10px 0 8px; }
+    .tl-detail p { color: var(--text-muted); font-size: 0.94rem; margin-bottom: 14px; }
+    .code-chip {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: rgba(7, 11, 20, 0.7);
+      border: 1px solid var(--border);
+      color: #bae6fd;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin: 2px 4px 2px 0;
+    }
+    .lesson-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(250, 204, 21, 0.08);
+      border: 1px solid rgba(250, 204, 21, 0.28);
+      font-size: 0.88rem;
+      color: #fef9c3;
+    }
+
+    /* Roadmap 4-Step Cards */
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .rm-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rm-num {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .rm-card h3 { font-size: 1.03rem; color: #fff; line-height: 1.3; }
+    .rm-card p { font-size: 0.87rem; color: var(--text-muted); }
+    .rm-bar {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--emerald);
+    }
+
+    /* Contribute Grid */
+    .contrib-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .contrib-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+    .contrib-card h3 { font-size: 1.02rem; color: #fff; margin-bottom: 8px; }
+    .contrib-card ul {
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 0.89rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .contrib-card li strong { color: var(--text); }
+
+    pre.cmd {
+      background: #060a13;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+      margin-top: 12px;
+      line-height: 1.55;
+    }
+
+    /* Architecture SVG Diagram */
+    .arch-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 7, 15, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 10px;
+      background: #f6f5f0;
+      padding: 10px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.65);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 38px 0 56px;
+      color: var(--text-dim);
+      font-size: 0.85rem;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid, .roadmap-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+      .stage-meta, .lab-bottom, .timeline-grid, .contrib-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid, .roadmap-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-cube">GD</span>
+        <span>gd-maker</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#gallery">Generated Levels</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#physics-lab">240 Hz Lab</a>
+        <a href="#timeline">Research Trail</a>
+        <a href="#roadmap">Next-Gen Plan</a>
+        <a href="#contribute">Contribute</a>
+      </nav>
+      <a class="btn btn-secondary btn-sm" href="https://github.com/atomictime01-netizen/gd-maker" target="_blank" rel="noopener">
+        GitHub Repo ↗
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero" style="border-top:none;">
+      <div class="container">
+        <div class="badge-row">
+          <span class="pill">Open-Source Research Platform</span>
+          <span class="pill emerald">Checkpoint: TASK-017 · 418 Tests Passing</span>
+          <span class="pill gold">GD 2.2091 Verified · 240 Hz C++ Sim</span>
+        </div>
+        <h1>A song goes in, a <span class="accent">simulator-verified Geometry Dash level</span> comes out.</h1>
+        <p class="hero-sub">
+          <strong>gd-maker</strong> is an open-source Python + C++ research platform exploring how AI can learn real Geometry Dash level design from 45,647 rated levels — with a 240 Hz physics verifier, 4-tick human tap-window checks, a 97.2%-faithful structural token language, and a pure-NumPy causal Transformer ready to scale on GPU.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#gallery">Inspect Generated Levels ↓</a>
+          <a class="btn btn-secondary" href="#roadmap">Next-Gen GPU + DPO Roadmap</a>
+          <a class="btn btn-secondary" href="https://github.com/atomictime01-netizen/gd-maker" target="_blank" rel="noopener">Browse Code on GitHub ↗</a>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val cyan">45,647</div>
+            <div class="kpi-label">Rated GD levels analyzed</div>
+            <div class="kpi-note">8,554 audited Cube sections · 0 creator leak</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val emerald">97.2%</div>
+            <div class="kpi-label">Held-out structural fidelity</div>
+            <div class="kpi-note">cube_struct.py (g30_fine1) · 99.97% hazard F1</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val gold">3.93 ppl</div>
+            <div class="kpi-label">780k CPU Transformer</div>
+            <div class="kpi-note">Beats n-gram (6.50) on 96.9% of unseen levels</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-val violet">240 Hz</div>
+            <div class="kpi-label">C++ physics + 4-tick gate</div>
+            <div class="kpi-note">≥ 70.8 ms windows · 0 hold-only traps · 418 tests</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GENERATED LEVEL GALLERY -->
+    <section id="gallery">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Visual Evidence · 100% Generated Outputs</div>
+            <h2>Side-by-Side Level Visuals</h2>
+            <p class="sec-desc">
+              Every image below is 100% generated by <code>gd-maker</code> (zero copyrighted creator levels). Compare how each architecture actually draws geometry — from early pixel-grid confetti to beat-anchored blocks to our pure structural AI model.
+            </p>
+          </div>
+        </div>
+
+        <div class="gallery-tabs" role="tablist">
+          <button class="tab-btn active" data-gallery="lm100">
+            <span class="dot cyan"></span> Structural AI · lm_100 (TASK-017)
+          </button>
+          <button class="tab-btn" data-gallery="wbv3">
+            <span class="dot emerald"></span> Beat-Anchored · whole_block_v3
+          </button>
+          <button class="tab-btn" data-gallery="flow">
+            <span class="dot gold"></span> Procedural · Flow (Cube + Ship)
+          </button>
+          <button class="tab-btn" data-gallery="s7">
+            <span class="dot coral"></span> Archived Failure · s7 Pixel-Grid
+          </button>
+        </div>
+
+        <div class="gallery-stage">
+          <div class="stage-bar">
+            <div class="stage-title" id="stageTitle">Structural AI · lm_100 (33.2 s Pixelland Cube Preview)</div>
+            <div class="stage-controls">
+              <div class="toggle-group">
+                <button class="toggle-opt active" id="modeAnnotated">Annotated Path</button>
+                <button class="toggle-opt" id="modeClean">Clean Geometry</button>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btnZoom">Full Zoom ⤢</button>
+            </div>
+          </div>
+
+          <div class="stage-img-wrap" id="stageImgWrap" title="Click to inspect full resolution">
+            <img id="stageImg" src="assets/lm100_annotated.png" alt="Generated Geometry Dash level preview" />
+            <span class="zoom-hint">Click image to zoom</span>
+          </div>
+
+          <div class="stage-meta">
+            <div class="stage-summary" id="stageSummary"></div>
+            <div class="mini-stat-grid" id="stageStats"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">System Design</div>
+            <h2>End-to-End Pipeline Architecture</h2>
+            <p class="sec-desc">
+              Every generator track shares the same lossless <code>LevelIR</code>, 240 Hz C++ simulator bridge, 4-tick human-playability gate, and native GD <code>2.2091</code> <code>.gdlvl</code> exporter.
+            </p>
+          </div>
+        </div>
+
+        <div class="arch-wrap">
+          <svg viewBox="0 0 1080 315" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="gd-maker system pipeline diagram">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrowCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+              </marker>
+            </defs>
+
+            <!-- Stage 1 -->
+            <rect x="14" y="24" width="205" height="218" rx="12" fill="#0d1526" stroke="rgba(148,163,184,0.22)" />
+            <text x="28" y="48" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="700">1. MUSIC &amp; PLAN</text>
+            <rect x="28" y="64" width="177" height="44" rx="8" fill="#16223a" stroke="rgba(56,189,248,0.3)" />
+            <text x="116" y="84" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Audio (.mp3 / .wav)</text>
+            <text x="116" y="100" text-anchor="middle" fill="#94a3b8" font-size="10.5">sonora / librosa beats</text>
+
+            <rect x="28" y="124" width="177" height="44" rx="8" fill="#16223a" stroke="rgba(148,163,184,0.2)" />
+            <text x="116" y="144" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">gdmaker.music</text>
+            <text x="116" y="160" text-anchor="middle" fill="#94a3b8" font-size="10.5">MusicTimeline + onsets</text>
+
+            <rect x="28" y="184" width="177" height="44" rx="8" fill="#16223a" stroke="rgba(148,163,184,0.2)" />
+            <text x="116" y="204" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">gdmaker.plan</text>
+            <text x="116" y="220" text-anchor="middle" fill="#94a3b8" font-size="10.5">Modes, drops, beat grid</text>
+
+            <line x1="116" y1="108" x2="116" y2="122" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrow)" />
+            <line x1="116" y1="168" x2="116" y2="182" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <!-- Stage 2 -->
+            <rect x="255" y="24" width="265" height="218" rx="12" fill="#0d1526" stroke="rgba(148,163,184,0.22)" />
+            <text x="270" y="48" fill="#a78bfa" font-size="11" font-family="monospace" font-weight="700">2. GENERATOR TRACKS</text>
+
+            <rect x="270" y="62" width="235" height="42" rx="8" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.4" />
+            <text x="282" y="80" fill="#fff" font-size="11.5" font-weight="700">⭐ Structural AI (Frontier)</text>
+            <text x="282" y="96" fill="#bae6fd" font-size="10">cube_struct.py + cube_struct_lm.py</text>
+
+            <rect x="270" y="112" width="235" height="36" rx="8" fill="#16223a" stroke="rgba(52,211,153,0.38)" />
+            <text x="282" y="128" fill="#fff" font-size="11" font-weight="700">Whole-Block v3 (Playtested)</text>
+            <text x="282" y="142" fill="#94a3b8" font-size="10">97.1% beat sync · 0 hold-only</text>
+
+            <rect x="270" y="156" width="235" height="36" rx="8" fill="#16223a" stroke="rgba(250,204,21,0.3)" />
+            <text x="282" y="172" fill="#fff" font-size="11" font-weight="700">Flow &amp; Trajectory (Procedural)</text>
+            <text x="282" y="186" fill="#94a3b8" font-size="10">gdmaker/generate/design &amp; trajectory</text>
+
+            <rect x="270" y="200" width="235" height="32" rx="8" fill="#16223a" stroke="rgba(148,163,184,0.22)" />
+            <text x="282" y="220" fill="#cbd5e1" font-size="11" font-weight="600">Copy Mode Fallback (tag: copy-c1)</text>
+
+            <!-- Stage 3 -->
+            <rect x="556" y="24" width="265" height="218" rx="12" fill="#0d1526" stroke="rgba(52,211,153,0.35)" />
+            <text x="572" y="48" fill="#34d399" font-size="11" font-family="monospace" font-weight="700">3. 240 HZ VERIFICATION GATE</text>
+
+            <rect x="572" y="64" width="233" height="44" rx="8" fill="#16223a" stroke="rgba(148,163,184,0.22)" />
+            <text x="688" y="84" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">gdmaker.ir (LevelIR)</text>
+            <text x="688" y="100" text-anchor="middle" fill="#94a3b8" font-size="10.5">Lossless codec + object allow-list</text>
+
+            <rect x="572" y="124" width="233" height="44" rx="8" fill="rgba(52,211,153,0.12)" stroke="#34d399" />
+            <text x="688" y="144" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">240 Hz C++ simcore</text>
+            <text x="688" y="160" text-anchor="middle" fill="#a7f3d0" font-size="10.5">Exact tick replay + route search</text>
+
+            <rect x="572" y="184" width="233" height="44" rx="8" fill="#16223a" stroke="rgba(250,204,21,0.38)" />
+            <text x="688" y="204" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Human-Playability Gate</text>
+            <text x="688" y="220" text-anchor="middle" fill="#fef08a" font-size="10.5">4-tick taps ≥ 70.8 ms · 0 hold-only</text>
+
+            <line x1="688" y1="108" x2="688" y2="122" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrow)" />
+            <line x1="688" y1="168" x2="688" y2="182" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <!-- Stage 4 -->
+            <rect x="857" y="24" width="208" height="218" rx="12" fill="#0d1526" stroke="rgba(148,163,184,0.22)" />
+            <text x="872" y="48" fill="#facc15" font-size="11" font-family="monospace" font-weight="700">4. EXPORT &amp; PLAY</text>
+
+            <rect x="872" y="76" width="178" height="58" rx="8" fill="#16223a" stroke="rgba(250,204,21,0.35)" />
+            <text x="961" y="99" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">.gdlvl + PNG + JSON</text>
+            <text x="961" y="117" text-anchor="middle" fill="#94a3b8" font-size="10.5">Reopened &amp; replayed from disk</text>
+
+            <rect x="872" y="158" width="178" height="58" rx="8" fill="rgba(250,204,21,0.12)" stroke="#facc15" />
+            <text x="961" y="181" text-anchor="middle" fill="#fff" font-size="12" font-weight="700">Geometry Dash 2.2091</text>
+            <text x="961" y="199" text-anchor="middle" fill="#fef08a" font-size="10.5">Local manual import only</text>
+
+            <line x1="961" y1="134" x2="961" y2="155" stroke="#38bdf8" stroke-width="1.6" marker-end="url(#arrow)" />
+
+            <!-- Connectors between stages -->
+            <line x1="219" y1="134" x2="253" y2="134" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="520" y1="134" x2="554" y2="134" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="821" y1="134" x2="855" y2="134" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)" />
+
+            <!-- Reject / DPO Feedback Loop -->
+            <path d="M 688 242 L 688 286 L 387 286 L 387 245" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrowCoral)" />
+            <rect x="442" y="272" width="194" height="26" rx="13" fill="#070b14" stroke="rgba(251,113,133,0.45)" />
+            <text x="539" y="289" text-anchor="middle" fill="#fecdd3" font-size="10.5" font-family="monospace">reject / resample / DPO reward</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS -->
+    <section id="benchmarks">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Empirical Measurements · Verified Numbers</div>
+            <h2>Why Structural Learning Works</h2>
+            <p class="sec-desc">
+              Every design decision in <code>TASK-015</code> and <code>TASK-016</code> was gated by creator-disjoint held-out validation before advancing.
+            </p>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <!-- Chart 1: Resolution study -->
+          <div class="card">
+            <h3>1. Grid Representation Study (TASK-015)</h3>
+            <p class="sub">Same-route survival when rated Cube sections are rebuilt purely from structural tokens (higher is better).</p>
+            <div class="bar-list">
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">Blind 30u block grid</span><span class="bar-val">73.3%</span></div>
+                <div class="bar-track"><div class="bar-fill coral" style="width:73.3%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">Blind 15u half-block grid</span><span class="bar-val">82.2%</span></div>
+                <div class="bar-track"><div class="bar-fill gold" style="width:82.2%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">30u + offsets &gt; 2u</span><span class="bar-val">96.7%</span></div>
+                <div class="bar-track"><div class="bar-fill cyan" style="width:96.7%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name"><strong>g30_fine1 (457 unseen val)</strong></span><span class="bar-val">97.2%</span></div>
+                <div class="bar-track"><div class="bar-fill emerald" style="width:97.2%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">g30_fine1 hazard 1:1 F1</span><span class="bar-val">99.97%</span></div>
+                <div class="bar-track"><div class="bar-fill emerald" style="width:99.97%"></div></div>
+              </div>
+            </div>
+            <div class="chart-footnote">
+              Takeaway: Blindly snapping to a 30-unit grid breaks 1 in 4 real levels. Writing rare fine offsets (&gt; 1u) costs only +5% tokens and preserves 444/457 unseen routes.
+            </div>
+          </div>
+
+          <!-- Chart 2: Scaling Curve -->
+          <div class="card">
+            <h3>2. Data Scaling Curve (TASK-016)</h3>
+            <p class="sub">Held-out perplexity on 456 unseen Cube sections across 780k-param CPU models (lower is better).</p>
+            <div class="bar-list">
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">Kneser-Ney n-gram (100%)</span><span class="bar-val">6.50 ppl</span></div>
+                <div class="bar-track"><div class="bar-fill slate" style="width:100%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">lm_25 (810 train sections)</span><span class="bar-val">5.52 ppl</span></div>
+                <div class="bar-track"><div class="bar-fill violet" style="width:84.9%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">lm_50 (1,621 train sections)</span><span class="bar-val">4.44 ppl</span></div>
+                <div class="bar-track"><div class="bar-fill cyan" style="width:68.3%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name"><strong>lm_100 (3,244 train sections)</strong></span><span class="bar-val">3.93 ppl</span></div>
+                <div class="bar-track"><div class="bar-fill emerald" style="width:60.5%"></div></div>
+              </div>
+            </div>
+            <div class="chart-footnote">
+              Beats the n-gram baseline on <strong>96.9%</strong> of unseen sections with zero plateau and human-level novelty (median 8-word Jaccard <code>0.10</code> vs unseen human <code>0.08</code>).
+            </div>
+          </div>
+
+          <!-- Chart 3: Context Ablations -->
+          <div class="card">
+            <h3>3. Context Ablation Check (TASK-016)</h3>
+            <p class="sub">Second-half negative log-likelihood on unseen sections (lower = stronger long-range structure).</p>
+            <div class="bar-list">
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name"><strong>Matched true history</strong></span><span class="bar-val">1.364 NLL</span></div>
+                <div class="bar-track"><div class="bar-fill emerald" style="width:78.2%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">Own history out-of-order</span><span class="bar-val">1.404 NLL</span></div>
+                <div class="bar-track"><div class="bar-fill cyan" style="width:80.5%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">Wrong difficulty header</span><span class="bar-val">1.479 NLL</span></div>
+                <div class="bar-track"><div class="bar-fill gold" style="width:84.8%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">No preceding context</span><span class="bar-val">1.495 NLL</span></div>
+                <div class="bar-track"><div class="bar-fill gold" style="width:85.7%"></div></div>
+              </div>
+              <div class="bar-item">
+                <div class="bar-top"><span class="bar-name">Another section's history</span><span class="bar-val">1.745 NLL</span></div>
+                <div class="bar-track"><div class="bar-fill coral" style="width:100%"></div></div>
+              </div>
+            </div>
+            <div class="chart-footnote">
+              Matched history beats another section's history on <strong>98.9%</strong> of sections and beats no-history on <strong>97.4%</strong> — proving genuine sequential structure learning.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE PHYSICS LAB -->
+    <section id="physics-lab">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Interactive Demo · Why Naive Simulators Lie</div>
+            <h2>240 Hz 4-Tick Tap Window Visualizer</h2>
+            <p class="sec-desc">
+              A plain BFS simulator marks a level <code>beatable: true</code> even when survival requires a 17 ms frame-perfect or held-button trick. Toggle between the two modes below — or press <strong>Space / Click</strong> to try jumping manually!
+            </p>
+          </div>
+        </div>
+
+        <div class="lab-card">
+          <div class="lab-top">
+            <div class="toggle-group">
+              <button class="toggle-opt active" id="labFair">gd-maker 4-Tick Gate (≥ 70.8 ms)</button>
+              <button class="toggle-opt" id="labTrap">Naive BFS Trap (17 ms Window)</button>
+            </div>
+            <div class="stage-controls">
+              <button class="btn btn-secondary btn-sm" id="labAutoToggle">Mode: Auto Replay</button>
+              <button class="btn btn-primary btn-sm" id="labJumpBtn">Jump (Space)</button>
+            </div>
+          </div>
+          <div class="lab-canvas-wrap">
+            <canvas id="physicsCanvas" width="1100" height="270"></canvas>
+          </div>
+          <div class="lab-bottom">
+            <div class="lab-legend">
+              <span class="legend-item"><span class="swatch" style="background:#34d399"></span> Valid 4-tick tap window</span>
+              <span class="legend-item"><span class="swatch" style="background:#fb7185"></span> Hazard / 17 ms trap</span>
+              <span class="legend-item"><span class="swatch" style="background:#facc15"></span> Beat tick</span>
+              <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span> Cube trajectory</span>
+            </div>
+            <div id="labVerdict" style="text-align:right; font-family:var(--mono); font-size:0.84rem; color:#a7f3d0;">
+              sim_playable: true · passes_playtest_checks: true (187 ms window)
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TIMELINE EXPLORER -->
+    <section id="timeline">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Full Research History</div>
+            <h2>What Worked, What Failed &amp; Why</h2>
+            <p class="sec-desc">
+              Click any milestone below to inspect the exact code modules, verified numbers, and hard-won lessons so contributors never repeat dead ends.
+            </p>
+          </div>
+        </div>
+
+        <div class="timeline-grid">
+          <div class="tl-list" id="tlList"></div>
+          <div class="tl-detail" id="tlDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEXT-GEN ROADMAP -->
+    <section id="roadmap">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Open-Source Gameplan</div>
+            <h2>The 4-Step Path to a Full AI Level Designer</h2>
+            <p class="sec-desc">
+              Everything is wired so contributors can skip straight past data wrangling and simulator building into beat-conditioned GPU scaling and simulator-rewarded RL.
+            </p>
+          </div>
+          <a class="btn btn-secondary btn-sm" href="https://github.com/atomictime01-netizen/gd-maker/blob/master/docs/OPEN_SOURCE_ROADMAP.md" target="_blank" rel="noopener">
+            Read Full Blueprint ↗
+          </a>
+        </div>
+
+        <div class="roadmap-grid">
+          <div class="rm-card">
+            <div class="rm-num">Step 01 · 0 GPU</div>
+            <h3>Beat-Conditioned Prompts</h3>
+            <p>Extract exact required-tap offsets from the 8,554 screened Cube sections using the 240 Hz simulator and prepend <code>&lt;taps=4,9,13,...&gt;</code> to <code>cube_struct.py</code> headers. Verify top ~15 object IDs (like ID 39) in GD.</p>
+            <div class="rm-bar">Goal: native music sync + richer object vocab</div>
+          </div>
+          <div class="rm-card">
+            <div class="rm-num">Step 02 · 1–2 GPU-h</div>
+            <h3>GPU Scale-Up SFT</h3>
+            <p>Scale from 780k CPU params to a <strong>15M–25M custom Transformer</strong> (cleanest local Windows inference) or <strong>Qwen2.5-0.5B/1.5B + Unsloth LoRA</strong> trained on the beat-conditioned structural corpus.</p>
+            <div class="rm-bar">Bar: raw good ≥ 45% · beat sync ≥ 60%</div>
+          </div>
+          <div class="rm-card">
+            <div class="rm-num">Step 03 · 1–2 GPU-h</div>
+            <h3>240 Hz Simulator DPO / GRPO</h3>
+            <p>Score 20k+ sampled sections with our human-playability rubric (4-tick taps ≥ 70.8 ms, beat alignment, structure utilization, low bare ground, anti-copy Jaccard) and run iterative DPO or online GRPO.</p>
+            <div class="rm-bar">Bar: raw good ≥ 70% · GD 2.2091 playtest</div>
+          </div>
+          <div class="rm-card">
+            <div class="rm-num">Step 04 · Multi-Mode</div>
+            <h3>Ship, Ball, UFO, Wave &amp; Speeds</h3>
+            <p>Reuse the exact same structural token + beat-conditioned SFT + DPO loop on the 131k Ship, 91k Ball, 88k UFO, 45k Robot, 34k Spider, and 30k Wave sections already indexed in the dataset.</p>
+            <div class="rm-bar">Bar: full multi-mode songs on unseen tracks</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTRIBUTE -->
+    <section id="contribute">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-kicker">Get Involved</div>
+            <h2>Quickstart &amp; Good First Contributions</h2>
+            <p class="sec-desc">
+              All 418 fast unit tests run locally with zero dataset downloads and zero GPU required.
+            </p>
+          </div>
+        </div>
+
+        <div class="contrib-grid">
+          <div class="contrib-card">
+            <h3>⚡ High-Impact Good First PRs</h3>
+            <ul>
+              <li><strong>Linux / Colab <code>simcore</code> build script:</strong> Add <code>scripts/build_simcore.sh</code> (<code>g++ -O3 -shared -fPIC</code>) to unlock live 240 Hz verification inside Linux CI, Colab, and Kaggle RL notebooks.</li>
+              <li><strong>Standalone <code>librosa</code> beat adapter:</strong> Let <code>gdmaker/music/</code> run without cloning the sibling <code>sonora</code> repo.</li>
+              <li><strong>Structure-utilization ranker:</strong> Reward candidates where the cube actually lands on drawn platforms (cures <code>TASK-017</code> section 1 with zero retraining).</li>
+              <li><strong>GD 2.2091 object calibration pack:</strong> In-game check the top ~15 structural object IDs (starting with ID <code>39</code>) to unlock richer generated sections immediately.</li>
+            </ul>
+          </div>
+          <div class="contrib-card">
+            <h3>🛠️ Run the Repo Locally (Windows)</h3>
+            <pre class="cmd">git clone https://github.com/atomictime01-netizen/gd-maker.git
+cd gd-maker
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install --no-deps -r requirements-lock.txt
+.venv\Scripts\python.exe -m pip install --no-deps -e .
+.venv\Scripts\python.exe scripts\fetch_external.py
+powershell -ExecutionPolicy Bypass -File scripts\build_simcore.ps1
+
+# Run all 418 fast unit tests (no dataset needed!)
+$env:PYTHONDONTWRITEBYTECODE = "1"
+.venv\Scripts\python.exe -m pytest -m "not slow" -q -p no:cacheprovider</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:#fff;">gd-maker</strong> · Open-Source Geometry Dash AI Level Generation Research<br />
+        Geometry Dash belongs to RobTop Games. Independent research project — never upload copied levels or redistribute third-party datasets/audio.
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/atomictime01-netizen/gd-maker/blob/master/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/atomictime01-netizen/gd-maker/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener">CONTRIBUTING</a>
+        <a href="https://github.com/atomictime01-netizen/gd-maker/blob/master/docs/OPEN_SOURCE_ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
+        <a href="https://github.com/atomictime01-netizen/gd-maker/blob/master/docs/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a>
+        <a href="https://github.com/atomictime01-netizen/gd-maker/blob/master/docs/LEARNED_DESIGN_PLAN.md" target="_blank" rel="noopener">Research Log</a>
+        <a href="https://github.com/atomictime01-netizen/gd-maker/blob/master/THIRD_PARTY.md" target="_blank" rel="noopener">Third Party</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-label="Full resolution preview">
+    <img id="lightboxImg" src="" alt="Zoomed level preview" />
+  </div>
+
+  <script>
+    /* ========= 1. GENERATED LEVEL GALLERY ========= */
+    const GALLERY = {
+      lm100: {
+        title: "Structural AI · lm_100 (33.2 s Pixelland Cube Preview, TASK-017)",
+        annotated: "assets/lm100_annotated.png",
+        clean: "assets/lm100_clean.png",
+        summary: `
+          <p><strong>100% AI-generated geometry:</strong> Every block, spike, yellow pad, and yellow orb across all 5 sections was generated by our tiny <code>780k</code>-parameter pure-NumPy causal Transformer (<code>lm_100.npz</code>) and rendered solely through frozen <code>cube_struct.py</code> — <strong>zero code-invented obstacles</strong> and zero unverified object IDs.</p>
+          <p><strong>What it got right:</strong> Look at Section 4 (bottom strip) — the model invented a classic <em>Polargeist</em>-style ascending staircase of floating stepping stones over a continuous spike bed. Section 1 combines an orb, elevated deck, and pad.</p>
+          <p><strong>Honest caveats:</strong> Because <code>lm_100</code> is tiny (CPU-trained, no audio input, SFT only), 69% of the ride is bare ground, Section 1's route drops underneath the floating blocks, and taps land on beats at random chance (12%). Scaling to GPU + beat prompts + DPO directly targets all three.</p>
+          <div class="callout-row">
+            <span class="pill emerald">0 Code Obstacles</span>
+            <span class="pill cyan">0 Hold-Only Traps</span>
+            <span class="pill gold">0 Unverified IDs</span>
+          </div>
+        `,
+        stats: [
+          ["Model Size", "780k params (CPU)"],
+          ["Required Taps", "16 (0 hold-only)"],
+          ["Tightest / Median", "79.2 / 145.8 ms"],
+          ["Beat Sync (≤35ms)", "12% (no audio input)"]
+        ]
+      },
+      wbv3: {
+        title: "Beat-Anchored Whole-Block Builder · whole_block_v3 (33.2 s Pixelland, TASK-014)",
+        annotated: "assets/wb_v3_annotated.png",
+        clean: "assets/wb_v3_clean.png",
+        summary: `
+          <p><strong>Playtested in Geometry Dash 2.2091:</strong> Built as a clean procedural baseline that anchors every jump directly to a musical beat or half-beat (grey/orange ticks below the ground line) and only keeps spikes that leave ≥ 10 ticks of margin on both sides of a 4-tick tap.</p>
+          <p><strong>Human verdict:</strong> Completed cleanly on the first playtest session — <em>"solid and synced to the beats, fun, but too simple and repetitive"</em> because only a couple of hand-coded platform shapes repeat throughout the track. That verdict motivated the pivot to learned structural design (<code>TASK-015</code>–<code>017</code>).</p>
+          <div class="callout-row">
+            <span class="pill emerald">97.1% On-Beat</span>
+            <span class="pill cyan">Completed in GD 2.2091</span>
+            <span class="pill gold">Playtest Baseline</span>
+          </div>
+        `,
+        stats: [
+          ["Objects", "340 (281 blocks)"],
+          ["Required Taps", "35 (0 hold-only)"],
+          ["Tightest / Median", "187.5 / 304.2 ms"],
+          ["Beat / Half-Beat", "97.1% / 100.0%"]
+        ]
+      },
+      flow: {
+        title: "Procedural Flow Composer · Cube + Ship Excerpt (Pixelland)",
+        annotated: "assets/flow_excerpt.png",
+        clean: null,
+        summary: `
+          <p><strong>Rule-based benchmark:</strong> Ranks candidate procedural Cube compositions per musical stretch, transitions cleanly into framed Ship corridors (orange path in the second strip), and repairs any failing timing window automatically.</p>
+          <p><strong>Why it stays in the repo:</strong> Flow established our structural quality benchmark — <strong>79–84%</strong> of top surfaces lie in standable runs of 3+ blocks, and the cube stands on elevated blocks half the time — exposing how badly earlier 2D pixel-grid neural nets (<code>s7</code>) degraded terrain coherence.</p>
+          <div class="callout-row">
+            <span class="pill gold">Cube + Ship Modes</span>
+            <span class="pill emerald">79–84% Standable Runs</span>
+          </div>
+        `,
+        stats: [
+          ["Modes", "Cube + Ship"],
+          ["Standable Runs (3+)", "79.0% of surfaces"],
+          ["Beat Sync", "131 / 223 taps"],
+          ["Generation Time", "~6 min / full song"]
+        ]
+      },
+      s7: {
+        title: "Archived Experiment · s7 Two-Stage Path + 2D Pixel Grid (TASK-010)",
+        annotated: "assets/s7_pixelgrid_excerpt.png",
+        clean: null,
+        summary: `
+          <p><strong>Why pixel-grid generation was archived:</strong> Trained on 19,113 Cube &amp; Ship sections on a Kaggle T4 GPU (0.67 GPU-h). While Stage 1 learned plausible jump trajectories, Stage 2's 2D cell-by-cell masked grid predicted <em>ragged floating lumps and quarter-block confetti</em> instead of continuous platforms or Ship corridors.</p>
+          <p><strong>Key lesson saved for open-source contributors:</strong> Even when the simulator marks a pixel-grid level <code>playable</code>, only <strong>2–16%</strong> of top surfaces are standable (vs 79–84% in designed levels) and 32–46% of taps fail 4-tick short-tap checks. Switching from 2D pixels to structural primitives (<code>cube_struct.py</code>) solved this cleanly.</p>
+          <div class="callout-row">
+            <span class="pill coral">Archived Dead End</span>
+            <span class="pill violet">0.67 GPU-h on Kaggle T4</span>
+          </div>
+        `,
+        stats: [
+          ["Standable Runs", "2.2–15.8% (ragged)"],
+          ["Ship Framed Rate", "0% (v2) / 14.6% (v1)"],
+          ["4-Tick Tap Fails", "32%–46% of taps"],
+          ["Lesson", "Use structural tokens"]
+        ]
+      }
+    };
+
+    let currentKey = "lm100";
+    let currentMode = "annotated";
+
+    const stageTitle = document.getElementById("stageTitle");
+    const stageImg = document.getElementById("stageImg");
+    const stageSummary = document.getElementById("stageSummary");
+    const stageStats = document.getElementById("stageStats");
+    const modeAnnotated = document.getElementById("modeAnnotated");
+    const modeClean = document.getElementById("modeClean");
+    const lightbox = document.getElementById("lightbox");
+    const lightboxImg = document.getElementById("lightboxImg");
+
+    function renderGallery() {
+      const item = GALLERY[currentKey];
+      stageTitle.textContent = item.title;
+      const hasClean = Boolean(item.clean);
+      modeClean.disabled = !hasClean;
+      if (!hasClean) currentMode = "annotated";
+
+      modeAnnotated.classList.toggle("active", currentMode === "annotated");
+      modeClean.classList.toggle("active", currentMode === "clean");
+      stageImg.src = currentMode === "clean" && item.clean ? item.clean : item.annotated;
+      stageSummary.innerHTML = item.summary;
+      stageStats.innerHTML = item.stats.map(([k, v]) => `
+        <div class="mini-stat"><div class="k">${k}</div><div class="v">${v}</div></div>
+      `).join("");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentKey = btn.dataset.gallery;
+        renderGallery();
+      });
+    });
+    modeAnnotated.addEventListener("click", () => { currentMode = "annotated"; renderGallery(); });
+    modeClean.addEventListener("click", () => { if (!modeClean.disabled) { currentMode = "clean"; renderGallery(); } });
+
+    function openZoom() {
+      lightboxImg.src = stageImg.src;
+      lightbox.classList.add("open");
+    }
+    document.getElementById("stageImgWrap").addEventListener("click", openZoom);
+    document.getElementById("btnZoom").addEventListener("click", openZoom);
+    lightbox.addEventListener("click", () => lightbox.classList.remove("open"));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") lightbox.classList.remove("open"); });
+    renderGallery();
+
+    /* ========= 2. TIMELINE EXPLORER ========= */
+    const TIMELINE = [
+      {
+        id: "m0-m3",
+        tag: "Foundation · Passed",
+        pillClass: "emerald",
+        title: "M0–M3: Codec, 240 Hz C++ Sim & Music Sync",
+        sub: "Lossless LevelIR, native .gdlvl export, 8/8 validator parity",
+        body: "Built the core engine targeting Geometry Dash 2.2091: lossless IR round-tripping 1,000 real levels (29.1M objects, 0 errors), locally compiled 240 Hz C++ simulator bridge, and beat-aligned music integration. The validator matched human playtests 8/8 on possible vs impossible test levels, and M3 tracks were verified musical and playable in-game.",
+        files: ["gdmaker/ir/", "gdmaker/sim.py", "gdmaker/validate.py", "gdmaker/export/gdlvl.py", "gdmaker/sync.py"],
+        lesson: "A fast, faithful 240 Hz simulator + native .gdlvl exporter is the single highest-leverage investment in the entire project."
+      },
+      {
+        id: "run-r",
+        tag: "Archived Dead End",
+        pillClass: "coral",
+        title: "Run R: Raw Coordinate Section LM",
+        sub: "11.5% playable in sm — stopped by pre-registered stop rule",
+        body: "Trained a neural sequence model on raw per-object section coordinates on Kaggle GPU (70 min training after 31 h queue). All 192 evaluation samples were syntactically well-formed, yet only 11.5% were beatable with a press (bar: 30%) and only 9.1% hit requested beats. Training on half the data scored identically — proving representation, not data size, was the bottleneck.",
+        files: ["gdmaker/generate/section_tokens.py", "kaggle/m5r_section_model.py"],
+        lesson: "Raw per-object coordinate streams waste tokens drawing individual bricks and fail to learn jump-arc geometry."
+      },
+      {
+        id: "copy-c1",
+        tag: "Frozen Fallback",
+        pillClass: "gold",
+        title: "Copy Mode (tag: copy-c1)",
+        sub: "Assembles real rated sections onto song beats",
+        body: "Indexed thousands of real Cube, Ship, Ball, UFO, Wave, and Robot sections from 45,647 rated levels and aligned their required presses to a song's important beats (one source level per piece). Passes all simulator checks across 5 test tracks and remains untouched as a safe fallback — though outputs are strictly local-only and never uploaded.",
+        files: ["gdmaker/generate/copy.py", "configs/generate_copy_c1.json", "scripts/build_copy_index.py"],
+        lesson: "Great as a pipeline fallback and benchmark, but copying real sections cannot deliver original, creative generation."
+      },
+      {
+        id: "flow",
+        tag: "Benchmark",
+        pillClass: "gold",
+        title: "Trajectory, Design & Flow Composers",
+        sub: "Procedural Cube + Ship layouts with beat-guided pads & orbs",
+        body: "Built trajectory-first builders and the procedural Flow composer (gdmaker/generate/design/). Produces clean, readable whole-block terrain (79–84% standable surfaces) and smooth Cube-to-Ship transitions, but hand-written rules naturally feel repetitive compared to creative human-designed GD levels.",
+        files: ["gdmaker/generate/design/", "gdmaker/generate/trajectory/", "scripts/generate_level.py"],
+        lesson: "Handcrafted rules guarantee clean geometry and beat sync, but real variety must be learned from the 45,647-level corpus."
+      },
+      {
+        id: "s7",
+        tag: "Archived · 0.67 GPU-h",
+        pillClass: "coral",
+        title: "s7 Two-Stage Path + 2D Pixel Grid (TASK-001 – 011)",
+        sub: "Exposed naive BFS traps & pixel-grid fragmentation",
+        body: "Trained a two-stage model (Stage 1 path + Stage 2 masked 2D grid) on 19,113 Cube/Ship sections on Kaggle T4. While full songs passed the simulator, visual inspection and in-game playtesting exposed two critical bugs: (1) Stage 2 drew floating lumps (2–16% standable surfaces) and (2) plain BFS approved 17 ms & 29 ms hold-only traps that instantly killed human players.",
+        files: ["gdmaker/learned/pathgrid.py", "gdmaker/learned/infer_v2.py", "scripts/s7_tap_windows.py"],
+        lesson: "Never trust plain BFS beatable: bool — always validate 4-tick normal tap windows (≥ 70.8 ms) and zero hold-only presses."
+      },
+      {
+        id: "wb-v3",
+        tag: "Playtested Baseline",
+        pillClass: "emerald",
+        title: "Beat-Anchored Whole-Block Builder (TASK-013 – 014)",
+        sub: "97.1% beat sync, 0 hold-only, completed cleanly in GD 2.2091",
+        body: "Built whole_block_v2 and whole_block_v3 to anchor every jump to a real beat or half-beat and verify every tap with ≥ 10 ticks of margin on both sides. The 33.2 s Pixelland preview achieved 97.1% beat sync (100% half-beat), 0 hold-only presses, and was completed cleanly in Geometry Dash — confirming our 4-tick gate feels genuinely fair in-game.",
+        files: ["gdmaker/learned/whole_block_v3.py", "scripts/wb_v3_report.py"],
+        lesson: "Proved our 4-tick tap gate + beat anchoring feels solid in Geometry Dash — leaving learned structural variety as the final puzzle piece."
+      },
+      {
+        id: "cube-struct",
+        tag: "⭐ Active Frontier",
+        pillClass: "cyan",
+        title: "Structural Tokens + Pure-NumPy LM (TASK-015 – 017)",
+        sub: "97.2% held-out route fidelity · 780k CPU LM · playable AI preview",
+        body: "Audited 8,554 Easy/Normal/Hard Cube sections (quarantining 164 cross-split near-duplicates) and froze cube_struct.py (g30_fine1), reconstructing 444/457 unseen sections with 97.2% exact route survival and 99.97% hazard F1. A tiny 780k-parameter pure-NumPy causal Transformer beat the n-gram baseline on 96.9% of unseen sections (3.93 vs 6.50 ppl) and generated a full playable 33.2 s Pixelland preview with 0 code-invented obstacles.",
+        files: ["gdmaker/learned/cube_struct.py", "gdmaker/learned/cube_struct_lm.py", "scripts/cube_struct_lm_preview.py"],
+        lesson: "The representation works! Ready for open-source contributors to add <taps=...> beat prompts, scale on GPU, and apply simulator-rewarded DPO/GRPO."
+      }
+    ];
+
+    let activeTl = "cube-struct";
+    const tlList = document.getElementById("tlList");
+    const tlDetail = document.getElementById("tlDetail");
+
+    function renderTimeline() {
+      tlList.innerHTML = TIMELINE.map(t => `
+        <button class="tl-step ${t.id === activeTl ? "active" : ""}" data-tl="${t.id}">
+          <div>
+            <div class="tl-title">${t.title}</div>
+            <div class="tl-sub">${t.sub}</div>
+          </div>
+          <span class="pill ${t.pillClass}" style="white-space:nowrap;">${t.tag}</span>
+        </button>
+      `).join("");
+
+      const cur = TIMELINE.find(t => t.id === activeTl);
+      tlDetail.innerHTML = `
+        <span class="pill ${cur.pillClass}">${cur.tag}</span>
+        <h3>${cur.title}</h3>
+        <p>${cur.body}</p>
+        <div style="margin-bottom:8px; font-size:0.78rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em;">Key Modules</div>
+        <div>${cur.files.map(f => `<span class="code-chip">${f}</span>`).join("")}</div>
+        <div class="lesson-box"><strong>Key Takeaway:</strong> ${cur.lesson}</div>
+      `;
+
+      tlList.querySelectorAll(".tl-step").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeTl = btn.dataset.tl;
+          renderTimeline();
+        });
+      });
+    }
+    renderTimeline();
+
+    /* ========= 3. INTERACTIVE 240 HZ PHYSICS LAB ========= */
+    const canvas = document.getElementById("physicsCanvas");
+    const ctx = canvas.getContext("2d");
+    const labFairBtn = document.getElementById("labFair");
+    const labTrapBtn = document.getElementById("labTrap");
+    const labAutoBtn = document.getElementById("labAutoToggle");
+    const labJumpBtn = document.getElementById("labJumpBtn");
+    const labVerdict = document.getElementById("labVerdict");
+
+    let labMode = "fair"; // "fair" | "trap"
+    let autoPlay = true;
+    const W = canvas.width;
+    const H = canvas.height;
+    const GROUND_Y = 216;
+    const BLOCK = 36;
+    const SPEED = 310; // px/s
+
+    const SCENES = {
+      fair: {
+        verdict: "sim_playable: true · passes_playtest_checks: true (tightest window: 187 ms · 0 hold-only)",
+        verdictColor: "#a7f3d0",
+        beats: [185, 365, 545, 725, 905],
+        windows: [
+          { x: 162, w: 54, label: "187 ms" },
+          { x: 344, w: 56, label: "195 ms" },
+          { x: 525, w: 52, label: "180 ms" },
+          { x: 705, w: 60, label: "208 ms" }
+        ],
+        blocks: [
+          { x: 250, y: GROUND_Y - BLOCK, w: BLOCK * 2, h: BLOCK },
+          { x: 610, y: GROUND_Y - BLOCK, w: BLOCK * 2, h: BLOCK },
+          { x: 682, y: GROUND_Y - BLOCK * 2, w: BLOCK * 2, h: BLOCK * 2 }
+        ],
+        spikes: [
+          { x: 214, y: GROUND_Y },
+          { x: 398, y: GROUND_Y },
+          { x: 434, y: GROUND_Y },
+          { x: 574, y: GROUND_Y },
+          { x: 800, y: GROUND_Y }
+        ],
+        autoJumps: [185, 368, 548, 725]
+      },
+      trap: {
+        verdict: "sim_playable: true (BFS) · passes_playtest_checks: FALSE (17 ms & 29 ms traps!)",
+        verdictColor: "#fecdd3",
+        beats: [185, 365, 545, 725, 905],
+        windows: [
+          { x: 212, w: 9, label: "17 ms!", bad: true },
+          { x: 452, w: 14, label: "29 ms!", bad: true },
+          { x: 696, w: 11, label: "21 ms!", bad: true }
+        ],
+        blocks: [
+          { x: 292, y: GROUND_Y - 76, w: 18, h: 16, lump: true },
+          { x: 340, y: GROUND_Y - 108, w: 22, h: 14, lump: true },
+          { x: 530, y: GROUND_Y - 84, w: 20, h: 16, lump: true },
+          { x: 785, y: GROUND_Y - 94, w: 22, h: 18, lump: true }
+        ],
+        spikes: [
+          { x: 228, y: GROUND_Y },
+          { x: 264, y: GROUND_Y },
+          { x: 472, y: GROUND_Y },
+          { x: 508, y: GROUND_Y },
+          { x: 714, y: GROUND_Y },
+          { x: 750, y: GROUND_Y }
+        ],
+        autoJumps: [215, 456, 700]
+      }
+    };
+
+    const cube = { x: 40, y: GROUND_Y - 28, vy: 0, size: 28, rot: 0, onGround: true, trail: [], deadFlash: 0, jumpedIdx: new Set() };
+
+    function resetCube() {
+      cube.x = 40;
+      cube.y = GROUND_Y - cube.size;
+      cube.vy = 0;
+      cube.rot = 0;
+      cube.onGround = true;
+      cube.trail = [];
+      cube.jumpedIdx.clear();
+    }
+
+    function triggerJump() {
+      if (cube.onGround) {
+        cube.vy = -445;
+        cube.onGround = false;
+      }
+    }
+
+    labFairBtn.addEventListener("click", () => {
+      labMode = "fair";
+      labFairBtn.classList.add("active");
+      labTrapBtn.classList.remove("active");
+      labVerdict.textContent = SCENES.fair.verdict;
+      labVerdict.style.color = SCENES.fair.verdictColor;
+      resetCube();
+    });
+    labTrapBtn.addEventListener("click", () => {
+      labMode = "trap";
+      labTrapBtn.classList.add("active");
+      labFairBtn.classList.remove("active");
+      labVerdict.textContent = SCENES.trap.verdict;
+      labVerdict.style.color = SCENES.trap.verdictColor;
+      resetCube();
+    });
+    labAutoBtn.addEventListener("click", () => {
+      autoPlay = !autoPlay;
+      labAutoBtn.textContent = autoPlay ? "Mode: Auto Replay" : "Mode: Manual Play";
+      resetCube();
+    });
+    labJumpBtn.addEventListener("click", () => {
+      if (autoPlay) {
+        autoPlay = false;
+        labAutoBtn.textContent = "Mode: Manual Play";
+      }
+      triggerJump();
+    });
+    canvas.addEventListener("mousedown", () => {
+      if (autoPlay) {
+        autoPlay = false;
+        labAutoBtn.textContent = "Mode: Manual Play";
+      }
+      triggerJump();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && document.activeElement.tagName !== "BUTTON") {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          e.preventDefault();
+          if (autoPlay) {
+            autoPlay = false;
+            labAutoBtn.textContent = "Mode: Manual Play";
+          }
+          triggerJump();
+        }
+      }
+    });
+
+    let lastTs = performance.now();
+    function tickLab(ts) {
+      const dt = Math.min((ts - lastTs) / 1000, 0.04);
+      lastTs = ts;
+      const sc = SCENES[labMode];
+
+      if (autoPlay) {
+        sc.autoJumps.forEach((jx, idx) => {
+          if (!cube.jumpedIdx.has(idx) && cube.x >= jx && cube.x <= jx + 14) {
+            cube.jumpedIdx.add(idx);
+            triggerJump();
+          }
+        });
+      }
+
+      const prevBottom = cube.y + cube.size;
+      cube.x += SPEED * dt;
+      cube.vy += 1520 * dt;
+      cube.y += cube.vy * dt;
+      cube.onGround = false;
+
+      // Ground
+      if (cube.y + cube.size >= GROUND_Y) {
+        cube.y = GROUND_Y - cube.size;
+        cube.vy = 0;
+        cube.onGround = true;
+      }
+
+      // Blocks
+      for (const b of sc.blocks) {
+        if (cube.x + cube.size > b.x + 2 && cube.x < b.x + b.w - 2) {
+          if (prevBottom <= b.y + 8 && cube.y + cube.size >= b.y && cube.vy >= 0) {
+            cube.y = b.y - cube.size;
+            cube.vy = 0;
+            cube.onGround = true;
+          } else if (cube.y + cube.size > b.y + 8 && cube.y < b.y + b.h - 4) {
+            cube.deadFlash = 0.35;
+            resetCube();
+            break;
+          }
+        }
+      }
+
+      // Spikes (forgiving inner hitbox like GD)
+      for (const s of sc.spikes) {
+        const sx = s.x + 10, sw = 16, sy = s.y - 22, sh = 20;
+        if (cube.x + cube.size - 4 > sx && cube.x + 4 < sx + sw && cube.y + cube.size - 3 > sy && cube.y + 4 < sy + sh) {
+          cube.deadFlash = 0.35;
+          resetCube();
+          break;
+        }
+      }
+
+      if (!cube.onGround) cube.rot += 6.2 * dt;
+      else cube.rot = Math.round(cube.rot / (Math.PI / 2)) * (Math.PI / 2);
+
+      cube.trail.push({ x: cube.x + cube.size / 2, y: cube.y + cube.size / 2 });
+      if (cube.trail.length > 140) cube.trail.shift();
+      if (cube.x > W - 20) resetCube();
+      if (cube.deadFlash > 0) cube.deadFlash = Math.max(0, cube.deadFlash - dt);
+
+      // Draw
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#060a13";
+      ctx.fillRect(0, 0, W, H);
+
+      // Grid lines
+      ctx.strokeStyle = "rgba(56,189,248,0.06)";
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += BLOCK) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, GROUND_Y); ctx.stroke();
+      }
+      for (let gy = GROUND_Y; gy > 0; gy -= BLOCK) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      // Beat ticks
+      sc.beats.forEach(bx => {
+        ctx.strokeStyle = "rgba(250,204,21,0.35)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(bx, 22); ctx.lineTo(bx, GROUND_Y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(bx - 2, GROUND_Y + 6, 4, 10);
+      });
+
+      // Tap windows
+      sc.windows.forEach(win => {
+        ctx.fillStyle = win.bad ? "rgba(251,113,133,0.28)" : "rgba(52,211,153,0.22)";
+        ctx.fillRect(win.x, GROUND_Y - 12, win.w, 12);
+        ctx.strokeStyle = win.bad ? "#fb7185" : "#34d399";
+        ctx.strokeRect(win.x, GROUND_Y - 12, win.w, 12);
+        ctx.fillStyle = win.bad ? "#fecdd3" : "#a7f3d0";
+        ctx.font = "600 11px monospace";
+        ctx.fillText(win.label, win.x - 4, GROUND_Y + 34);
+      });
+
+      // Ground
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(W, GROUND_Y); ctx.stroke();
+
+      // Blocks
+      sc.blocks.forEach(b => {
+        ctx.fillStyle = b.lump ? "#334155" : "#1e293b";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = b.lump ? "#fb7185" : "#94a3b8";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      });
+
+      // Spikes
+      sc.spikes.forEach(s => {
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x + BLOCK / 2, s.y - BLOCK + 4);
+        ctx.lineTo(s.x + BLOCK, s.y);
+        ctx.closePath();
+        ctx.fillStyle = "#e11d48";
+        ctx.fill();
+        ctx.strokeStyle = "#fda4af";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      });
+
+      // Trail
+      if (cube.trail.length > 1) {
+        ctx.beginPath();
+        ctx.moveTo(cube.trail[0].x, cube.trail[0].y);
+        for (let i = 1; i < cube.trail.length; i++) ctx.lineTo(cube.trail[i].x, cube.trail[i].y);
+        ctx.strokeStyle = "rgba(56,189,248,0.85)";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      // Cube
+      ctx.save();
+      ctx.translate(cube.x + cube.size / 2, cube.y + cube.size / 2);
+      ctx.rotate(cube.rot);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(-cube.size / 2, -cube.size / 2, cube.size, cube.size);
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-cube.size / 2, -cube.size / 2, cube.size, cube.size);
+      ctx.fillStyle = "#070b14";
+      ctx.fillRect(-6, -6, 12, 12);
+      ctx.restore();
+
+      if (cube.deadFlash > 0) {
+        ctx.fillStyle = `rgba(251,113,133,${cube.deadFlash * 0.45})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      requestAnimationFrame(tickLab);
+    }
+    requestAnimationFrame(tickLab);
+  </script>
+</body>
+</html>

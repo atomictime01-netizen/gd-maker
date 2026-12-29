@@ -17,6 +17,7 @@
 
 | If you want to… | Go to |
 |---|---|
+| **Browse the interactive project showcase website** (generated level screenshots, charts, 240 Hz physics demo — deployable via GitHub Pages `/docs`) | [docs/index.html](docs/index.html) (`https://atomictime01-netizen.github.io/gd-maker/`) |
 | **Understand the big picture & next-gen AI roadmap** (GPU scale-up + beat sync + DPO/GRPO) | [docs/OPEN_SOURCE_ROADMAP.md](docs/OPEN_SOURCE_ROADMAP.md) |
 | **Contribute code, notebooks, or experiments** (good first tasks, guardrails, repo layout) | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **See the module architecture & data contracts** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |

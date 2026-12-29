@@ -1,158 +1,223 @@
 # gd-maker
 
-**A song goes in, a Geometry Dash level comes out.**
+**A song goes in, a playable Geometry Dash level comes out.**
 
-gd-maker listens to a track (through its sister project, sonora), decides where the level should be calm or busy and which beats deserve a press, builds the level from sections of real rated levels, checks in a physics simulator that it can be finished, and writes a `.gdlvl` file you import into the game.
+`gd-maker` is an experimental Python + C++ research platform for **music-driven, simulator-verified Geometry Dash level generation**. It combines:
+- a **lossless Geometry Dash level IR & `.gdlvl` exporter** verified in GD `2.2091`,
+- a **240 Hz C++ physics simulator & human-playability validator** (checking 4-tick tap windows, hold-only traps, and timing margins — not just naive `beatable: bool`),
+- **multiple generation tracks** (curated copy-mode baseline, procedural/Flow composers, whole-block beat builders, and a **pure-NumPy structural Transformer** trained on 8,554 audited rated Cube sections), and
+- a **documented blueprint** for scaling the structural AI model with beat conditioning, GPU fine-tuning (custom Transformer or LoRA/Unsloth), and simulator-rewarded DPO/GRPO.
 
-It is a research project by one developer, on Windows. It is **private**, and it is not finished: see "What works, and what does not" below before trusting a level.
+> **Project Status (December 2026 — Open-Source Release):**
+> Active research checkpoint frozen at **`TASK-017`**. The end-to-end toolchain, 240 Hz simulator, `cube_struct` structural representation (`97.2%` held-out route fidelity), and CPU-trained proof-of-concept Transformer (`lm_100`, 780k params) are built, tested (**418 passing non-slow unit tests**), and documented for contributors to pick up and scale on GPU.
 
-## How it works
+---
 
-```text
-song ──> sonora ──> plan ──> level ──> simulator check ──> .gdlvl file
-        (beats,    (modes,  (copied    (can it be         (import into
-         sections,  presses  sections   finished, is       the game by
-         loudness)  on the   of rated   every tap fair?)   hand)
-                    beat)    levels)
+## 🧭 Navigation — Start Here
+
+| If you want to… | Go to |
+|---|---|
+| **Understand the big picture & next-gen AI roadmap** (GPU scale-up + beat sync + DPO/GRPO) | [docs/OPEN_SOURCE_ROADMAP.md](docs/OPEN_SOURCE_ROADMAP.md) |
+| **Contribute code, notebooks, or experiments** (good first tasks, guardrails, repo layout) | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| **See the module architecture & data contracts** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| **Read the full experimental log** (what worked, what failed, and exact numbers from `TASK-001`–`TASK-017`) | [docs/LEARNED_DESIGN_PLAN.md](docs/LEARNED_DESIGN_PLAN.md) |
+| **Check milestone history & current pause state** | [docs/ROADMAP.md](docs/ROADMAP.md) |
+| **See dataset statistics, filtering, and rebuild commands** | [docs/DATASET.md](docs/DATASET.md) |
+| **Read in-game playtest verdicts** (GD `2.2091`) | [playtests/](playtests/) |
+| **Inspect CLI commands & Windows/local environment notes** | [CLAUDE.md](CLAUDE.md) |
+| **Review third-party attributions & data/copyright rules** | [THIRD_PARTY.md](THIRD_PARTY.md) |
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Input["1. Audio & Analysis"]
+        A["Audio file (.mp3 / .wav)"] --> S["sonora analyse_file.py<br/>(beats, onsets, sections, loudness)"]
+        S --> MA["gdmaker.music<br/>MusicTimeline"]
+        MA --> P["gdmaker.plan<br/>GameplayPlan (modes, intensity, beats)"]
+    end
+
+    subgraph Generators["2. Level Generators (4 Tracks)"]
+        P --> G1["Copy Mode (Fallback)<br/>gdmaker/generate/copy.py<br/>Tag: copy-c1"]
+        P --> G2["Procedural / Flow<br/>gdmaker/generate/design/<br/>& trajectory/"]
+        P --> G3["Beat-Anchored Whole-Block<br/>gdmaker/learned/whole_block_v3.py"]
+        P --> G4["Structural AI Model (Frontier)<br/>cube_struct.py + cube_struct_lm.py<br/>+ best-of-N sampler"]
+    end
+
+    subgraph Verify["3. Physics & Human-Playability Gate"]
+        G1 & G2 & G3 & G4 --> IR["gdmaker.ir<br/>LevelIR + allow-list"]
+        IR --> SIM["240 Hz C++ Simulator<br/>gdmaker.sim (simcore)"]
+        SIM --> VAL["gdmaker.validate + playability<br/>4-tick tap windows (>= 70 ms),<br/>0 hold-only traps, beat sync"]
+        VAL -. "reject / resample / repair" .-> Generators
+    end
+
+    subgraph Output["4. Export"]
+        VAL --> EXP["gdmaker.export.gdlvl<br/>.gdlvl + preview PNG + report.json"]
+        EXP --> GD["Import manually into<br/>Geometry Dash 2.2091"]
+    end
 ```
 
-1. **Music analysis.** sonora measures the song: beats, sections, loudness, events such as drops.
-2. **Plan.** Loud parts get the faster game modes (ship, wave and so on), and the strong beats become the moments the player must press.
-3. **Level (copy mode).** Each stretch of the song is filled with a section taken from a rated, popular level, one source level per piece, placed so that its presses fall on the song's beats.
-4. **Check.** A simulator plays every stretch. A level only counts as playable if every required tap leaves the player at least 70 ms (what the game's first level, Stereo Madness, asks).
-5. **Export.** A `.gdlvl` file, a picture of the level, and a report that lists every source level.
+---
 
-The level never leaves your PC on its own. Importing it into the game, and anything after that, is done by hand.
+## 🔬 Evolution of Approaches (Read This Before Building!)
 
-## What works, and what does not
+One of the most valuable parts of this repo is **what we already tested and ruled out** on 45,647 rated Geometry Dash levels. Contributors can skip months of dead ends by starting from where the experiments landed:
 
-| | State |
-|---|---|
-| Level file format, import into the game | Works, played in the game |
-| Levels in time with the music | Works, accepted in the game (flat-ground version) |
-| Copy mode on five test songs | Passes every check **in the simulator** |
-| Copy mode played by a person | **Not proven.** The first playtest ended at 6%; the faults found were fixed and not played again |
-| Calibration level (does the game agree with the simulator on the new object types?) | **Not played yet** |
-| Decoration designed by the generator | **Does not work:** black in the game. Set aside |
-| Web page for all this (a tab in sonora) | Works on a local sonora; one 30-second test |
+```mermaid
+flowchart TD
+    R["Run R: Raw per-object coordinate LM<br/>❌ 11.5% playable — fails to learn jump physics"]
+    C["Copy Mode (tag: copy-c1)<br/>✅ Simulator-passing fallback, pastes rated sections<br/>⚠️ Not original generation"]
+    F["Trajectory / Design / Flow<br/>✅ Clean beat-aligned procedural layouts<br/>⚠️ Repetitive shapes, handcrafted rules"]
+    S7["s7 Two-Stage Path + 2D Pixel Grid (0.67 GPU-h)<br/>❌ Draws floating lumps & 17 ms hold-only traps"]
+    WB["whole_block_v3 (Beat-Anchored Builder)<br/>✅ 97.1% beat sync, 0 hold-only, fun in-game<br/>⚠️ Only a few repeating obstacle patterns"]
+    CS["cube_struct.py (TASK-015) + cube_struct_lm.py (TASK-016/017)<br/>✅ 97.2% held-out route fidelity; 780k CPU Transformer<br/>invents original stepping-stones/pads/orbs (0 code obstacles)<br/>⚠️ Too small (780k), sparse (69% bare ground), no beat input yet"]
+    NEXT["NEXT FRONTIER (Open-Source Roadmap)<br/>🚀 Beat-conditioned cube_struct tokens<br/>+ GPU Scale-Up (15M-25M Transformer or Qwen LoRA)<br/>+ 240 Hz Simulator-Rewarded DPO / GRPO"]
 
-The full picture, with what to do next: [HANDOVER.md](HANDOVER.md). The whole history, failed attempts included, is written up in the sonora repository (`docs/GD_LEVEL_GENERATOR_TIMELINE.md`).
+    R --> C
+    C --> F
+    F --> S7
+    S7 --> WB
+    WB --> CS
+    CS --> NEXT
+```
 
-## Setup (Windows)
+### Current Generator Tracks at a Glance
 
-**You need**
+| Track | Key Modules | Status | Measured Reality |
+|---|---|---|---|
+| **Structural AI (Current Frontier)** | `gdmaker/learned/cube_struct.py`, `cube_struct_lm.py`, `scripts/cube_struct_lm_preview.py` | **Proof-of-concept complete (`TASK-015`–`017`)** | Representation keeps **97.2%** same-route survival & **99.97%** hazard F1 on 457 unseen sections. Tiny **780k-param CPU Transformer** beats n-gram on **96.9%** of held-out sections (`ppl 3.93` vs `6.50`), low copying (`0.10` Jaccard), and produced a playable 33.2 s Pixelland preview with **0 code-invented obstacles** (`16` taps, `0` hold-only, tightest `79.2 ms`). Needs GPU scale-up, beat conditioning, and RL/DPO to cure sparseness (`69%` bare ground) and add music sync. |
+| **Beat-Anchored Whole-Block (`wb_v3`)** | `gdmaker/learned/whole_block_v3.py`, `scripts/wb_v3_report.py` | **Playtested baseline (`TASK-014`)** | **97.1%** beat sync (`100%` half-beat), `0` hold-only, completed cleanly in GD 2.2091 ("solid & synced, but too simple/repetitive"). |
+| **Copy Mode (`copy-c1`)** | `gdmaker/generate/copy.py`, `configs/generate_copy_c1.json` | **Frozen fallback** | Pastes real rated sections aligned to beats (Cube, Ship, Ball, UFO, Wave, Robot). Never upload outputs to GD servers. |
+| **Procedural / Flow** | `gdmaker/generate/design/`, `gdmaker/generate/trajectory/` | **Benchmark** | Rule-based beat-guided Cube + Ship layouts (`scripts/generate_level.py --flow`). |
+| **`s7` Path + Pixel Grid** | `gdmaker/learned/pathgrid.py`, `infer_v2.py`, `song_v2.py` | **Archived research** | Proved pixel-grid generation produces ragged terrain lumps (`2–16%` standable surface runs vs `79–84%` in designed levels). Kept for reproducibility and diagnostics (`scripts/s7_tap_windows.py`). |
 
-- Windows with **Python 3.12**
-- **Microsoft C++ Build Tools 2022** (for the simulator's fast core; without it everything is 10 to 40 times slower)
-- The **sonora** repository cloned next to this folder (`..\sonora`) and set up as its own README says, including its models
-- **Geometry Dash** installed, to try a level
-- About 30 GB free disk for the data (the `data\` folder was 27 GB on 2026-12-01)
+---
 
-**Steps**, run from this folder in PowerShell:
+## 💡 Five Hard-Won Lessons for Contributors
+
+1. **Don't predict raw object coordinates (`B 0 0 | S 1 0`) or 2D pixel grids.** Both fail structurally (`Run R` hit `11.5%` playable; `s7` drew ragged lumps). Predicting **structural primitives** (platforms, pillars, ceilings, spike beds, orbs, pads via `cube_struct.py`) gives `97.2%` exact replay fidelity in compact token streams.
+2. **Naive `beatable: bool` BFS gets reward-hacked immediately.** A plain BFS search happily approves 17 ms frame-perfect jumps, hold-only cheese, and empty flat floors. Always gate on **4-tick normal tap windows (`≥ 17` ticks / `70.8 ms`)**, zero hold-only traps, structure interaction, and tap density (`scripts/s7_tap_windows.py`, `gdmaker/playability.py`).
+3. **Blindly snapping to a 30-unit grid breaks ~25% of real rated levels.** Use `g30_fine1` (30u grid + explicit fine offsets when `> 1` unit, `docs/LEARNED_DESIGN_PLAN.md §21.3`), which improves survival from `73–80%` to `97.2%` held-out at only `+5%` token cost.
+4. **Level star-rating ≠ section difficulty.** Easy, Normal, and Hard levels all have nearly identical per-section median press rates (`1.04–1.05` presses/s). Condition models on **measured local difficulty** (and target beat/tap offsets), not just level band labels.
+5. **Windows Smart App Control blocks unsigned local PyTorch DLLs.** That is why inference in `gdmaker/learned/cube_struct_lm.py` and `infer_v2.py` is written in **pure NumPy** (while GPU training runs on Kaggle/Colab/Linux).
+
+---
+
+## 🗂️ Repository Map
+
+```text
+gd-maker/
+├── gdmaker/
+│   ├── ir/                   # LevelIR dataclasses, codec, allow-list, invariant checks
+│   ├── export/               # Native GD 2.2091 .gdlvl writer/reader
+│   ├── sim.py                # Bridge to 240 Hz C++ simulator (simcore)
+│   ├── playability.py        # Comfortable paths & human timing-window analysis
+│   ├── validate.py           # Full playability + structural band validator
+│   ├── metrics.py            # Gameplay metrics (hazard runs, densities, segments)
+│   ├── sync.py               # Required-tap vs musical-beat alignment checks
+│   ├── music/ & plan.py      # Audio timeline adapter (sonora) & section planner
+│   ├── render.py & look.py   # Debug strip renderer & in-game sprite renderer
+│   ├── data/                 # Dataset filtering, section extraction, chunking
+│   ├── generate/
+│   │   ├── copy.py           # Copy-mode fallback (tag: copy-c1)
+│   │   ├── design/           # Procedural & Flow composers
+│   │   └── trajectory/       # Trajectory-first builders
+│   ├── learned/              # ⭐ ACTIVE FRONTIER
+│   │   ├── cube_struct.py    # Frozen structural token language (97.2% fidelity)
+│   │   ├── cube_struct_lm.py # Pure-NumPy causal Transformer + Kneser-Ney n-gram
+│   │   ├── whole_block_v3.py # Beat-anchored whole-block Cube builder
+│   │   └── pathgrid.py, ...  # Archived s7 two-stage grid pipeline
+│   └── vendor/gdlevelgen/    # Vendored MIT codec & GD 2.2081 object tables
+├── scripts/                  # CLI entrypoints, evaluation, audits, preview builders
+├── kaggle/                   # GPU training scripts (PyTorch, Kaggle/Colab ready)
+├── configs/                  # Allow-lists, playability bands, generator configs
+├── tests/                    # 418+ fast unit tests (no dataset download required!)
+├── docs/                     # Architecture, open-source roadmap, full research log
+└── playtests/                # Real Geometry Dash 2.2091 human playtest logs
+```
+
+> Folders **git-ignored by design** (never committed): `data/` (raw/processed datasets), `runs/` (checkpoints/evals), `artifacts/` (generated `.gdlvl`/PNGs), `external/` (pinned third-party clones), and `.agent-workflow/`.
+
+---
+
+## ⚙️ Setup & Quickstart
+
+### Prerequisites
+- **Python 3.12** (Windows primary; pure-Python & NumPy tests also work on Linux/macOS)
+- **C++ compiler** for the 240 Hz simulator core (`simcore`):
+  - Windows: **Microsoft C++ Build Tools 2022** (built via `scripts/build_simcore.ps1` into `%LOCALAPPDATA%\gdmaker\simcore\`)
+  - Linux/Colab: compile `external/gd-levelgen`'s `gdsim.cpp` with `g++ -O3 -shared -fPIC` (great contributor task — see [CONTRIBUTING.md](CONTRIBUTING.md))
+- *(Optional, for full-song audio analysis)* Sister project `sonora` cloned at `../sonora`, or any `MusicTimeline`-compatible beat JSON
+- *(Optional, for playtesting)* **Geometry Dash `2.2091`** (Steam)
+
+### 1. Install & Build Simulator (Windows PowerShell)
 
 ```powershell
 py -3.12 -m venv .venv
-```
-
-```powershell
 .venv\Scripts\python.exe -m pip install --no-deps -r requirements-lock.txt
-```
-
-```powershell
 .venv\Scripts\python.exe -m pip install --no-deps -e .
-```
-
-```powershell
 .venv\Scripts\python.exe scripts\fetch_external.py
-```
-
-```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build_simcore.ps1
 ```
 
-The fourth step fetches the two reference projects (gd-levelgen and gdforge) at pinned versions into `external\`. The fifth compiles the simulator core into `%LOCALAPPDATA%\gdmaker\simcore\`.
-
-**Check that it works:**
+### 2. Run the Fast Test Suite (No Dataset Required)
 
 ```powershell
-.venv\Scripts\python.exe -m pytest
+$env:PYTHONDONTWRITEBYTECODE = "1"
+.venv\Scripts\python.exe -m pytest -m "not slow" -q -p no:cacheprovider
 ```
 
-About 40 seconds; 125 tests passed on 2026-12-01.
+All **418 non-slow tests** run locally without needing the 27 GB dataset or any GPU.
 
-**Data.** Copy mode needs the section dataset in `data\sections\s1\`. It is not in this repository (levels made by other players are never committed). Either copy that folder from a PC that has it, or rebuild it. Rebuilding downloads the level dataset from Hugging Face and takes about two days; the commands are in [CLAUDE.md](CLAUDE.md) under `build-data`, `sections`, `copy-index` and `mode-index`.
+### 3. Generate a Level
 
-## Making a level
-
-### Flow (experimental original cube and ship layouts)
-
-Run from gd-maker. Pick a song ID that belongs to your track. A short excerpt is useful for a first listen.
-
+**Flow (procedural Cube + Ship, no dataset needed):**
 ```powershell
 .venv\Scripts\python.exe scripts\generate_level.py "C:\music\song.mp3" --flow --seconds 60 --name "First listen" --song-id 1600010
 ```
 
-Omit `--seconds 60` for the whole recording. Change `--seed 1` to vary the layout and give each version
-a distinct name. Read the report and preview alongside the .gdlvl in `artifacts/generated/`.
-The command does not install songs or modify the game save.
-
-Flow uses the existing SONORA analysis, ranks three cube compositions per stretch, checks the base route,
-then proposes changes to ship surfaces, portals and ground phrases. It uses measured yellow pad launch
-and yellow orb input positions to aim at beats. When a timing window fails, it can remove that change
-and try again. The report's `flow.selected` records whether the revised design or the base was retained.
-The design log describes the base composition, and `flow.attempts` records edits. Check `playable` and
-`synced` separately. A playable design or Flow level exits with code 0 even when the strict sync line reports a miss; an unplayable level, and a copy or trajectory level that misses strict sync, exits with 1.
-
-Flow currently targets the sm band at 1×. The default is a procedural composer. For optional learned guidance
-add `--s7-model runs/astra/trained` with the local pilot weights, configuration, metrics and parity arrays.
-Only verified sample statistics influence the composition. Checkpoints are not distributed with the repo.
-
-`--s7-direct <model folder>` (without `--flow`) is a different thing: the whole level is drawn by the s7 model,
-section by section, and joined by `gdmaker/learned/song_v2.py`. With the pilot weights and with the v2 weights of
-2026-12-19 it is a pipeline proof only: whole songs pass the simulator and look like lumps in the air or near-empty
-ground (`docs/LEARNED_DESIGN_PLAN.md` §15-16).
-
-### Copy mode
-
+**Copy Mode (requires section dataset in `data/sections/s1/`):**
 ```powershell
-.venv\Scripts\python.exe scripts\generate_level.py "C:\full\path\to\song.mp3" --config configs\generate_copy_c1.json --name "My Song c1" --song-id 1600010
+.venv\Scripts\python.exe scripts\generate_level.py "C:\music\song.mp3" --config configs\generate_copy_c1.json --name "My Song c1" --song-id 1600010
 ```
 
-- Give the song's **full path**.
-- Give every level its **own song ID** (any unused number from 1600001 up).
-- A whole song takes **15 to 40 minutes**. Run one at a time.
-- The result is in `artifacts\generated\<name>_s0\`: the `.gdlvl` file, `preview.png`, close-ups of each stretch, and `report.json`.
+**Structural AI Preview (`lm_100`, requires local checkpoint from `cube_struct_lm_eval.py`):**
+```powershell
+.venv\Scripts\python.exe scripts\cube_struct_lm_preview.py build
+```
 
-**Into the game**
-
+**Importing into Geometry Dash:**
 1. Close Geometry Dash.
-2. Copy the song into the game's folder: `.venv\Scripts\python.exe scripts\install_song.py "C:\full\path\to\song.mp3" --id 1600010 --yes` (without `--yes` it only shows what it would do)
-3. Start the game: Create, My Levels, Import, pick the `.gdlvl` file.
+2. Link the song locally (preview first without `--yes`):
+   ```powershell
+   .venv\Scripts\python.exe scripts\install_song.py "C:\music\song.mp3" --id 1600010 --yes
+   ```
+3. Launch GD → **Create → My Levels → Import** → select the `.gdlvl` file in `artifacts/generated/`.
 
-There is also a web page for this: the tab "Geometry Dash level" in sonora, on your own PC. How to start it is under `web` in [CLAUDE.md](CLAUDE.md).
+*(To rebuild the 45,647-level dataset from Hugging Face `yusp48/geometry-dash-levels`, see [docs/DATASET.md](docs/DATASET.md) and the `build-data` / `sections` commands in [CLAUDE.md](CLAUDE.md).)*
 
-## Where things are
+---
 
-| Path | What |
-|---|---|
-| `gdmaker\` | the package: music adapter, level format, planner, generators, simulator wrapper, validator, decoration, export |
-| `scripts\` | everything you run |
-| `configs\` | settings for generation and the playability limits |
-| `tests\` | fast tests, no dataset needed |
-| `docs\` | roadmap, research log, architecture, dataset and model notes |
-| `playtests\` | what happened in the game |
-| `data\`, `runs\`, `artifacts\`, `external\` | not in git: datasets, experiment output, generated levels, reference projects |
+## 🚀 Next-Generation Open-Source Roadmap
 
-Start with [HANDOVER.md](HANDOVER.md). [CLAUDE.md](CLAUDE.md) has every command and every known trap of this PC. Requirements are in [SPEC.md](SPEC.md), the plan in [docs/ROADMAP.md](docs/ROADMAP.md).
+We have a clear, concrete 4-step path to turn `lm_100` into a genuinely fun, music-synced, multi-mode AI level generator — documented in full in [docs/OPEN_SOURCE_ROADMAP.md](docs/OPEN_SOURCE_ROADMAP.md):
 
-## Rules
+1. **Beat-Conditioned Structural Prompts (`<taps=...>`)** — Extract required-tap offsets from the 8,554 screened Cube sections using the 240 Hz simulator and prepend them to `cube_struct.py` headers so music sync is learned natively.
+2. **GPU Scale-Up SFT (`1–2` GPU-hours)** — Train either a **15M–25M custom Transformer** or **`Qwen2.5-0.5B/1.5B` + LoRA (Unsloth)** on the beat-conditioned `cube_struct` corpus.
+3. **240 Hz Simulator-Rewarded DPO / GRPO** — Pair winning vs. failing generations using our **human-playability rubric** (4-tick taps `≥ 70.8 ms`, beat sync, structure usage, low bare ground, anti-copying) to push raw good-section yield from `19%` → `70%+`.
+4. **Multi-Mode Expansion** — Reuse the same pipeline across Ship, Ball, UFO, Wave, Robot, and Spider sections already indexed in the dataset.
 
-- **Never upload a generated level to the Geometry Dash servers.** A copied level is made of other creators' work.
-- **Never share** the dataset, decoded levels or song audio. None of it is in this repository, and it must stay that way.
-- **Keep this repository private.**
+Want to help build any of those? Check [CONTRIBUTING.md](CONTRIBUTING.md)!
 
-## Licence and credits
+---
 
-All rights reserved; see [LICENSE](LICENSE). Reused code keeps its own licence: the level codec and object tables come from [gd-levelgen](https://github.com/kholkink/gd-levelgen) (MIT), which also provides the simulator. Everything reused, with licence and attribution, is in [THIRD_PARTY.md](THIRD_PARTY.md).
+## 📜 Rules, Ethics & Licensing
 
-Geometry Dash belongs to RobTop Games. This project is not affiliated with or endorsed by RobTop Games.
+- **Never upload copied/generated levels to Geometry Dash servers** (especially Copy Mode outputs, which assemble other creators' sections).
+- **Never commit or redistribute** raw datasets (`data/`), decoded third-party levels, or copyrighted audio files.
+- **Third-party code & attributions:** The vendored codec and object tables in `gdmaker/vendor/gdlevelgen/` come from [gd-levelgen](https://github.com/kholkink/gd-levelgen) (MIT). Full attributions and non-commercial notes (e.g., sonora's Essentia models under CC BY-NC-SA 4.0) are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+- **Project Licence:** See [LICENSE](LICENSE). *(Note for contributors: `LICENSE` is currently set to All Rights Reserved while the repository owner finalizes the open-source license choice.)*
+
+Geometry Dash belongs to RobTop Games. This project is independent and not affiliated with or endorsed by RobTop Games.

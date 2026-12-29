@@ -36,3 +36,7 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# Local agent orchestration / scratch folders
+.agent-workflow/
+.impeccable/

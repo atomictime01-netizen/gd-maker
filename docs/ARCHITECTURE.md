@@ -1,15 +1,53 @@
 # ARCHITECTURE — system design
 
-Status: **M1 in progress (2026-11-22).** The module map below is the target shape from SPEC §NFR-2.
-- **Implemented:**
-  - `gdmaker.ir` (IR, codec, taxonomy, checks, builder, comparison);
-  - `gdmaker.export` (`.gdlvl`);
-  - `gdmaker.sim` (simulator bridge);
-  - `gdmaker.render` (debug PNG);
-  - `gdmaker.manifest` (run manifests).
-- **Not yet built:** the rest.
+**Status (December 2026 — Open-Source Checkpoint, `TASK-017`):**
+Core engine (`ir`, `export`, `sim`, `playability`, `validate`, `metrics`, `sync`, `music`, `plan`, `render`) is complete and covered by 418+ fast unit tests. Four generation tracks sit on top of it — **Copy Mode** (`copy-c1`), **Trajectory / Flow**, **Whole-Block (`wb_v3`)**, and the **Structural AI Frontier (`cube_struct.py` + `cube_struct_lm.py`)**. See [OPEN_SOURCE_ROADMAP.md](OPEN_SOURCE_ROADMAP.md) for the next-generation GPU + beat-conditioned SFT + DPO/GRPO architecture.
 
-## Module map
+## Current Package Architecture (December 2026)
+
+```mermaid
+flowchart TB
+    subgraph Core["Core Engine (Shared by Every Generator)"]
+        IR["gdmaker.ir<br/>LevelIR + codec + allow-list"]
+        SIM["gdmaker.sim<br/>240 Hz C++ simcore bridge"]
+        PLAY["gdmaker.playability + validate<br/>4-tick tap windows, bands, routes"]
+        EXP["gdmaker.export + render + look<br/>.gdlvl writer, PNG strip, sprites"]
+    end
+
+    subgraph Audio["Music Analysis & Planning"]
+        MUS["gdmaker.music<br/>sonora adapter -> MusicTimeline"]
+        PLAN["gdmaker.plan + timemap + sync<br/>GameplayPlan, beat alignment"]
+        MUS --> PLAN
+    end
+
+    subgraph Gen["Generation Tracks"]
+        COPY["gdmaker.generate.copy<br/>Copy Mode fallback (copy-c1)"]
+        FLOW["gdmaker.generate.design & trajectory<br/>Procedural / Flow composers"]
+        WB["gdmaker.learned.whole_block_v2/v3<br/>Beat-anchored whole-block builders"]
+        STRUCT["gdmaker.learned.cube_struct & cube_struct_lm<br/>⭐ Structural token lang (97.2%) + NumPy LM"]
+        S7["gdmaker.learned.pathgrid / infer_v2 / song_v2<br/>Archived s7 2-stage pixel-grid pipeline"]
+    end
+
+    PLAN --> COPY & FLOW & WB & STRUCT & S7
+    COPY & FLOW & WB & STRUCT & S7 --> IR
+    IR --> SIM --> PLAY --> EXP
+```
+
+### Active Frontier Modules (`gdmaker/learned/` & `gdmaker/generate/`)
+
+| Module | Role | Status |
+|---|---|---|
+| `gdmaker.learned.cube_struct` | Frozen `g30_fine1` structural token language & token-only renderer (`97.2%` same-route survival, `99.97%` hazard F1 on 457 unseen Cube sections) | **Active frontier (`TASK-015`)** |
+| `gdmaker.learned.cube_struct_lm` | Pure-NumPy causal Transformer (780k params, RoPE, KV cache, finite-diff gradient-checked) + interpolated Kneser-Ney n-gram baseline | **Active frontier (`TASK-016`–`017`)** |
+| `gdmaker.learned.whole_block_v2`, `whole_block_v3` | Beat-anchored whole-block Cube builders (`97.1%` beat sync, `0` hold-only, GD 2.2091 playtested) | **Playtested baseline (`TASK-013`–`014`)** |
+| `gdmaker.generate.design.*` | Procedural & Flow Cube/Ship composer (`--flow`) | **Benchmark** |
+| `gdmaker.generate.trajectory.*` | Trajectory-first terrain & motif builders | **Benchmark** |
+| `gdmaker.generate.copy` | Copy Mode fallback pasting rated sections onto beats (tag `copy-c1`) | **Frozen fallback** |
+| `gdmaker.learned.pathgrid`, `infer_v2`, `assemble_v2`, `song_v2`, `steplang`, `readability` | Earlier `L1`, `s7` pixel-grid, and offline readability ranker (`TASK-012`) experiments | **Archived research** |
+
+---
+
+## Original Core Pipeline & Module Contracts (M1–M8)
 
 ```mermaid
 flowchart LR

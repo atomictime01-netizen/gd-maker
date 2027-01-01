@@ -61,7 +61,7 @@ Before opening a PR, please follow these project-wide rules (each one came from 
 
 ## 📚 Reading Order for New Contributors
 
-1. [README.md](README.md) — Overview & architecture diagram
+1. [README.md](README.md) and [docs/APPROACHES.md](docs/APPROACHES.md) — Overview, and what was already tried
 2. [docs/OPEN_SOURCE_ROADMAP.md](docs/OPEN_SOURCE_ROADMAP.md) — Next-generation GPU + beat-sync + DPO/GRPO gameplan
 3. [docs/LEARNED_DESIGN_PLAN.md](docs/LEARNED_DESIGN_PLAN.md) (`§21–§23`) — Exact numbers for `cube_struct.py`, `lm_100`, and `TASK-017`
 4. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Module contracts and data formats

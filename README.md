@@ -2,6 +2,8 @@
 
 **A song goes in, a playable Geometry Dash level comes out.**
 
+🌐 **Live Interactive Showcase (Screenshots, Benchmarks & 240 Hz Physics Demo):** [https://gd-maker-ai.netlify.app](https://gd-maker-ai.netlify.app)
+
 `gd-maker` is an experimental Python + C++ research platform for **music-driven, simulator-verified Geometry Dash level generation**. It combines:
 - a **lossless Geometry Dash level IR & `.gdlvl` exporter** verified in GD `2.2091`,
 - a **240 Hz C++ physics simulator & human-playability validator** (checking 4-tick tap windows, hold-only traps, and timing margins — not just naive `beatable: bool`),
@@ -17,7 +19,7 @@
 
 | If you want to… | Go to |
 |---|---|
-| **Browse the interactive project showcase website** (generated level screenshots, charts, 240 Hz physics demo — deployable via GitHub Pages `/docs`) | [docs/index.html](docs/index.html) (`https://atomictime01-netizen.github.io/gd-maker/`) |
+| **Browse the interactive project showcase website** (generated level screenshots, charts, 240 Hz physics demo) | [gd-maker-ai.netlify.app](https://gd-maker-ai.netlify.app) · [docs/index.html](docs/index.html) |
 | **Understand the big picture & next-gen AI roadmap** (GPU scale-up + beat sync + DPO/GRPO) | [docs/OPEN_SOURCE_ROADMAP.md](docs/OPEN_SOURCE_ROADMAP.md) |
 | **Contribute code, notebooks, or experiments** (good first tasks, guardrails, repo layout) | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **See the module architecture & data contracts** | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |

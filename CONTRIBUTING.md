@@ -23,9 +23,9 @@ Everything below maps directly to [docs/OPEN_SOURCE_ROADMAP.md](docs/OPEN_SOURCE
 
 ### Good First Contributions (No GPU or Dataset Required)
 1. **Linux / Colab C++ build script for `simcore`:** We currently have `scripts/build_simcore.ps1` (Windows MSVC). Adding `scripts/build_simcore.sh` (`g++ -O3 -shared -fPIC`) unlocks running the 240 Hz simulator directly inside Linux CI, Colab, and Kaggle notebooks for online RL/DPO!
-2. **Standalone beat-extractor adapter (optional `sonora`-free mode):** Allow `gdmaker/music/` to accept a lightweight `librosa` beat/onset pass directly when the sibling `../sonora` repo isn't installed.
-3. **In-game object verification (GD `2.2091`):** Our structural vocabulary has 114 object types, but only 4 (`1`, `8`, `35`, `36`) were strictly game-tested in `TASK-017` — which caused richer candidates using object `39` to be skipped! Building a tiny calibration `.gdlvl` for the top ~15 structural object IDs unlocks much richer levels immediately.
-4. **Structure-utilization scoring in `scripts/cube_struct_lm_preview.py`:** Right now, a candidate passes even if the cube runs *under* floating platforms (`TASK-017` section 1). Adding a simple metric (`structures_used_ratio` + `max_bare_ground_gap_s`) to candidate ranking gives an immediate quality boost with zero retraining.
+2. **In-game object verification (GD `2.2091`):** Our structural vocabulary has 114 object types, but only 4 (`1`, `8`, `35`, `36`) were strictly game-tested in `TASK-017` — which caused richer candidates using object `39` to be skipped! Building a tiny calibration `.gdlvl` for the top ~15 structural object IDs unlocks much richer levels immediately.
+3. **Structure-utilization scoring in `scripts/cube_struct_lm_preview.py`:** Right now, a candidate passes even if the cube runs *under* floating platforms (`TASK-017` section 1). Adding a simple metric (`structures_used_ratio` + `max_bare_ground_gap_s`) to candidate ranking gives an immediate quality boost with zero retraining.
+4. **Richer standalone `librosa` segmentation:** `gdmaker/music/adapter.py` now includes an automatic standalone `librosa` fallback when `../sonora` is absent. Improving its section boundaries (e.g., spectral novelty / self-similarity) makes standalone mode even closer to `sonora`.
 
 ### Major ML / Research Missions
 5. **Beat-conditioned `cube_struct` dataset (`<taps=...>`)**: Extract exact required-tap block offsets from the 8,554 screened Cube sections using the 240 Hz simulator and add them to the sequence header.

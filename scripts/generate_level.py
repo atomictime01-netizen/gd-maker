@@ -43,8 +43,8 @@ from gdmaker.generate.terrain import TerrainGenerator  # noqa: E402
 from gdmaker.generate.design.generator import DesignGenerator  # noqa: E402
 from gdmaker.generate.trajectory.generator import TrajectoryGenerator  # noqa: E402
 from gdmaker.manifest import sha256_file, write_manifest  # noqa: E402
-from gdmaker.music import build_timeline  # noqa: E402
-from gdmaker.music.runner import sonora_analysis  # noqa: E402
+from gdmaker.music import build_standalone_timeline, build_timeline  # noqa: E402
+from gdmaker.music.runner import sonora_analysis, sonora_available  # noqa: E402
 from gdmaker.plan import make_plan  # noqa: E402
 from gdmaker.render import render_level  # noqa: E402
 from gdmaker.sync import measure  # noqa: E402
@@ -175,6 +175,8 @@ def main() -> int:
                     help="design mode with ranked phrases, varied portals and beat-aligned orbs and pads")
     ap.add_argument("--seconds", type=float, help="generate a shorter test excerpt from the start")
     ap.add_argument("--sonora", type=Path, default=ROOT.parent / "sonora")
+    ap.add_argument("--no-sonora", action="store_true",
+                    help="analyse audio directly with FFmpeg + librosa instead of calling sonora")
     ap.add_argument("--song-id", type=int, default=None, help="custom song ID (k45); default from the config")
     ap.add_argument("--options", type=Path, default=None,
                     help="JSON file with the user's choices (gdmaker/options.py): difficulty, modes, decoration, ...")
@@ -224,8 +226,14 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     print("PROGRESS 0/1 analysing the music", flush=True)
-    result = sonora_analysis(args.audio, args.sonora)
-    tl = build_timeline(result, args.audio)
+    if args.no_sonora or not sonora_available(args.audio, args.sonora):
+        if not args.no_sonora:
+            print(f"sonora not found at {args.sonora}; using standalone librosa analysis", flush=True)
+        result = None
+        tl = build_standalone_timeline(args.audio)
+    else:
+        result = sonora_analysis(args.audio, args.sonora)
+        tl = build_timeline(result, args.audio)
     if cfg.get("max_seconds"):
         tl = tl.clipped(float(cfg["max_seconds"]))
     print(f"music: {tl.duration:.1f} s, {tl.tempo_bpm} BPM, {len(tl.beats)} beats, {len(tl.sections)} sections, "
@@ -457,7 +465,8 @@ def main() -> int:
         "seconds": round(time.perf_counter() - t0, 1),
     }
     (out / "report.json").write_text(json.dumps(rep, indent=1, default=str), encoding="utf-8")
-    write_manifest(out, "generate_level", config=cfg, seed=args.seed, inputs=[args.audio, result],
+    write_manifest(out, "generate_level", config=cfg, seed=args.seed,
+                   inputs=[p for p in (args.audio, result) if p is not None],
                    extra={"sonora_schema": tl.source["schema"], "sonora_engine": tl.source["engine"],
                           "level_sha256": hashlib.sha256(level.to_text().encode()).hexdigest()})
     code = exit_code(placement, playable, rep["synced"])

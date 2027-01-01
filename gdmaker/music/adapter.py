@@ -152,3 +152,85 @@ def build_timeline(result_path: Path | str, audio_path: Path | str | None) -> Mu
                 "sonora_bpm": data["fingerprint"].get("bpm"), "result": str(result_path),
                 "supplementary": audio_path is not None},
     )
+
+
+def standalone_timeline_from_samples(
+    y: np.ndarray,
+    sr: int,
+    sup: supplement.Supplement,
+    audio_label: str = "audio",
+) -> MusicTimeline:
+    """Build a ``MusicTimeline`` directly from decoded mono samples and a ``Supplement`` (no sonora required)."""
+    duration = float(len(y) / sr) if len(y) else 0.0
+    beats = np.asarray(sup.beats, float)
+    period = float(np.median(np.diff(beats))) if len(beats) > 1 else 0.5
+    downbeats = beats[sup.downbeat_phase::4]
+
+    # Short-term RMS loudness curve in dB (2.0 s window, 0.5 s hop; window-END timestamps match build_timeline).
+    win_s, hop_s = 2.0, 0.5
+    win_n = max(1, int(round(win_s * sr)))
+    hop_n = max(1, int(round(hop_s * sr)))
+    if len(y) >= win_n:
+        starts = np.arange(0, len(y) - win_n + 1, hop_n)
+        rms = np.array([float(np.sqrt(np.mean(y[s : s + win_n] ** 2))) for s in starts], dtype=float)
+        t_end = (starts + win_n) / float(sr)
+    else:
+        rms = np.array([float(np.sqrt(np.mean(y ** 2))) if len(y) else 0.0], dtype=float)
+        t_end = np.array([max(duration, hop_s)], dtype=float)
+    v_db = 20.0 * np.log10(np.maximum(rms, 1e-6))
+    lo, hi = np.percentile(v_db[v_db > -70], [5, 95]) if (v_db > -70).any() else (-60.0, -10.0)
+    loud = np.clip((v_db - lo) / max(1e-6, hi - lo), 0.0, 1.0)
+
+    # Partition into ~16 s sections snapped to downbeats (merging a short < 6 s tail into the previous section).
+    target_span = 16.0
+    bounds = [0.0]
+    t_cur = 0.0
+    while t_cur + target_span < duration - 6.0:
+        target = t_cur + target_span
+        if len(downbeats):
+            cand = float(downbeats[np.argmin(np.abs(downbeats - target))])
+            if cand > t_cur + 6.0 and cand < duration - 6.0:
+                target = cand
+        bounds.append(target)
+        t_cur = target
+    bounds.append(duration)
+
+    sections: list[Section] = []
+    for idx, (s0, s1) in enumerate(zip(bounds, bounds[1:])):
+        mask = (t_end >= s0) & (t_end <= s1)
+        sec_db = float(np.mean(v_db[mask])) if mask.any() else float(np.mean(v_db))
+        sec_norm = float(np.mean(loud[mask])) if mask.any() else 0.5
+        energy = round(sec_norm * 100.0, 1)
+        label = "intro" if idx == 0 else ("outro" if idx == len(bounds) - 2 else ("chorus" if sec_norm >= 0.65 else "verse"))
+        sections.append(Section(round(s0, 3), round(s1, 3), label, energy, energy, round(sec_db, 2), None))
+
+    cands = [s.start for prev, s in zip(sections, sections[1:]) if s.loudness_lufs - prev.loudness_lufs >= 2.0]
+    drops = sorted({float(downbeats[np.argmin(np.abs(downbeats - c))]) for c in cands if len(downbeats)})
+
+    return MusicTimeline(
+        duration=duration, tempo_bpm=round(60.0 / period, 2), beat_period=period,
+        beats=beats, downbeats=downbeats, onset_times=sup.onset_times, onset_strength=sup.onset_strength,
+        onset_low=sup.onset_low, sections=sections, loud_t=t_end, loud_v=loud, drops=drops,
+        beat_offset_ms=sup.beat_offset_ms,
+        source={"schema": "gdmaker.standalone/1", "engine": "librosa", "sonora_bpm": None,
+                "result": None, "audio": audio_label, "supplementary": True},
+    )
+
+
+def build_standalone_timeline(audio_path: Path | str) -> MusicTimeline:
+    """Analyse an audio file directly with FFmpeg + librosa (no sonora checkout required)."""
+    audio = Path(audio_path).resolve()
+    if not audio.is_file():
+        raise FileNotFoundError(audio)
+    y = supplement.decode(audio)
+    import librosa
+    S = np.abs(librosa.stft(y, n_fft=supplement.N_FFT, hop_length=512)) ** 2
+    mel_db = librosa.power_to_db(
+        librosa.filters.mel(sr=supplement.SR, n_fft=supplement.N_FFT, n_mels=128, fmin=20.0, fmax=supplement.SR / 2) @ S,
+        ref=1.0, top_db=None,
+    )
+    env = librosa.onset.onset_strength(S=mel_db, sr=supplement.SR)
+    _, frames = librosa.beat.beat_track(onset_envelope=env, sr=supplement.SR, hop_length=512, trim=False)
+    beats = librosa.frames_to_time(frames, sr=supplement.SR, hop_length=512)
+    sup = supplement._compute(y, list(beats))
+    return standalone_timeline_from_samples(y, supplement.SR, sup, audio_label=audio.name)

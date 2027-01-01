@@ -53,7 +53,7 @@ The level, a picture and a report are written to `artifacts\trajectory\slice0_s0
 
 ### Use your own song
 
-Song analysis comes from a separate project, sonora, which is not public yet. Without it in `..\sonora`, this command cannot run. A replacement based on librosa is on the [list of wanted contributions](CONTRIBUTING.md).
+Requires FFmpeg on `PATH`. When the companion music analyser [sonora](https://github.com/atomictime01-netizen/sonora) is not cloned next to this repo (`..\sonora`), `generate_level.py` automatically falls back to built-in `librosa` beat and loudness analysis (or pass `--no-sonora` to force it). Cloning `sonora` adds richer section labels, drop detection and the local web UI tab.
 
 ```powershell
 .venv\Scripts\python.exe scripts\generate_level.py "C:\music\song.mp3" --flow --seconds 60 --name "First listen" --song-id 1600010

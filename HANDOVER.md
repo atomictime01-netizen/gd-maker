@@ -55,7 +55,7 @@ The long history, day by day, with every decision and every failed attempt, is i
 
 | Thing | Place |
 |---|---|
-| This repository | GitHub, **private**, branch `master`. It must stay private (§7) |
+| This repository | GitHub, **public (MIT License)**, branch `master` (historical `copy-c1` tag preserved) |
 | The sonora repository (music analysis, web site, the level tab) | sibling folder `..\sonora`, GitHub, private, branch `main`. Pushing `main` redeploys the public site |
 | What it is and how to set it up, in short | `README.md` |
 | Working rules, every command, every known trap | `CLAUDE.md` (read it first; it is long because the traps are real) |
@@ -157,7 +157,7 @@ The full list is in `CLAUDE.md`. These are the ones that cause harm if forgotten
 
 - **Never upload a level to the official Geometry Dash servers.** Publishing is the developer's own act.
 - **Never commit or redistribute** dataset levels, decoded levels, song audio or model files. A copied level is other creators' work: it stays on the developer's machine and is never served from a public server.
-- **This repository stays private.** Its docs name accounts and folders.
+- **Keep personal data, datasets, and third-party assets out of this public repository.** No emails, local home-folder paths, raw level dumps, or copyrighted audio.
 - **Never write the game's save files while the game runs,** and back up first.
 - **sonora is changed only with the developer's approval of the specific change.**
 - **Only rated, popular levels are sources** (at least 1 star and 10,000 downloads).
@@ -172,7 +172,7 @@ No keys, tokens or passwords are stored in this repository, and none are needed 
 
 | Service | Used for | Needed to carry on? |
 |---|---|---|
-| GitHub | both repositories (private) | yes |
+| GitHub | gd-maker (public, MIT) and sonora (private) | yes |
 | Vercel | the public sonora site, built from sonora's `main` | only for the site |
 | Hugging Face | downloading the level dataset (anonymous) | only to rebuild data |
 | Kaggle | training runs of the stopped learned generator; private datasets; the planned s7 training (not started) | only to train the s7 model |

@@ -1,7 +1,7 @@
 """HAG-42 isolated visual & physics pilot for the HAG-40 whole-block + proper-spike proposal.
 
 Read-only against gd-maker and TASK-012 cached Pixelland pools. Writes outputs ONLY to
-C:/Users/atomi/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-42/.
+<USERPROFILE>/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-42/.
 """
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-42")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-42")
 POOL_DIR = GD_ROOT / ".agent-workflow" / "deliverables" / "TASK-012" / "matched_candidates"
 WEIGHTS_DIR = GD_ROOT / ".agent-workflow" / "deliverables" / "TASK-012" / "frozen_ranker"
 

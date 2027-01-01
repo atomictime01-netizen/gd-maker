@@ -14,9 +14,9 @@
   },
   "hashes_unchanged": true,
   "provenance": {
-    "stage1_folder": "C:\\Users\\atomi\\OneDrive\\Documents\\ClaudeCodePro\\sonora-root\\gd-maker\\runs\\s7_v2\\trained",
-    "hag50_metrics_source": "C:\\Users\\atomi\\HarnessAgents\\hive\\agents\\mira-mxtw2kso\\scratch\\HAG-50\\metrics.json",
-    "simcore_dll": "C:\\Users\\atomi\\AppData\\Local\\gdmaker\\simcore\\gdsim_736907be1139.dll",
+    "stage1_folder": "<USERPROFILE>\\OneDrive\\Documents\\ClaudeCodePro\\sonora-root\\gd-maker\\runs\\s7_v2\\trained",
+    "hag50_metrics_source": "<USERPROFILE>\\HarnessAgents\\hive\\agents\\mira-mxtw2kso\\scratch\\HAG-50\\metrics.json",
+    "simcore_dll": "<USERPROFILE>\\AppData\\Local\\gdmaker\\simcore\\gdsim_736907be1139.dll",
     "base_seed": 20261219,
     "song_seed_offset": {
       "pixelland": 0,

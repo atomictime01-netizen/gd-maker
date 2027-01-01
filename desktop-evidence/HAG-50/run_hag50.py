@@ -3,7 +3,7 @@ TASK-012 cached baseline cube sections (8 Pixelland + 4 Werq).
 
 Single serial pass, zero tuning, full 1x1 squares and standard grounded 30x30 oid=8 spikes only.
 Read-only against gd-maker, TASK-012 cached pools, and HAG-45/46/48/49 scratch.
-Writes outputs ONLY to C:/Users/atomi/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-50/.
+Writes outputs ONLY to <USERPROFILE>/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-50/.
 """
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-HAG45_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
-HAG46_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-46")
-HAG48_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-48")
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-50")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+HAG45_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
+HAG46_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-46")
+HAG48_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-48")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-50")
 
 sys.path.insert(0, str(GD_ROOT))
 sys.path.insert(0, str(GD_ROOT / "scripts"))

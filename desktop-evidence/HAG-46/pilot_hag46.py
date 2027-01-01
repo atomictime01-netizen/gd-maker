@@ -3,7 +3,7 @@ Pixelland s02 (cand 7) and s05 (cand 0) ONLY, with minimal whole-block edits and
 hazard removal vs HAG-45.
 
 Read-only against gd-maker, TASK-012 cached pools, and HAG-42/HAG-45 frozen scratch.
-Writes outputs ONLY to C:/Users/atomi/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-46/.
+Writes outputs ONLY to <USERPROFILE>/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-46/.
 """
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-HAG45_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-46")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+HAG45_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-46")
 
 sys.path.insert(0, str(GD_ROOT))
 sys.path.insert(0, str(GD_ROOT / "scripts"))

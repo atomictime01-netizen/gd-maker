@@ -9,7 +9,7 @@ run() {   # audio, name, song id
   echo "=== $2 $(date +%H:%M:%S)"
   $PY scripts/generate_level.py "$1" --config "$CFG" --name "$2 $TAG" --song-id "$3" 2>&1 | grep -E "^(music|plan|validation|sync|longest|done)"
 }
-run "C:/Users/atomi/Downloads/RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3" "RAIZHELL" 1600001
+run "${HOME}/Downloads/RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3" "RAIZHELL" 1600001
 run "../sonora/backend/test-audio/werq.mp3" "Werq" 1600002
 run "../sonora/backend/test-audio/volatile_reaction.mp3" "Volatile Reaction" 1600003
 run "data/audio/pixelland.mp3" "Pixelland" 1600005

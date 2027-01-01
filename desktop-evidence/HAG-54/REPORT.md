@@ -3,24 +3,24 @@
 - **Work ID:** `HAG-54` (`conv-83a4e5`, CPU handoff `conv-bd034b`)
 - **Author:** Jim (`jim-mxuujmdq`)
 - **Date:** `2026-12-20 UTC`
-- **Design Implemented:** Mira's [HAG-52/DESIGN.md](file:///C:/Users/atomi/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-52/DESIGN.md) (Direct `30u` whole-block platform spans, active triggers only, arc-driven grounded `30×30` `oid=8` spikes — **zero Stage-2 U-Net calls, zero post-hoc snapping, zero fallback counted as success, zero hand fixes**).
+- **Design Implemented:** Mira's [HAG-52/DESIGN.md](file:///<USERPROFILE>/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-52/DESIGN.md) (Direct `30u` whole-block platform spans, active triggers only, arc-driven grounded `30×30` `oid=8` spikes — **zero Stage-2 U-Net calls, zero post-hoc snapping, zero fallback counted as success, zero hand fixes**).
 - **Scope & Boundaries:** Pixelland `s02` and `s05` ONLY, max `4` deterministic Stage-1 candidates per section (`8` total), serial single-process execution (`148.42 s`, exit `0`), RAM `4.940 → 4.906 GB` free / `16.648 GB` total, unchanged simulator (`gdsim_736907be1139.dll`), zero repo/workflow writes, zero sealed material, zero retraining/network/spend/pushes. **CPU released directly to Mira (`mira-mxtw2kso`) for HAG-55 immediately upon completion.**
 
 ---
 
 ## 1. Provenance & Reproducibility
 
-- **Reproducible runner:** [pilot_hag54.py](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pilot_hag54.py) (`SHA-256: 31a6c4e709259c4320c6191c8fa0b3e93ddc94e7828d2224c60021b0051645bb`)
-- **Direct builder:** [whole_block_v1.py](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/whole_block_v1.py) (`SHA-256: 0390c2da0b615180a8a9e812f668825868247d8299fee3095821c5d41d47a6ea`)
-- **Stage-1 local NumPy model (read-only):** `C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker\runs\s7_v2\trained\`
+- **Reproducible runner:** [pilot_hag54.py](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pilot_hag54.py) (`SHA-256: 31a6c4e709259c4320c6191c8fa0b3e93ddc94e7828d2224c60021b0051645bb`)
+- **Direct builder:** [whole_block_v1.py](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/whole_block_v1.py) (`SHA-256: 0390c2da0b615180a8a9e812f668825868247d8299fee3095821c5d41d47a6ea`)
+- **Stage-1 local NumPy model (read-only):** `<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker\runs\s7_v2\trained\`
   - `stage1_weights.npz` SHA-256: `55c724fc56f64fd8041a6d57a0fa70b0b248dd8519d56bc9ba089bc2f746b869` (exact match to `TASK-012` `pixelland.json.gz`)
   - `model_config.json` SHA-256: `2ee1e05e1c5dc59c4580f3afa8e460d03eeb3187c03669d024afacd035cc87d0`
   - Sampling: `temperature=1.0`, `top_p=1.0`, deterministic seeds `20261219 + section_index` (`20261221` for `s02`, `20261224` for `s05`).
 - **Simulator & Baselines (read-only):** `gdsim_736907be1139.dll`, `TASK-012` `pixelland.json.gz`, Mira `HAG-50/metrics.json`.
-- **Full structured output & log:** [metrics.json](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/metrics.json), [pilot.log](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pilot.log).
+- **Full structured output & log:** [metrics.json](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/metrics.json), [pilot.log](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pilot.log).
 - **Equal-scale before/after PNGs** (`1. RAW STAGE-2` / `2. HAG-50 SNAPPED` / `3. HAG-54 DIRECT`):
-  - [pixelland_s02_compare_clean.png](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s02_compare_clean.png), [pixelland_s02_compare_annotated.png](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s02_compare_annotated.png)
-  - [pixelland_s05_compare_clean.png](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s05_compare_clean.png), [pixelland_s05_compare_annotated.png](file:///C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s05_compare_annotated.png)
+  - [pixelland_s02_compare_clean.png](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s02_compare_clean.png), [pixelland_s02_compare_annotated.png](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s02_compare_annotated.png)
+  - [pixelland_s05_compare_clean.png](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s05_compare_clean.png), [pixelland_s05_compare_annotated.png](file:///<USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/pngs/pixelland_s05_compare_annotated.png)
 
 ---
 

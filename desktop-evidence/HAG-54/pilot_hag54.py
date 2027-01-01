@@ -2,7 +2,7 @@
 synthesis (Mira HAG-52/DESIGN.md) on Pixelland s02 and s05 ONLY, max 4 Stage-1 candidates
 per section, serial execution, zero fallback counted as success, zero repo/workflow writes.
 
-Outputs written ONLY to C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/:
+Outputs written ONLY to <USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-54/:
   - metrics.json (full route provenance, all 4 candidates per section incl. failures, HAG-50 diff)
   - pngs/pixelland_s02_compare_{clean,annotated}.png (equal-scale Raw / HAG-50 / HAG-54)
   - pngs/pixelland_s05_compare_{clean,annotated}.png (equal-scale Raw / HAG-50 / HAG-54)
@@ -23,12 +23,12 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-MIRA_SCRATCH = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+MIRA_SCRATCH = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch")
 HAG45_DIR = MIRA_SCRATCH / "HAG-45"
 HAG46_DIR = MIRA_SCRATCH / "HAG-46"
 HAG50_DIR = MIRA_SCRATCH / "HAG-50"
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\jim-mxuujmdq\scratch\HAG-54")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\jim-mxuujmdq\scratch\HAG-54")
 
 sys.path.insert(0, str(OUT_DIR))
 sys.path.insert(0, str(GD_ROOT))

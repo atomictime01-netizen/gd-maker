@@ -5,7 +5,7 @@
     "total_gb": 16.648,
     "load_pct": 90
   },
-  "simcore_dll": "C:\\Users\\atomi\\AppData\\Local\\gdmaker\\simcore\\gdsim_736907be1139.dll",
+  "simcore_dll": "<USERPROFILE>\\AppData\\Local\\gdmaker\\simcore\\gdsim_736907be1139.dll",
   "sections": {
     "s02": {
       "section_index": 2,

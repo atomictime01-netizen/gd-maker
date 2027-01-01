@@ -6,12 +6,12 @@ import time
 from pathlib import Path
 import numpy as np
 
-gd = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+gd = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
 sys.path.insert(0, str(gd))
 from gdmaker.learned import contract_v2 as C, infer_v2 as I
 
 m50 = json.loads(
-    Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-50\metrics.json").read_text(encoding="utf-8")
+    Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-50\metrics.json").read_text(encoding="utf-8")
 )
 for sk in ("pixelland_s02", "pixelland_s05"):
     s = m50["sections"][sk]

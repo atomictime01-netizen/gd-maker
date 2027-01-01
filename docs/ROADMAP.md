@@ -331,7 +331,7 @@ Optional, same steps: `raizhell_v4_s0\raizhell_v4.gdlvl` (song 1600001), `volati
 
    Three more if you have time: `volatile_reaction_s0` (1600003), `synthetic_128_s0` (1600004), `pixelland_s0` (1600005).
 2. **Install the songs** (close Geometry Dash first). From the `gd-maker` folder, run each line below once **without `--yes`** (a dry run that only says what it would do), then again **with `--yes`**:
-   - `.venv\Scripts\python.exe scripts\install_song.py "C:\Users\atomi\Downloads\RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3" --id 1600001 --yes`
+   - `.venv\Scripts\python.exe scripts\install_song.py "<USERPROFILE>\Downloads\RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3" --id 1600001 --yes`
    - `.venv\Scripts\python.exe scripts\install_song.py "..\sonora\backend\test-audio\werq.mp3" --id 1600002 --yes`
 
    The script refuses to overwrite any song file it didn't create, and refuses while GD is running.

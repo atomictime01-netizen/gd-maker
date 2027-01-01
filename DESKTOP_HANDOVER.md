@@ -2,7 +2,7 @@
 
 ## Open this project
 
-Use C:/Users/atomi/OneDrive/Documents/ClaudeCodePro/sonora-root/gd-maker in Desktop. This is the generator repository inside Sonora. Branch trajectory last pushed at 7ac28754bcfb7327a1b81ebc4cdcf0943b9ebd77. Leave existing HANDOVER.md, local .agent-workflow/, runs/, simulator builds and user levels intact. This handover and the companion desktop-evidence folder are local additions. No worker session is needed to read them.
+Use <USERPROFILE>/OneDrive/Documents/ClaudeCodePro/sonora-root/gd-maker in Desktop. This is the generator repository inside Sonora. Branch trajectory last pushed at 7ac28754bcfb7327a1b81ebc4cdcf0943b9ebd77. Leave existing HANDOVER.md, local .agent-workflow/, runs/, simulator builds and user levels intact. This handover and the companion desktop-evidence folder are local additions. No worker session is needed to read them.
 
 **Decision.** TASK-011 report 13 approved. TASK-012 report 14 remains HUMAN_INPUT_REQUIRED. Keep the learned readability ranker experimental. The strongest next direction is to build full squares and properly grounded spikes directly from the intended route while preserving musical timing. Later pilots ran outside the repository and have not changed defaults.
 
@@ -16,7 +16,7 @@ Read CLAUDE.md, SPEC.md, HANDOVER.md, docs/ROADMAP.md, docs/LEARNED_DESIGN_PLAN.
 
 ## Who did what
 
-HAG numbers identify office tasks. Local originals live under C:/Users/atomi/HarnessAgents/hive/agents/<owner>/scratch/HAG-<number>/. Selected later scripts and reports are copied under desktop-evidence. Rebase hard-coded scratch paths to a new local working folder before rerunning. Old script comments may refer to an earlier pilot. Do not overwrite prior results.
+HAG numbers identify office tasks. Local originals live under <USERPROFILE>/HarnessAgents/hive/agents/<owner>/scratch/HAG-<number>/. Selected later scripts and reports are copied under desktop-evidence. Rebase hard-coded scratch paths to a new local working folder before rerunning. Old script comments may refer to an earlier pilot. Do not overwrite prior results.
 
 | Owner | Work and outcome |
 |---|---|

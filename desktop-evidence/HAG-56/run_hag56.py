@@ -5,7 +5,7 @@ cached cubes (`pixelland s00,s01,s03,s04,s06,s07` + `werq s00,s01,s02,s03`).
 Regression only: ZERO tuning, ZERO edits to whole_block_v1.py, ZERO fallback wins,
 ZERO sealed material, ZERO repo/workflow writes. Verifies SHA-256 hashes before and after,
 runs 4 deterministic Stage-1 candidates per section serially, checkpoints each section,
-and writes all outputs ONLY to C:/Users/atomi/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-56/.
+and writes all outputs ONLY to <USERPROFILE>/HarnessAgents/hive/agents/jim-mxuujmdq/scratch/HAG-56/.
 """
 from __future__ import annotations
 
@@ -24,13 +24,13 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-MIRA_SCRATCH = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+MIRA_SCRATCH = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch")
 HAG45_DIR = MIRA_SCRATCH / "HAG-45"
 HAG46_DIR = MIRA_SCRATCH / "HAG-46"
 HAG50_DIR = MIRA_SCRATCH / "HAG-50"
-HAG54_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\jim-mxuujmdq\scratch\HAG-54")
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\jim-mxuujmdq\scratch\HAG-56")
+HAG54_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\jim-mxuujmdq\scratch\HAG-54")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\jim-mxuujmdq\scratch\HAG-56")
 
 EXPECTED_WB_SHA256 = "0390c2da0b615180a8a9e812f668825868247d8299fee3095821c5d41d47a6ea"
 EXPECTED_S1_SHA256 = "55c724fc56f64fd8041a6d57a0fa70b0b248dd8519d56bc9ba089bc2f746b869"

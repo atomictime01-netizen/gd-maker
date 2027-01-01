@@ -48,7 +48,7 @@ Exact error:
 
 ```text
 OSError: [WinError 4551] An Application Control policy has blocked this file. Error loading
-"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\sonora\backend\.venv\Lib\site-packages\torch\lib\torch_python.dll"
+"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\sonora\backend\.venv\Lib\site-packages\torch\lib\torch_python.dll"
 or one of its dependencies.
 ```
 

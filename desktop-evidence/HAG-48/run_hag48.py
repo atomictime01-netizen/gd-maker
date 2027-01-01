@@ -5,7 +5,7 @@ Imports canonicalization rules verbatim from scratch/HAG-45/pilot_hag45.py and
 scratch/HAG-46/pilot_hag46.py and verifies their exact pre-run SHA-256 hashes before executing.
 
 Read-only against gd-maker, TASK-012 cached pools, and HAG-42/45/46 scratch.
-Writes outputs ONLY to C:/Users/atomi/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-48/.
+Writes outputs ONLY to <USERPROFILE>/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-48/.
 """
 from __future__ import annotations
 
@@ -23,10 +23,10 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-HAG45_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
-HAG46_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-46")
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-48")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+HAG45_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
+HAG46_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-46")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-48")
 
 EXPECTED_RULE_HASHES = {
     "pilot_hag45.py": "e70959e0a4bb84a5d987b73842aec858086c99a6ae14c88e4ca382f88fb95e3f",

@@ -6,7 +6,7 @@ set -u
 CFG=${1:-configs/generate_trajectory_s1.json}
 TAG=${2:-s1}
 PY=.venv/Scripts/python.exe
-RAIZHELL=${RAIZHELL:-"C:/Users/atomi/Downloads/Music/Songs/RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3"}
+RAIZHELL=${RAIZHELL:-"${HOME}/Downloads/Music/Songs/RAIZHELL - Faster Phonk NCS - Copyright Free Music.mp3"}
 run() {   # audio, name, song id
   echo "=== $2 $(date +%H:%M:%S)"
   $PY scripts/generate_level.py "$1" --config "$CFG" --name "$2 $TAG" --song-id "$3" 2>&1 | grep -E "^(music|plan|validation|sync|longest|done|Traceback|  File|[A-Za-z]*Error)"

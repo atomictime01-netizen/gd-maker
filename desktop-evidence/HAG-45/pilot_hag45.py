@@ -2,7 +2,7 @@
 on Pixelland s02 (cand 7) and s05 (cand 0) ONLY.
 
 Read-only against gd-maker, TASK-012 cached pools, and HAG-42 frozen scratch.
-Writes outputs ONLY to C:/Users/atomi/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-45/.
+Writes outputs ONLY to <USERPROFILE>/HarnessAgents/hive/agents/mira-mxtw2kso/scratch/HAG-45/.
 """
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 
-GD_ROOT = Path(r"C:\Users\atomi\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
-OUT_DIR = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
-HAG42_METRICS = Path(r"C:\Users\atomi\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-42\metrics.json")
+GD_ROOT = Path(r"<USERPROFILE>\OneDrive\Documents\ClaudeCodePro\sonora-root\gd-maker")
+OUT_DIR = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-45")
+HAG42_METRICS = Path(r"<USERPROFILE>\HarnessAgents\hive\agents\mira-mxtw2kso\scratch\HAG-42\metrics.json")
 POOL_DIR = GD_ROOT / ".agent-workflow" / "deliverables" / "TASK-012" / "matched_candidates"
 WEIGHTS_DIR = GD_ROOT / ".agent-workflow" / "deliverables" / "TASK-012" / "frozen_ranker"
 
